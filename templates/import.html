@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Import Dashboard</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #f5f6fa;
+      --white: #fff;
+      --border: #e3e6ee;
+      --text: #1a1d26;
+      --text-sec: #6b7084;
+      --text-muted: #9da3b4;
+      --accent: #2563eb;
+      --accent-light: #eff4ff;
+      --green: #16a34a;
+      --green-light: #ecfdf5;
+      --orange: #ea580c;
+      --orange-light: #fff7ed;
+      --red: #dc2626;
+      --red-light: #fef2f2;
+      --purple: #7c3aed;
+      --purple-light: #f5f3ff;
+      --amber: #d97706;
+      --amber-light: #fffbeb;
+      --midnight: #0F172A;
+      --indigo: #4F46E5;
+      --neon: #22C55E;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .page {
+      padding: 28px 32px;
+      overflow-y: auto;
+      height: 100%;
+      width: 100%;
+    }
+
+    .page-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .page-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 28px;
+    }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .stat-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .stat-card-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sec);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    .stat-card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .stat-card-icon.blue {
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+
+    .stat-card-icon.green {
+      background: var(--green-light);
+      color: var(--green);
+    }
+
+    .stat-card-icon.orange {
+      background: var(--orange-light);
+      color: var(--orange);
+    }
+
+    .stat-card-icon.purple {
+      background: var(--purple-light);
+      color: var(--purple);
+    }
+
+    .stat-card-value {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-card-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Layout */
+    .section {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+
+    .section-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .section-badge {
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg);
+      color: var(--text-sec);
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all .15s;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .btn-primary {
+      background: var(--indigo);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #4338ca;
+    }
+
+    .btn-danger {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .btn-danger:hover {
+      background: #b91c1c;
+    }
+
+    .btn-outline {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-sec);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-green {
+      background: var(--neon);
+      color: #fff;
+    }
+
+    .btn-green:hover {
+      background: #16a34a;
+    }
+
+    .btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 5px 12px;
+      font-size: 12px;
+    }
+
+    /* Status panel */
+    .status-panel {
+      padding: 20px;
+    }
+
+    .status-line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f3f4f8;
+    }
+
+    .status-line:last-child {
+      border-bottom: none;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .status-dot.idle {
+      background: var(--text-muted);
+    }
+
+    .status-dot.starting {
+      background: var(--orange);
+      animation: pulse 1s infinite;
+    }
+
+    .status-dot.mfa_required {
+      background: var(--orange);
+      animation: pulse .8s infinite;
+    }
+
+    .status-dot.logged_in {
+      background: var(--green);
+    }
+
+    .status-dot.error {
+      background: var(--red);
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .4
+      }
+    }
+
+    .status-text {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      flex: 1;
+    }
+
+    /* MFA popup */
+    .mfa-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+
+    .mfa-popup {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 28px;
+      max-width: 480px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .3);
+    }
+
+    .mfa-popup h3 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .mfa-popup p {
+      font-size: 13px;
+      color: var(--text-sec);
+      margin-bottom: 16px;
+    }
+
+    .mfa-number {
+      font-size: 48px;
+      font-weight: 800;
+      color: var(--indigo);
+      font-family: 'DM Mono', monospace;
+      margin: 16px 0;
+      padding: 12px 24px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      display: inline-block;
+    }
+
+    .mfa-screenshot {
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-top: 12px;
+    }
+
+    .mfa-waiting {
+      font-size: 12px;
+      color: var(--orange);
+      font-weight: 600;
+      margin-top: 12px;
+    }
+
+    /* Queue table */
+    .q-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .q-table th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #fafbfd;
+    }
+
+    .q-table td {
+      padding: 10px 16px;
+      font-size: 13px;
+      border-bottom: 1px solid #f3f4f8;
+    }
+
+    .q-table tr:hover td {
+      background: #fafbfd;
+    }
+
+    /* Pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .pill::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .pill.pending {
+      background: var(--orange-light);
+      color: var(--orange);
+    }
+
+    .pill.processing {
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+
+    .pill.done {
+      background: var(--green-light);
+      color: var(--green);
+    }
+
+    /* Status badge pills for field report */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .3px;
+      white-space: nowrap;
+    }
+
+    .badge.MATCH {
+      background: var(--green-light);
+      color: var(--green);
+    }
+
+    .badge.ADDED {
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+
+    .badge.UPDATED {
+      background: var(--amber-light);
+      color: var(--amber);
+    }
+
+    .badge.MISMATCH_INFO {
+      background: var(--orange-light);
+      color: var(--orange);
+    }
+
+    /* Field report rows */
+    .fr-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 0;
+      border-bottom: 1px solid #f3f4f8;
+      font-size: 12px;
+    }
+
+    .fr-row:last-child {
+      border-bottom: none;
+    }
+
+    .fr-icon {
+      width: 16px;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .fr-field {
+      width: 110px;
+      font-weight: 600;
+      color: var(--text-sec);
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .fr-val {
+      flex: 1;
+      font-size: 11px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .fr-val b {
+      color: var(--text-sec);
+    }
+
+    .fr-arrow {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .fr-new {
+      flex: 1;
+      font-size: 11px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .fr-new b {
+      color: var(--text-sec);
+    }
+
+    /* Container header in cargo report */
+    .cr-header {
+      margin-top: 12px;
+      font-weight: 700;
+      font-size: 11px;
+      color: var(--indigo);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 0;
+    }
+
+    .cr-rows {
+      padding-left: 12px;
+    }
+
+    /* Logs */
+    .log-list {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .log-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 20px;
+      border-bottom: 1px solid #f3f4f8;
+    }
+
+    .log-item:last-child {
+      border-bottom: none;
+    }
+
+    .log-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+
+    .log-dot.WORKER {
+      background: var(--purple);
+    }
+
+    .log-dot.JORDEX {
+      background: var(--indigo);
+    }
+
+    .log-dot.EXTRACTED {
+      background: var(--green);
+    }
+
+    .log-dot.SKIPPED {
+      background: var(--text-muted);
+    }
+
+    .log-dot.ERROR {
+      background: var(--red);
+    }
+
+    .log-dot.default {
+      background: var(--text-muted);
+    }
+
+    .log-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .log-action {
+      font-size: 12px;
+      font-weight: 600;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .log-detail {
+      font-size: 12px;
+      color: var(--text-sec);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .log-time {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: 'DM Mono', monospace;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .empty-msg {
+      padding: 40px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* Toggle */
+    .toggle {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      cursor: pointer;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 24px;
+      transition: .25s;
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: .25s;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+    }
+
+    .toggle input:checked+.toggle-slider {
+      background: var(--neon);
+    }
+
+    .toggle input:checked+.toggle-slider::before {
+      transform: translateX(20px);
+    }
+
+    mono {
+      font-family: 'DM Mono', monospace;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <div class="page-title">Import Operations</div>
+    <div class="page-subtitle">Email extraction, Jordex login, and queue management</div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <span class="stat-card-label">Emails Processed</span>
+          <div class="stat-card-icon blue"><span class="material-icons-outlined">mark_email_read</span></div>
+        </div>
+        <div class="stat-card-value" id="statTotal">0</div>
+        <div class="stat-card-desc">Total import emails handled</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <span class="stat-card-label">AI Extracted</span>
+          <div class="stat-card-icon green"><span class="material-icons-outlined">auto_awesome</span></div>
+        </div>
+        <div class="stat-card-value" id="statExtracted">0</div>
+        <div class="stat-card-desc">BL documents extracted</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <span class="stat-card-label">Queue</span>
+          <div class="stat-card-icon orange"><span class="material-icons-outlined">queue</span></div>
+        </div>
+        <div class="stat-card-value" id="statQueue">0</div>
+        <div class="stat-card-desc">OI numbers pending</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <span class="stat-card-label">Jordex</span>
+          <div class="stat-card-icon purple"><span class="material-icons-outlined">cloud_sync</span></div>
+        </div>
+        <div class="stat-card-value" id="statJordex" style="font-size:16px;padding-top:6px">OFFLINE</div>
+        <div class="stat-card-desc">Browser session status</div>
+      </div>
+    </div>
+
+    <!-- Two col: Jordex + Extraction Mode -->
+    <div class="two-col">
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title">Jordex Import</span>
+          <div style="display:flex;align-items:center;gap:10px">
+            <button class="btn btn-primary btn-sm" id="btnStartJordex" onclick="startJordex()">
+              <span class="material-icons-outlined" style="font-size:14px">play_arrow</span> Start Automation
+            </button>
+            <button class="btn btn-danger btn-sm" id="btnCloseJordex" onclick="closeJordex()" style="display:none">
+              <span class="material-icons-outlined" style="font-size:14px">close</span> Stop
+            </button>
+          </div>
+        </div>
+        <div class="status-panel" id="jordexStatus">
+          <div class="status-line">
+            <div class="status-dot idle"></div>
+            <span class="status-text">Click Start to login and scrape all pending queue items.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Extraction Mode -->
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title">Extraction Mode</span>
+          <div style="display:flex;align-items:center;gap:12px">
+            <span id="modeLabel" style="font-size:12px;font-weight:600;color:var(--text-sec)">MANUAL</span>
+            <label class="toggle" id="modeToggle">
+              <input type="checkbox" id="modeSwitch" onchange="toggleMode()">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="status-panel" id="workerStatus">
+          <div class="status-line">
+            <div class="status-dot idle"></div>
+            <span class="status-text">Manual mode. Process emails from the Mail tab.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Process Log -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">Process Log</span>
+        <span class="section-badge" id="processLogCount">0</span>
+      </div>
+      <div class="log-list" id="processLogList" style="max-height:240px">
+        <div class="empty-msg">Logs appear here when Start is clicked.</div>
+      </div>
+    </div>
+
+    <!-- Queue -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">Processing Queue</span>
+        <div style="display:flex;gap:15px;font-size:12px;font-weight:600;margin-left:auto;margin-right:15px">
+          <span id="tabPending" onclick="switchQueueTab('pending')"
+            style="cursor:pointer;color:var(--accent);border-bottom:2px solid var(--accent);padding-bottom:5px">Pending</span>
+          <span id="tabScraped" onclick="switchQueueTab('scraped')"
+            style="cursor:pointer;color:var(--text-sec);padding-bottom:5px">Scraped</span>
+          <span id="tabDone" onclick="switchQueueTab('done')"
+            style="cursor:pointer;color:var(--text-sec);padding-bottom:5px">Done</span>
+          <span id="tabError" onclick="switchQueueTab('error')"
+            style="cursor:pointer;color:var(--text-sec);padding-bottom:5px">Error</span>
+        </div>
+        <span class="section-badge" id="queueCount">0 items</span>
+      </div>
+      <div id="queueBody">
+        <div class="empty-msg">No items in queue yet. Extract emails to populate.</div>
+      </div>
+    </div>
+
+    <!-- Activity Log -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">Activity Log</span>
+        <button class="btn btn-outline btn-sm" onclick="loadAll()">
+          <span class="material-icons-outlined" style="font-size:14px">refresh</span> Refresh
+        </button>
+      </div>
+      <div class="log-list" id="logList">
+        <div class="empty-msg">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MFA Popup -->
+  <div class="mfa-overlay" id="mfaOverlay" style="display:none">
+    <div class="mfa-popup">
+      <h3>MFA Verification Required</h3>
+      <p>Open your Authenticator app and enter this number:</p>
+      <div class="mfa-number" id="mfaNumber">--</div>
+      <img class="mfa-screenshot" id="mfaImg" src="" alt="MFA Screen" style="display:none">
+      <div class="mfa-waiting">Waiting for approval on your phone...</div>
+    </div>
+  </div>
+
+  <script>
+    function esc(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+    function timeAgo(iso) {
+      if (!iso) return '--';
+      const diff = Math.floor((new Date() - new Date(iso)) / 1000);
+      if (diff < 60) return 'just now';
+      if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+      if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+      return new Date(iso).toLocaleDateString();
+    }
+
+    let activeQueueTab = 'pending';
+    function switchQueueTab(tab) {
+      activeQueueTab = tab;
+      ['Pending', 'Scraped', 'Done', 'Error'].forEach(t => {
+        const el = document.getElementById('tab' + t);
+        if (t.toLowerCase() === tab) {
+          el.style.color = 'var(--accent)';
+          el.style.borderBottom = '2px solid var(--accent)';
+        } else {
+          el.style.color = 'var(--text-sec)';
+          el.style.borderBottom = 'none';
+        }
+      });
+      loadQueue();
+    }
+
+    // ── Field report row renderer ──────────────────────────────────────
+    function renderFieldRow(fr, indent) {
+      const statusColors = {
+        MATCH: { icon: '✓', iconColor: 'var(--green)', badge: 'MATCH' },
+        ADDED: { icon: '+', iconColor: 'var(--accent)', badge: 'ADDED' },
+        UPDATED: { icon: '↻', iconColor: 'var(--amber)', badge: 'UPDATED' },
+        MISMATCH_INFO: { icon: 'ℹ', iconColor: 'var(--orange)', badge: 'MISMATCH_INFO' },
+      };
+      const s = statusColors[fr.status] || statusColors['UPDATED'];
+      const indentStyle = indent ? 'padding-left:12px;' : '';
+      const oiPrefix = fr.oi ? `<span style="color:var(--text-muted);font-size:9px;margin-right:4px">[${esc(fr.oi)}]</span>` : '';
+
+      const addrBookLine = fr.addr_book_match
+        ? `<div style="font-size:10px;color:var(--accent);margin-top:2px">
+             📖 Book match: <b style="font-family:'DM Mono',monospace">${esc(fr.addr_book_match)}</b>
+             ${fr.addr_book_address ? '— ' + esc(fr.addr_book_address.substring(0, 40)) : ''}
+           </div>`
+        : '';
+
+      return `<div class="fr-row" style="${indentStyle}">
+        <span class="fr-icon" style="color:${s.iconColor}">${s.icon}</span>
+        <span class="fr-field">${oiPrefix}${esc(fr.field)}</span>
+        <span class="fr-val"><b>Now:</b> <span style="font-family:'DM Mono',monospace">${esc(fr.existing)}</span></span>
+        <span class="fr-arrow">→</span>
+        <div style="flex:1;min-width:0">
+          <span class="fr-new"><b>Set:</b> <span style="font-family:'DM Mono',monospace">${esc(fr.expected)}</span></span>
+          ${addrBookLine}
+        </div>
+        <span class="badge ${fr.status}">${fr.status === 'MISMATCH_INFO' ? 'INFO' : fr.status}</span>
+      </div>`;
+    }
+
+    // ── Jordex ─────────────────────────────────────────────────────────
+    let jordexPollId = null;
+
+    async function startJordex() {
+      document.getElementById('btnStartJordex').disabled = true;
+      document.getElementById('btnStartJordex').innerHTML = '<div style="width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;display:inline-block"></div> Starting...';
+      await fetch('/api/import/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ approve_mode: 'auto' }),
+      });
+      startJordexPoll();
+    }
+
+    async function closeJordex() {
+      await fetch('/api/jordex/close', { method: 'POST' });
+      stopJordexPoll();
+      document.getElementById('btnStartJordex').disabled = false;
+      document.getElementById('btnStartJordex').innerHTML = '<span class="material-icons-outlined" style="font-size:14px">play_arrow</span> Start Automation';
+      document.getElementById('btnStartJordex').style.display = '';
+      document.getElementById('btnCloseJordex').style.display = 'none';
+      document.getElementById('mfaOverlay').style.display = 'none';
+    }
+
+    function startJordexPoll() {
+      if (jordexPollId) return;
+      jordexPollId = setInterval(() => { pollJordexStatus(); pollImportStatus(); }, 2000);
+      pollJordexStatus(); pollImportStatus();
+    }
+    function stopJordexPoll() {
+      if (jordexPollId) { clearInterval(jordexPollId); jordexPollId = null; }
+    }
+
+    async function pollJordexStatus() {
+      try {
+        const r = await fetch('/api/jordex/status');
+        const d = await r.json();
+        if (!d.ok) return;
+        const state = d.state || 'idle';
+        const dotMap = { idle: 'idle', starting: 'starting', auth0: 'starting', microsoft: 'starting', mfa_required: 'mfa_required', logged_in: 'logged_in', processing: 'starting', error: 'error' };
+        document.getElementById('jordexStatus').innerHTML =
+          `<div class="status-line"><div class="status-dot ${dotMap[state] || 'idle'}"></div><span class="status-text">${esc(d.message || state)}</span></div>`;
+
+        const statMap = { idle: 'OFFLINE', starting: 'STARTING', auth0: 'AUTH0', microsoft: 'LOGIN', mfa_required: 'MFA', logged_in: 'ONLINE', processing: 'SCRAPING', error: 'ERROR' };
+        document.getElementById('statJordex').textContent = statMap[state] || state.toUpperCase();
+
+        if (state === 'mfa_required') {
+          document.getElementById('mfaOverlay').style.display = 'flex';
+          if (d.mfa_number) document.getElementById('mfaNumber').textContent = d.mfa_number;
+          if (d.mfa_screenshot) {
+            const img = document.getElementById('mfaImg');
+            img.src = 'data:image/png;base64,' + d.mfa_screenshot;
+            img.style.display = 'block';
+          }
+        } else {
+          document.getElementById('mfaOverlay').style.display = 'none';
+        }
+
+        if (state === 'logged_in' || state === 'processing') {
+          document.getElementById('btnStartJordex').style.display = 'none';
+          document.getElementById('btnCloseJordex').style.display = '';
+        } else if (state === 'error' || state === 'idle') {
+          document.getElementById('btnStartJordex').disabled = false;
+          document.getElementById('btnStartJordex').innerHTML = '<span class="material-icons-outlined" style="font-size:14px">play_arrow</span> Start Automation';
+          document.getElementById('btnStartJordex').style.display = '';
+          document.getElementById('btnCloseJordex').style.display = 'none';
+          if (state === 'idle') stopJordexPoll();
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    async function pollImportStatus() {
+      try {
+        const r = await fetch('/api/import/status');
+        const d = await r.json();
+        if (!d.ok) return;
+        const state = d.state || 'idle';
+
+        // Update process log
+        const logs = d.logs || [];
+        document.getElementById('processLogCount').textContent = logs.length;
+        if (logs.length > 0) {
+          document.getElementById('processLogList').innerHTML = logs.slice(0, 50).map(l => {
+            const isErr = l.msg.includes('Error') || l.msg.includes('✗');
+            const isOk = l.msg.includes('✓') || l.msg.includes('complete');
+            const dotCls = isErr ? 'ERROR' : (isOk ? 'EXTRACTED' : 'default');
+            return `<div class="log-item"><div class="log-dot ${dotCls}"></div>
+            <div class="log-content"><div class="log-detail" style="white-space:normal">${esc(l.msg)}</div></div>
+            <span class="log-time">${esc(l.time)}</span></div>`;
+          }).join('');
+        }
+
+        if (state === 'done') loadQueue();
+      } catch (e) { console.error(e); }
+    }
+
+    // ── Extraction mode ────────────────────────────────────────────────
+    async function toggleMode() {
+      const isAuto = document.getElementById('modeSwitch').checked;
+      await fetch('/api/worker/mode', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: isAuto ? 'auto' : 'manual' })
+      });
+      updateModeUI(isAuto ? 'auto' : 'manual');
+      loadAll();
+    }
+    function updateModeUI(mode) {
+      document.getElementById('modeSwitch').checked = mode === 'auto';
+      document.getElementById('modeLabel').textContent = mode === 'auto' ? 'AUTO' : 'MANUAL';
+      document.getElementById('modeLabel').style.color = mode === 'auto' ? 'var(--neon)' : 'var(--text-sec)';
+    }
+    async function pollWorkerStatus() {
+      try {
+        const r = await fetch('/api/worker/status'); const d = await r.json(); if (!d.ok) return;
+        updateModeUI(d.mode || 'manual');
+        const p = document.getElementById('workerStatus');
+        if (d.mode === 'auto' && d.running)
+          p.innerHTML = `<div class="status-line"><div class="status-dot starting"></div><span class="status-text">Auto running. ${d.current_task || (d.processed_count + ' extracted.')}</span></div>`;
+        else if (d.mode === 'auto')
+          p.innerHTML = `<div class="status-line"><div class="status-dot logged_in"></div><span class="status-text">Auto mode. Extracts 5 emails every 5 min.</span></div>`;
+        else
+          p.innerHTML = `<div class="status-line"><div class="status-dot idle"></div><span class="status-text">Manual mode. Process emails from Mail tab.</span></div>`;
+      } catch { }
+    }
+
+    // ── Stats + Queue + Logs ───────────────────────────────────────────
+    async function loadStats() {
+      try {
+        const r = await fetch('/api/dashboard/stats'); const d = await r.json();
+        if (d.ok) {
+          document.getElementById('statTotal').textContent = d.stats.total_processed;
+          document.getElementById('statExtracted').textContent = d.stats.extracted;
+        }
+      } catch { }
+    }
+
+    async function loadQueue() {
+      try {
+        const r = await fetch('/api/queue'); const d = await r.json(); if (!d.ok) return;
+        let q = d.queue;
+        document.getElementById('queueCount').textContent = q.length + ' items';
+        document.getElementById('statQueue').textContent = q.filter(i => i.status === 'pending').length;
+
+        if (activeQueueTab === 'pending') q = q.filter(i => i.status === 'pending');
+        else if (activeQueueTab === 'scraped') q = q.filter(i => i.status === 'scraped' || i.status === 'processing');
+        else if (activeQueueTab === 'done') q = q.filter(i => i.status === 'done' || i.status === 'updated');
+        else if (activeQueueTab === 'error') q = q.filter(i => i.status.includes('error') || i.status.includes('fail'));
+
+        if (!q.length) { document.getElementById('queueBody').innerHTML = `<div class="empty-msg">No ${activeQueueTab} items in queue.</div>`; return; }
+        let html = `<table class="q-table"><thead><tr>
+        <th>OI Number</th><th>Type</th><th>BL Ref</th><th>Vessel</th>
+        <th>Route</th><th>Containers</th><th>Status</th><th>Queued</th>
+      </tr></thead><tbody>`;
+        q.forEach(item => {
+          const s = item.extraction_summary || {};
+          const isMBL = (s.document_type || '').includes('MASTER');
+          html += `<tr>
+          <td style="font-weight:700;font-family:'DM Mono',monospace;font-size:12px">${esc(item.oi_number)}</td>
+          <td><span class="pill ${isMBL ? 'processing' : 'pending'}" style="font-size:10px">${isMBL ? 'MBL' : 'HBL'}</span></td>
+          <td style="font-family:'DM Mono',monospace;font-size:12px">${esc(s.reference_number || '--')}</td>
+          <td style="font-size:12px">${esc(s.vessel || '--')}</td>
+          <td style="font-size:12px">${esc((s.port_of_loading || '') + ' → ' + (s.port_of_discharge || ''))}</td>
+          <td style="text-align:center">${s.containers || 0}</td>
+          <td><span class="pill ${item.status}">${esc(item.status)}</span></td>
+          <td style="font-size:11px;color:var(--text-muted)">${timeAgo(item.queued_at)}</td>
+        </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('queueBody').innerHTML = html;
+      } catch { }
+    }
+
+    async function loadLogs() {
+      try {
+        const r = await fetch('/api/dashboard/logs?limit=30'); const d = await r.json(); if (!d.ok) return;
+        const logs = d.logs;
+        if (!logs.length) { document.getElementById('logList').innerHTML = '<div class="empty-msg">No activity yet.</div>'; return; }
+        document.getElementById('logList').innerHTML = logs.map(l => {
+          const dotClass = ['WORKER', 'JORDEX', 'EXTRACTED', 'SKIPPED', 'ERROR', 'IMPORT'].includes(l.action) ? l.action : 'default';
+          return `<div class="log-item"><div class="log-dot ${dotClass}"></div>
+          <div class="log-content"><div class="log-action">${esc(l.action)}</div>
+          <div class="log-detail">${esc(l.detail)}</div></div>
+          <span class="log-time">${timeAgo(l.timestamp)}</span></div>`;
+        }).join('');
+      } catch { }
+    }
+
+    function loadAll() { loadStats(); loadQueue(); loadLogs(); pollWorkerStatus(); pollJordexStatus(); pollImportStatus(); loadApproveMode(); }
+
+    loadAll();
+    setInterval(loadAll, 15000);
+  </script>
+</body>
+
+</html>

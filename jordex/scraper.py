@@ -1,0 +1,448 @@
+"""
+jordex/scraper.py — Autonomous scrape orchestrator
+====================================================
+Manages the scrape queue: opens each OI, scrapes all tabs,
+runs AI comparison, saves results.
+
+Usage:
+    from jordex.scraper import (
+        run_scrape_queue, scrape_one_item,
+        process_status, get_status, start_processing,
+    )
+"""
+
+import os
+import re
+import json
+import time
+import threading
+from datetime import datetime
+from pathlib import Path
+
+from playwright.sync_api import Page
+
+from config import cfg, get_logger
+from services.comparison import compare_with_ai, _clean_system_data
+from jordex.browser import apply_zoom, search_and_open, go_back, set_load_type_all
+
+log = get_logger(__name__)
+
+# ─── Shared process status (polled by UI) ─────────────────────────────
+
+process_status = {
+    "state": "idle",
+    "message": "",
+    "current_oi": None,
+    "current_step": None,
+    "progress": 0,
+    "total": 0,
+    "logs": [],
+    "approve_mode": "user",
+    "field_report": [],
+    "cargo_report": [],
+    "routing_report": [],
+}
+
+
+def _log(state: str, message: str, **kw):
+    process_status["state"] = state
+    process_status["message"] = message
+    for k, v in kw.items():
+        process_status[k] = v
+    ts = datetime.now().strftime("%H:%M:%S")
+    process_status["logs"].insert(0, {"time": ts, "msg": message})
+    process_status["logs"] = process_status["logs"][:200]
+    log.info("[SCRAPER] %s", message)
+
+
+def get_status() -> dict:
+    return dict(process_status)
+
+
+# ─── Data loaders ─────────────────────────────────────────────────────
+
+def _load_extraction(folder_name: str) -> dict:
+    """Load all HBL and MBL JSONs from shipment folder."""
+    json_dir = cfg.SHIPMENTS_DIR / folder_name / "json"
+    result = {"hbl": [], "mbl": None}
+    if not json_dir.exists():
+        return result
+    for f in sorted(json_dir.iterdir()):
+        name_upper = f.stem.upper()
+        if f.suffix != ".json":
+            continue
+        try:
+            with open(f, "r") as fh:
+                d = json.load(fh)
+            if d.get("skip"):
+                continue
+            if name_upper.startswith("HBL"):
+                result["hbl"].append(d)
+            elif name_upper.startswith("MBL") and not result["mbl"]:
+                result["mbl"] = d
+        except Exception:
+            continue
+    return result
+
+
+def _merge_hbl_containers(hbl_list: list) -> dict:
+    """Merge multiple HBL extractions into one. Sums qty/weight/volume per container."""
+    if not hbl_list: return {}
+    if len(hbl_list) == 1: return hbl_list[0]
+
+    from jordex.helpers import strip_units
+
+    merged = dict(hbl_list[0])
+    container_map = {}
+
+    for hbl in hbl_list:
+        for c in hbl.get("containers", []):
+            cno = (c.get("container_no") or "").strip()
+            key = cno or f"unknown_{len(container_map)}"
+            if key not in container_map:
+                container_map[key] = dict(c)
+                container_map[key]["_qty"] = 0
+                container_map[key]["_weight"] = 0.0
+                container_map[key]["_volume"] = 0.0
+
+            entry = container_map[key]
+            raw_qty = re.sub(r"[^\d]", "", str(c.get("package_qty") or "0"))
+            try: entry["_qty"] += int(raw_qty or "0")
+            except: pass
+            try: entry["_weight"] += float(strip_units(str(c.get("gross_weight") or "0")))
+            except: pass
+            try: entry["_volume"] += float(strip_units(str(c.get("measurement") or "0")))
+            except: pass
+
+    for entry in container_map.values():
+        if entry["_qty"]: entry["package_qty"] = str(entry["_qty"])
+        if entry["_weight"]: entry["gross_weight"] = f"{entry['_weight']:.3f}"
+        if entry["_volume"]: entry["measurement"] = f"{entry['_volume']:.3f}"
+        del entry["_qty"], entry["_weight"], entry["_volume"]
+
+    merged["containers"] = list(container_map.values())
+    refs = []
+    for h in hbl_list:
+        ref = (h.get("reference_number") or "").strip()
+        if ref and ref not in refs: refs.append(ref)
+    if len(refs) > 1: merged["reference_number"] = "/".join(refs)
+    return merged
+
+
+def _load_all_tracking_data(oi: str) -> dict:
+    tracking_map = {}
+    track_dir = cfg.SHIPMENTS_DIR / oi / "tracking"
+    if not track_dir.exists():
+        return tracking_map
+    for fpath in track_dir.glob("*_result.json"):
+        try:
+            with open(fpath, "r", encoding="utf-8") as f:
+                tdata = json.load(f)
+            tcno = tdata.get("container_number") or tdata.get("container_no") or ""
+            if not tcno:
+                stem = fpath.stem.replace("_result", "")
+                if re.match(r'^[A-Z]{4}\d{7}$', stem):
+                    tcno = stem
+            if tcno:
+                tracking_map[tcno] = tdata
+        except Exception:
+            pass
+    return tracking_map
+
+
+# ─── Scrape one item ──────────────────────────────────────────────────
+
+def scrape_one_item(page: Page, item: dict) -> bool:
+    """Open OI, scrape all tabs, enrich parties, save system_data + comparison."""
+    oi = item["oi_number"]
+    folder = item["folder"]
+    process_status["current_oi"] = oi
+    process_status["field_report"] = []
+    process_status["cargo_report"] = []
+
+    _log("running", f"{oi}: Starting autonomous scrape...")
+
+    # Load extraction data
+    ext = _load_extraction(folder)
+    hbl_list = ext.get("hbl") or []
+    mbl = ext.get("mbl") or {}
+    if len(hbl_list) > 1:
+        hbl_data = _merge_hbl_containers(hbl_list)
+    elif hbl_list:
+        hbl_data = hbl_list[0]
+    else:
+        hbl_data = {}
+
+    if not search_and_open(page, oi):
+        _log("running", f"{oi}: Could not find in Jordex — skipping.")
+        return False
+
+    # Import tab scrapers (deferred to avoid circular imports)
+    from jordex.tabs.parties import scrape_parties_tab, enrich_empty_parties
+    from jordex.tabs.carrier import scrape_carrier_tab
+    from jordex.tabs.cargo import scrape_cargo_tab
+    from jordex.tabs.compliance import scrape_compliance_tab
+    from jordex.tabs.routing import scrape_routing_data
+
+    # Scrape all tabs
+    parties = scrape_parties_tab(page, oi)
+    parties = enrich_empty_parties(page, oi, parties, hbl_data)
+    system_data = {
+        "Parties":    parties,
+        "Carrier":    scrape_carrier_tab(page, oi),
+        "Cargo":      scrape_cargo_tab(page, oi),
+        "Compliance": scrape_compliance_tab(page, oi),
+    }
+
+    # Routing is LAST — navigates AWAY from OI detail
+    system_data["Routing"] = scrape_routing_data(page, oi)
+    system_data = _clean_system_data(system_data)
+
+    _log("running", f"{oi}: All tabs scraped.")
+
+    # Get tracking + compare
+    tracking_results = _load_all_tracking_data(oi)
+    comparison = compare_with_ai(system_data, hbl_data, mbl, tracking_results)
+
+    # Save
+    json_dir = cfg.SHIPMENTS_DIR / folder / "json"
+    json_dir.mkdir(parents=True, exist_ok=True)
+    with open(json_dir / "system_data.json", "w") as f:
+        json.dump(system_data, f, indent=2)
+    with open(json_dir / "Comparison_Result.json", "w") as f:
+        json.dump(comparison, f, indent=2)
+
+    _log("running", f"{oi}: Comparison saved ({comparison.get('mismatch_count', 0)} mismatches).")
+    return True
+
+
+# ─── Run scrape queue ─────────────────────────────────────────────────
+
+def run_scrape_queue(page: Page):
+    """Autonomous: scrape all pending queue items."""
+    from workers.queue_manager import load_queue, save_queue
+
+    process_status["logs"] = []
+    process_status["field_report"] = []
+    process_status["cargo_report"] = []
+
+    queue = load_queue()
+    pending = [item for item in queue if item.get("status") == "pending"]
+
+    if not pending:
+        _log("done", "No pending items in queue.")
+        return
+
+    process_status["total"] = len(pending)
+    process_status["progress"] = 0
+    _log("running", f"Scraping {len(pending)} queue item(s)...")
+
+    for i, item in enumerate(pending):
+        process_status["progress"] = i + 1
+        oi = item["oi_number"]
+
+        # Navigate to shipments list
+        _log("running", f"Navigating to shipments list for {oi}...")
+        try:
+            page.goto(cfg.JORDEX_OCEAN_URL, wait_until="load", timeout=30000)
+            page.wait_for_timeout(3000); apply_zoom(page)
+            try: page.locator(".el-loading-mask").wait_for(state="hidden", timeout=20000)
+            except: pass
+            try: page.locator(".el-table__body").first.wait_for(state="visible", timeout=15000)
+            except: pass
+            page.wait_for_timeout(3000)
+            if i == 0: set_load_type_all(page)
+        except Exception as e:
+            if "browser has been closed" in str(e):
+                _log("error", "Browser was closed."); break
+            _log("running", f"Navigation failed: {e}")
+
+        try:
+            success = scrape_one_item(page, item)
+            item["status"] = "scraped" if success else "scrape_failed"
+            _log("running", f"{oi}: {'Scraped' if success else 'Failed'} ({i+1}/{len(pending)})")
+        except Exception as e:
+            item["status"] = "scrape_failed"
+            _log("running", f"{oi}: Error — {str(e)[:120]}")
+            if "browser has been closed" in str(e):
+                _log("error", "Browser was closed."); save_queue(queue); break
+
+        save_queue(queue)
+
+    # Close browser
+    try:
+        from jordex.login import close_browser
+        close_browser()
+    except Exception:
+        pass
+
+    _log("done", f"Scrape pass complete. {len(pending)} item(s) processed.")
+
+
+# ─── Start processing (background thread) ─────────────────────────────
+
+def start_processing(approve_mode: str = "auto") -> bool:
+    if process_status["state"] == "running":
+        return False
+
+    def _run():
+        try:
+            from jordex.login import login_flow, get_page
+            login_flow()
+            pg = get_page()
+            if pg:
+                apply_zoom(pg)
+                run_scrape_queue(pg)
+        except Exception as e:
+            _log("error", f"Processing failed: {e}")
+
+    t = threading.Thread(target=_run, daemon=True)
+    t.start()
+    return True
+
+# ══════════════════════════════════════════════════════════════════════
+#  PERSISTENT SCRAPER — watches queue, auto-scrapes as items arrive
+# ══════════════════════════════════════════════════════════════════════
+
+_scraper_stop = threading.Event()
+_scraper_running = False
+
+SCRAPER_POLL_INTERVAL = 15  # seconds between queue checks
+
+
+def _persistent_scraper_loop():
+    """
+    Persistent browser loop: login once, stay on shipments page,
+    poll queue for 'pending' items, scrape each one automatically.
+    Runs until stop_persistent_scraper() is called.
+    """
+    global _scraper_running
+
+    from jordex.login import login_flow, get_page, close_browser
+    from workers.queue_manager import load_queue, save_queue
+
+    _scraper_running = True
+    _log("running", "Persistent scraper: opening browser...")
+
+    try:
+        # Retry login up to 5 times with increasing delay (handles network blips)
+        success = False
+        for login_attempt in range(1, 6):
+            if _scraper_stop.is_set():
+                _scraper_running = False
+                return
+
+            success = login_flow()
+            if success:
+                break
+
+            wait_secs = min(30 * login_attempt, 120)
+            _log("running", f"Persistent scraper: login failed (attempt {login_attempt}/5), retrying in {wait_secs}s...")
+            _scraper_stop.wait(wait_secs)
+
+        if not success:
+            _log("error", "Persistent scraper: login failed after 5 attempts")
+            _scraper_running = False
+            return
+
+        page = get_page()
+        if not page:
+            _log("error", "Persistent scraper: no page")
+            _scraper_running = False
+            return
+
+        apply_zoom(page)
+
+        # Navigate to shipments and set filter once
+        page.goto(cfg.JORDEX_OCEAN_URL, wait_until="load", timeout=30000)
+        page.wait_for_timeout(3000)
+        apply_zoom(page)
+        try:
+            page.locator(".el-loading-mask").wait_for(state="hidden", timeout=20000)
+        except:
+            pass
+        set_load_type_all(page)
+
+        _log("running", "Persistent scraper: ready, watching queue...")
+
+        while not _scraper_stop.is_set():
+            # Check queue for pending items
+            queue = load_queue()
+            pending = [q for q in queue if q.get("status") == "pending"]
+
+            if not pending:
+                # No work — wait and check again
+                _scraper_stop.wait(SCRAPER_POLL_INTERVAL)
+                continue
+
+            item = pending[0]
+            oi = item["oi_number"]
+            _log("running", f"Persistent scraper: picked up {oi} from queue")
+            process_status["current_oi"] = oi
+            process_status["progress"] += 1
+
+            # Navigate to shipments list before each scrape
+            try:
+                page.goto(cfg.JORDEX_OCEAN_URL, wait_until="load", timeout=30000)
+                page.wait_for_timeout(3000)
+                apply_zoom(page)
+                try:
+                    page.locator(".el-loading-mask").wait_for(state="hidden", timeout=20000)
+                except:
+                    pass
+                try:
+                    page.locator(".el-table__body").first.wait_for(state="visible", timeout=15000)
+                except:
+                    pass
+                page.wait_for_timeout(2000)
+            except Exception as e:
+                if "browser has been closed" in str(e):
+                    _log("error", "Browser closed, stopping scraper")
+                    break
+                _log("running", f"Navigation error: {e}")
+                continue
+
+            # Scrape
+            try:
+                success = scrape_one_item(page, item)
+                item["status"] = "scraped" if success else "scrape_failed"
+                _log("running", f"{oi}: {'Scraped' if success else 'Failed'}")
+            except Exception as e:
+                item["status"] = "scrape_failed"
+                _log("running", f"{oi}: Error — {str(e)[:120]}")
+                if "browser has been closed" in str(e):
+                    save_queue(queue)
+                    break
+
+            save_queue(queue)
+
+            # Brief pause before checking queue again
+            page.wait_for_timeout(2000)
+
+    except Exception as e:
+        _log("error", f"Persistent scraper crashed: {e}")
+    finally:
+        _scraper_running = False
+        try:
+            close_browser()
+        except:
+            pass
+        _log("done", "Persistent scraper stopped.")
+
+
+def start_persistent_scraper() -> bool:
+    """Start the persistent scraper thread. Called when worker starts."""
+    global _scraper_running
+    if _scraper_running:
+        return False
+    _scraper_stop.clear()
+    t = threading.Thread(target=_persistent_scraper_loop, daemon=True)
+    t.start()
+    _log("running", "Persistent scraper thread started")
+    return True
+
+
+def stop_persistent_scraper():
+    """Stop the persistent scraper. Called when worker stops."""
+    _scraper_stop.set()
+    _log("running", "Persistent scraper stopping...")
