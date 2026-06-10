@@ -1,4 +1,4 @@
-﻿
+
     let shipments = [];
     let activeFolder = null;
     let activeFile = null;
@@ -237,6 +237,9 @@
       if (blType) {
         html += `<span class="type-badge ${isWaybill ? 'waybill' : 'original'}">${esc(blType)}</span>`;
       }
+      if (data.is_direct) {
+        html += `<span class="type-badge mbl" style="background:var(--emerald-light);color:var(--emerald);border-color:#a7f3d0">DIRECT FILE</span>`;
+      }
       html += `</div>`;
 
       // â”€â”€ Reference Number â”€â”€
@@ -445,16 +448,29 @@
               <th style="padding:6px; text-align:left; font-size:10px; color:#94a3b8; text-transform:uppercase">Status</th>
             </tr></thead><tbody>`;
 
+        function formatVal(val, isParty) {
+          if (!val) return '—';
+          let str = esc(val);
+          if (isParty) {
+            str = str.replace(/\n/g, '<br>');
+            if (str.includes('(from Address Book)')) {
+               str = str.replace('(from Address Book)', '<br><span style="color:#94a3b8; font-style:italic; font-size:9px">(from Address Book)</span>');
+            }
+          }
+          return str;
+        }
+
         items.forEach(i => {
           const chk = i.status !== 'MATCH';
           const statusColors = { MATCH: '#ecfdf5;color:#16a34a', MISMATCH: '#fef2f2;color:#dc2626', ADDED: '#eff4ff;color:#2563eb', UPDATED: '#fffbeb;color:#d97706' };
           const sc = statusColors[i.status] || statusColors.MATCH;
+          const isParty = title === 'Parties';
           s += `<tr style="border-bottom:1px solid #f1f5f9">
-            <td style="padding:6px; text-align:center"><input type="checkbox" class="imp-cb" data-tab="${tab}" data-field="${esc(i.field)}" data-value="${esc(i.document_value || '')}" ${chk ? 'checked' : ''}></td>
-            <td style="padding:6px; font-weight:600; color:#6b7084; font-size:10px">${esc(i.field)}</td>
-            <td style="padding:6px; font-family:'IBM Plex Mono',monospace; font-size:10px">${esc(i.jordex_value || 'â€”')}</td>
-            <td style="padding:6px; font-family:'IBM Plex Mono',monospace; font-size:10px">${esc(i.document_value || 'â€”')}</td>
-            <td style="padding:6px"><span style="font-size:9px; font-weight:700; padding:2px 7px; border-radius:10px; background:${sc}">${i.status}</span></td>
+            <td style="padding:6px; text-align:center; vertical-align:top"><input type="checkbox" class="imp-cb" data-tab="${tab}" data-field="${esc(i.field)}" data-value="${esc(i.document_value || '')}" ${chk ? 'checked' : ''}></td>
+            <td style="padding:6px; font-weight:600; color:#6b7084; font-size:10px; vertical-align:top">${esc(i.field)}</td>
+            <td style="padding:6px; font-family:'IBM Plex Mono',monospace; font-size:10px; vertical-align:top; line-height:1.4">${formatVal(i.jordex_value, isParty)}</td>
+            <td style="padding:6px; font-family:'IBM Plex Mono',monospace; font-size:10px; vertical-align:top; line-height:1.4">${formatVal(i.document_value, isParty)}</td>
+            <td style="padding:6px; vertical-align:top"><span style="font-size:9px; font-weight:700; padding:2px 7px; border-radius:10px; background:${sc}">${i.status}</span></td>
           </tr>`;
         });
         return s + '</tbody></table></div>';

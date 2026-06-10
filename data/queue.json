@@ -1,0 +1,118 @@
+[
+  {
+    "oi_number": "OI2613026",
+    "folder": "OI2613026",
+    "status": "scraped",
+    "queued_at": "2026-06-10T14:24:30.311485",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2616101",
+    "folder": "OI2616101",
+    "status": "scraped",
+    "queued_at": "2026-06-10T14:26:04.368656",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2617092",
+    "folder": "OI2617092",
+    "status": "scraped",
+    "queued_at": "2026-06-10T14:26:04.368656",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2613130",
+    "folder": "OI2613130",
+    "status": "scraped",
+    "queued_at": "2026-06-10T14:54:35.843577",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2615885",
+    "folder": "OI2615885",
+    "status": "scraped",
+    "queued_at": "2026-06-10T14:54:35.844582",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2613170",
+    "folder": "OI2613170",
+    "status": "scraped",
+    "queued_at": "2026-06-10T15:00:57.477049",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2614957",
+    "folder": "OI2614957",
+    "status": "scraped",
+    "queued_at": "2026-06-10T15:00:57.477049",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2617085",
+    "folder": "OI2617085",
+    "status": "scraped",
+    "queued_at": "2026-06-10T15:00:57.479382",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2616054",
+    "folder": "OI2616054",
+    "status": "scraped",
+    "queued_at": "2026-06-10T16:48:59.120665",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2617628",
+    "folder": "OI2617628",
+    "status": "scraped",
+    "queued_at": "2026-06-10T16:51:14.750927",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2616936",
+    "folder": "OI2616936",
+    "status": "scraped",
+    "queued_at": "2026-06-10T16:51:22.821925",
+    "extraction_summary": {
+      "document_type": "HOUSE BILL OF LADING",
+      "bl_type": "ORIGINAL",
+      "reference_number": "FSGZS2602504",
+      "vessel": null,
+      "port_of_loading": "YANTIAN",
+      "port_of_discharge": "ROTTERDAM",
+      "consignee": "EMERALD ETERNAL GREEN BV EINDHOVEN\nPARK FORUM 1201\n5657 HK EINDHOVEN",
+      "containers": 2
+    }
+  },
+  {
+    "oi_number": "OI2616924",
+    "folder": "OI2616924",
+    "status": "scraped",
+    "queued_at": "2026-06-10T16:51:37.070603",
+    "extraction_summary": {
+      "document_type": "HOUSE BILL OF LADING",
+      "bl_type": "ORIGINAL",
+      "reference_number": "FSGZS2602502",
+      "vessel": null,
+      "port_of_loading": "YANTIAN",
+      "port_of_discharge": "ROTTERDAM",
+      "consignee": "EMERALD ETERNAL GREEN BV EINDHOVEN\nPARK FORUM 1201\n5657 HK EINDHOVEN",
+      "containers": 1
+    }
+  },
+  {
+    "oi_number": "OI2614947",
+    "folder": "OI2614947",
+    "status": "scraped",
+    "queued_at": "2026-06-10T18:44:53.848216",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2619869",
+    "folder": "OI2619869",
+    "status": "scraped",
+    "queued_at": "2026-06-10T19:22:44.322359",
+    "extraction_summary": {}
+  }
+]

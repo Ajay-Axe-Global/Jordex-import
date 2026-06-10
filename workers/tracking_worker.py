@@ -45,11 +45,11 @@ def get_active_tracking() -> list:
 # Short codes with working tracking navigators
 TRACKABLE_CARRIERS = {
     "MSC", "MAERSK", "ONE", "EVERGREEN",
-    "YANG MING", "HAPAG", "COSCO", "HMM",
+    "YANG MING", "HAPAG", "COSCO", "HMM", "ZIM",
 }
 
 # Short codes that go to queue WITHOUT tracking
-NO_TRACK_TO_QUEUE = {"OOCL", "ZIM"}
+NO_TRACK_TO_QUEUE = {"OOCL"}
 
 # CMA CGM patterns (not in Tracking.py's CARRIER_MAP)
 CMA_PATTERNS = {"CMA", "CMA CGM", "CMACGM", "CMA-CGM"}

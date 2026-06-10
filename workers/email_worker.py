@@ -50,7 +50,8 @@ def get_status() -> dict:
     """Return current worker status for the API."""
     from workers.tracking_worker import get_active_tracking
     s = dict(worker_status)
-    s["mode"] = load_mode()
+    disk_mode = load_mode()
+    s["mode"] = s["mode"] if s["mode"] in ("stopping", "stopped") else disk_mode
     s["tracking_active"] = get_active_tracking()
     return s
 
@@ -172,7 +173,7 @@ def _process_extraction_results(folder_name: str, extraction_results: list) -> d
             new_pdf_name = f"{safe_title}{pdf_file.suffix}"
             if pdf_file.exists() and pdf_name != new_pdf_name:
                 try:
-                    file_map[new_pdf_name] = pdf_name
+                    file_map[new_pdf_name] = {"doc_type": doc_title, "doc_name": pdf_name}
                     pdf_file.rename(files_path / new_pdf_name)
                 except Exception:
                     pass
@@ -214,7 +215,7 @@ def _process_extraction_results(folder_name: str, extraction_results: list) -> d
 
             if pdf_file.exists() and pdf_name != f"{safe_title}{pdf_file.suffix}":
                 try:
-                    file_map[f"{safe_title}{pdf_file.suffix}"] = pdf_name
+                    file_map[f"{safe_title}{pdf_file.suffix}"] = {"doc_type": doc_title, "doc_name": pdf_name}
                     pdf_file.rename(files_path / f"{safe_title}{pdf_file.suffix}")
                 except Exception:
                     pass
@@ -233,7 +234,7 @@ def _process_extraction_results(folder_name: str, extraction_results: list) -> d
         new_pdf_name = f"{new_base}{pdf_file.suffix}"
         if pdf_file.exists() and pdf_name != new_pdf_name:
             try:
-                file_map[new_pdf_name] = pdf_name
+                file_map[new_pdf_name] = {"doc_type": doc_type, "doc_name": pdf_name}
                 pdf_file.rename(files_path / new_pdf_name)
             except Exception:
                 pass
@@ -260,6 +261,15 @@ def _process_extraction_results(folder_name: str, extraction_results: list) -> d
             json.dump(file_map, f, indent=2)
     except Exception:
         pass
+
+    # Save is_direct flag for MBLs if no HBLs exist
+    is_direct = (mbl_count > 0 and hbl_count == 0)
+    if is_direct:
+        for k, v in results.items():
+            if k.startswith("MBL") and isinstance(v, dict):
+                v["is_direct"] = True
+
+    # Removed MBL to HBL container injection so HBL uses its own extracted containers
 
     return {"results": results, "skipped": skipped}
 
@@ -357,18 +367,19 @@ def run_extraction_cycle(app=None):
             files_path.mkdir(parents=True, exist_ok=True)
             json_path.mkdir(parents=True, exist_ok=True)
 
-            # Download PDF attachments
+            # Download PDF/DOC/DOCX attachments
+            SUPPORTED_EXTS = (".pdf", ".docx", ".doc")
             attachments = get_attachments_info(msg_data.get("payload", {}), msg_id)
-            pdf_files = [a for a in attachments if a["name"].lower().endswith(".pdf")]
+            doc_files = [a for a in attachments if a["name"].lower().endswith(SUPPORTED_EXTS)]
 
-            if not pdf_files:
+            if not doc_files:
                 update_tracker(msg_id, status="no_pdfs", folder=folder_name,
                               subject=subject, **{"from": sender_name},
                               files=[], timestamp=datetime.now().isoformat())
                 continue
 
             saved_files = []
-            for att in pdf_files:
+            for att in doc_files:
                 file_data = None
                 if att.get("attachmentId"):
                     att_resp = http_requests.get(
@@ -389,12 +400,27 @@ def run_extraction_cycle(app=None):
             if not saved_files:
                 continue
 
-            add_log("FILES", f"{len(saved_files)} PDFs saved to {folder_name}")
+            add_log("FILES", f"{len(saved_files)} documents saved to {folder_name}")
+
+            # ── DOCX to PDF Conversion ──
+            converted_paths = []
+            for name in saved_files:
+                path = files_path / name
+                if path.suffix.lower() in (".docx", ".doc"):
+                    try:
+                        from services.extractor import _docx_to_pdf
+                        pdf_path = Path(_docx_to_pdf(str(path)))
+                        converted_paths.append(pdf_path)
+                        log.info("Converted %s → %s", path.name, pdf_path.name)
+                    except Exception as e:
+                        log.error("DOCX conversion failed for %s: %s", path.name, e)
+                        converted_paths.append(path)  # Try raw anyway, will likely fail in extraction
+                else:
+                    converted_paths.append(path)
 
             # ── PARALLEL EXTRACTION ──
-            worker_status["current_task"] = f"Extracting {folder_name} ({len(saved_files)} PDFs)..."
-            pdf_paths = [files_path / name for name in saved_files]
-            extraction_results = _extract_all_pdfs_parallel(pdf_paths)
+            worker_status["current_task"] = f"Extracting {folder_name} ({len(converted_paths)} documents)..."
+            extraction_results = _extract_all_pdfs_parallel(converted_paths)
 
             # Process results: rename, classify, save JSONs
             processed = _process_extraction_results(folder_name, extraction_results)
@@ -476,28 +502,12 @@ def start_worker(app=None) -> bool:
     t.start()
     add_log("WORKER", "Auto-extraction started")
 
-    # Start persistent scraper alongside worker
-    try:
-        from jordex.scraper import start_persistent_scraper
-        start_persistent_scraper()
-        add_log("WORKER", "Persistent scraper started")
-    except Exception as e:
-        log.warning("Could not start persistent scraper: %s", e)
-
     return True
 
 
 def stop_worker():
     _stop_event.set()
     worker_status["mode"] = "stopping"
-
-    # Stop persistent scraper
-    try:
-        from jordex.scraper import stop_persistent_scraper
-        stop_persistent_scraper()
-    except Exception:
-        pass
-
     add_log("WORKER", "Auto-extraction stopping")
 
 def set_mode(mode: str, app=None) -> str:

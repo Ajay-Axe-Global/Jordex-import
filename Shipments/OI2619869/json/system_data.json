@@ -1,0 +1,110 @@
+{
+  "Parties": {
+    "shipper": {
+      "name": "Zhejiang ganglong new material co., ltd",
+      "lines": [
+        "Zhejiang ganglong new material co., ltd",
+        "Maqiao warp knitting science and technology",
+        "zhejiang",
+        "China",
+        "Shipper ref:"
+      ],
+      "full": "Zhejiang ganglong new material co., ltd, Maqiao warp knitting science and technology, zhejiang, China, Shipper ref:",
+      "empty": false
+    },
+    "consignee": {
+      "name": "Pixia B.V.",
+      "lines": [
+        "Pixia B.V.",
+        "De limiet 19",
+        "4131 NR, Vianane",
+        "Netherlands",
+        "Consignee ref:"
+      ],
+      "full": "Pixia B.V., De limiet 19, 4131 NR, Vianane, Netherlands, Consignee ref:",
+      "empty": false
+    },
+    "notify_party": {
+      "name": "Pixia B.V.",
+      "lines": [
+        "Pixia B.V.",
+        "De limiet 19",
+        "4131 NR, Vianane",
+        "Netherlands"
+      ],
+      "full": "Pixia B.V., De limiet 19, 4131 NR, Vianane, Netherlands",
+      "empty": false
+    }
+  },
+  "Carrier": {
+    "carrier": "MSC",
+    "masterBLNumber": "MEDUXV377775",
+    "houseBLNumber": "SZ260602037",
+    "vesselName": "MSC HAMBURG (9647461)",
+    "mblType": "Sea Waybill",
+    "hblType": "Original"
+  },
+  "Cargo": [
+    {
+      "container_no": "MSMU1729605",
+      "container_type": "20' container - 22G0",
+      "qty": "51",
+      "package_type": "Roll",
+      "volume": "25.000 m3",
+      "weight": "14,700.00 kg",
+      "goods_description": "pvc flex 100% polyester fabric",
+      "customs_reference": "MEDUXV377775"
+    },
+    {
+      "container_no": "TRHU2145337",
+      "container_type": "20' container - 22G0",
+      "qty": "50",
+      "package_type": "Roll",
+      "volume": "25.000 m3",
+      "weight": "14,300.00 kg",
+      "goods_description": "pvc flex 100% polyester fabric",
+      "customs_reference": "MEDUXV377775"
+    }
+  ],
+  "Compliance": {
+    "customs_agent": "Jordex Customs and Compliance B.V., Kleidijk 90D, 3161 EK, RHOON, Netherlands"
+  },
+  "Routing": {
+    "containers": [
+      {
+        "container_index": 0,
+        "sidebar_text": "20' container\n\nMSMU1729605",
+        "container_no": "MSMU1729605",
+        "container_type": "20' container",
+        "lane": {
+          "departure_original": "",
+          "departure_update": "",
+          "arrival_original": "",
+          "arrival_update": "",
+          "port_of_loading": "Shanghai Pt, China (CNSHG)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": ""
+        }
+      },
+      {
+        "container_index": 1,
+        "sidebar_text": "20' container\n\nTRHU2145337",
+        "container_no": "TRHU2145337",
+        "container_type": "20' container",
+        "lane": {
+          "departure_original": "",
+          "departure_update": "",
+          "arrival_original": "",
+          "arrival_update": "",
+          "port_of_loading": "Shanghai Pt, China (CNSHG)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": ""
+        }
+      }
+    ]
+  }
+}

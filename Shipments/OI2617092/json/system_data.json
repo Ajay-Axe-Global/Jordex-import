@@ -1,0 +1,85 @@
+{
+  "Parties": {
+    "shipper": {
+      "name": "Oriental Home Sense Company Ltd *467*",
+      "lines": [
+        "Oriental Home Sense Company Ltd *467*",
+        ".",
+        ".",
+        "China",
+        "Shipper ref:"
+      ],
+      "full": "Oriental Home Sense Company Ltd *467*, ., ., China, Shipper ref:",
+      "empty": false
+    },
+    "consignee": {
+      "name": "Koopman International B.V.",
+      "lines": [
+        "Koopman International B.V.",
+        "Distelweg 88",
+        "1031 HH, AMSTERDAM",
+        "Netherlands",
+        "Consignee ref:",
+        "NL532532"
+      ],
+      "full": "Koopman International B.V., Distelweg 88, 1031 HH, AMSTERDAM, Netherlands, Consignee ref:, NL532532",
+      "empty": false
+    },
+    "notify_party": {
+      "name": "",
+      "lines": [
+        ""
+      ],
+      "full": "",
+      "empty": true,
+      "address_book_match": "Bager dis ticaret ve pazarlama limited sirketi",
+      "address_book_address": "Istoc 6. Yol sk (5.ada) no.61/1",
+      "address_book_country": "TR",
+      "address_book_full": "Bager dis ticaret ve pazarlama limited sirketi, Istoc 6. Yol sk (5.ada) no.61/1, TR"
+    }
+  },
+  "Carrier": {
+    "carrier": "HAPAG LLOYD",
+    "masterBLNumber": "HLCUNG12605SADB6",
+    "houseBLNumber": "FSNBS2605242",
+    "vesselName": "MUNICH MAERSK (9778806)",
+    "mblType": "Original",
+    "hblType": "Original"
+  },
+  "Cargo": [
+    {
+      "container_no": "FANU3784664",
+      "container_type": "40' high cube - 45G0",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    }
+  ],
+  "Compliance": {
+    "customs_agent": ""
+  },
+  "Routing": {
+    "containers": [
+      {
+        "container_index": 0,
+        "sidebar_text": "40' high cube\n\nFANU3784664",
+        "container_no": "FANU3784664",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "",
+          "departure_update": "",
+          "arrival_original": "",
+          "arrival_update": "",
+          "port_of_loading": "Ningbo Pt, China (CNNBG)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": ""
+        }
+      }
+    ]
+  }
+}

@@ -3,6 +3,7 @@ jordex/tabs/carrier.py — Carrier tab: scrape, vessel, update
 ==============================================================
 """
 
+import re
 from playwright.sync_api import Page
 
 from config import get_logger
@@ -10,7 +11,7 @@ from jordex.helpers import (
     read_by_id, fill_text_by_id, fill_dropdown_by_label,
     fill_search_select, is_empty_value, BL_TYPE_MAP,
 )
-from jordex.browser import click_save
+from jordex.browser import click_save , apply_zoom
 
 log = get_logger(__name__)
 
@@ -160,6 +161,7 @@ def scrape_carrier_tab(page: Page, oi: str) -> dict:
     try:
         page.get_by_role("tab", name="Carrier").click(timeout=5000)
         page.wait_for_timeout(2000)
+        apply_zoom(page)
     except:
         return {}
 
@@ -209,17 +211,40 @@ def scrape_carrier_tab(page: Page, oi: str) -> dict:
 #  UPDATE
 # ══════════════════════════════════════════════════════════════════════
 
-def update_carrier(page: Page, folder_name: str, carrier_fields: dict) -> dict:
+def _click_direct_master(page: Page) -> bool:
+    """Click the Direct / Master button for direct shipments."""
+    try:
+        # The user specified the exact button name: "Direct master   "
+        btn = page.get_by_role("button", name=re.compile(r"Direct master", re.IGNORECASE)).first
+        if btn.is_visible(timeout=3000):
+            btn.click()
+            page.wait_for_timeout(1000)
+            return True
+    except Exception as e:
+        log.warning("Failed to click Direct Master button: %s", e)
+    return False
+
+
+def update_carrier(page: Page, folder_name: str, carrier_fields: dict, is_direct: bool = False) -> dict:
     """Fill carrier fields. Returns {"updated": bool, "fields": set}."""
     updated = False
     fields = set()
+
+    if is_direct:
+        log.info("%s: Shipment is DIRECT — skipping HBL fields in carrier tab", folder_name)
+        carrier_fields.pop("HBL_Type", None)
+        carrier_fields.pop("HBL_Number", None)
 
     log.info("%s: Updating Carrier — %s", folder_name, list(carrier_fields.keys()))
     try:
         page.get_by_role("tab", name="Carrier").click(timeout=5000)
         page.wait_for_timeout(2000)
+        apply_zoom(page)
     except:
         return {"updated": False, "fields": set()}
+
+    if is_direct:
+        _click_direct_master(page)
 
     for field_name, value in carrier_fields.items():
         if is_empty_value(value): continue

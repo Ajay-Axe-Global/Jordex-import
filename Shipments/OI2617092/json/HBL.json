@@ -1,0 +1,47 @@
+{
+  "document_type": "HOUSE BILL OF LADING",
+  "bl_type": "ORIGINAL",
+  "reference_number": "FSNBS2605242",
+  "shipper": "ORIENTAL HOME SENSE COMPANY LTD\n6TH FLOOR, THE RAYS\n71 HUNG TO ROAD\nKWUN TONG KOWLOON\nHONG KONG",
+  "consignee": "KOOPMAN INTERNATIONAL B.V.\nDISTELWEG 88\n1031 HH AMSTERDAM\nTHE NETHERLANDS",
+  "notify": "KOOPMAN INTERNATIONAL B.V.\nDISTELWEG 88\n1031 HH AMSTERDAM\nTHE NETHERLANDS",
+  "carrier_name": "HAPAG-LLOYD",
+  "carrier_code": "HAPAG LLOYD",
+  "vessel": null,
+  "voyage": null,
+  "loaded_vessel": "MUNICH MAERSK",
+  "loaded_voyage": "V.622W",
+  "port_of_loading": "NINGBO",
+  "port_of_discharge": "ROTTERDAM",
+  "place_of_delivery": "ROTTERDAM",
+  "marks_and_numbers": "N/M",
+  "number_and_type_of_packages": "3500 CARTONS",
+  "description": "diffuser giftset",
+  "shipped_on_board_date": "2026-06-06",
+  "containers": [
+    {
+      "container_no": "FANU3784664",
+      "container_type": "40HC",
+      "seal_no": "HLK6315563",
+      "package_qty": 3500,
+      "package_type": "CARTONS",
+      "gross_weight": "15680.000 KGM",
+      "measurement": "61.250 MTQ",
+      "goods_description": "diffuser giftset"
+    },
+    {
+      "container_no": "TCNU1827914",
+      "container_type": "40HC",
+      "seal_no": "HLK6169099",
+      "package_qty": 200,
+      "package_type": "CARTONS",
+      "gross_weight": "800.000 KGM",
+      "measurement": "6.376 MTQ",
+      "goods_description": "led rechargeable table lamp"
+    }
+  ],
+  "total_gross_weight": "15680.000 KGS",
+  "total_measurement": "61.250 CBM",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "NINGBO 06-JUN-2026"
+}

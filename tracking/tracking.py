@@ -203,7 +203,13 @@ def msc_navigate(page: Page, number: str):
         page.locator('input[type="text"]:visible').first.fill(number)
     try: page.locator('button.msc-search-autocomplete__search').click()
     except: page.keyboard.press("Enter")
-    page.wait_for_timeout(8000)
+    try:
+        page.wait_for_selector(
+            '[class*="tracking-results"], [class*="error"], [class*="no-result"]',
+            timeout=20000
+        )
+    except:
+        page.wait_for_timeout(8000) 
     try: page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
     except: pass
 
@@ -212,45 +218,106 @@ def maersk_navigate(page: Page, number: str):
     page.add_init_script(STEALTH_SCRIPT)
     try: page.goto(CARRIERS["Maersk"], wait_until="domcontentloaded", timeout=60000)
     except: pass
-    try: page.locator('[data-test="coi-allow-all-button"]').click(timeout=5000)
+    try:
+        page.locator('[data-test="coi-allow-all-button"]').click(timeout=5000)
+        page.wait_for_timeout(1000)       # ← ADD: old code had this
     except: pass
-    try: page.locator('[data-test="finishButton"]').click(timeout=3000)
+    try:
+        page.locator('[data-test="finishButton"]').click(timeout=3000)
+        page.wait_for_timeout(500)        # ← ADD: old code had this
     except: pass
     page.wait_for_timeout(2000)
     box = page.get_by_role('textbox'); box.click()
     page.wait_for_timeout(500); box.type(number, delay=120)
     page.wait_for_timeout(1000)
     page.locator('[data-test="track-button"]').get_by_role('button', name='Track').click()
-    try: page.wait_for_selector('[class*="tracking-result"]', timeout=25000)
+    try: page.wait_for_selector(
+        '[class*="tracking-result"], [class*="shipment-details"], [data-test="tracking-result"]',
+        timeout=25000)
     except: pass
     page.wait_for_timeout(3000)
 
 
+# def one_navigate(page: Page, number: str):
+#     page.goto(CARRIERS["ONE"], wait_until="domcontentloaded", timeout=60000)
+#     page.wait_for_timeout(3000)
+    
+#     # Aggressively dismiss any overlays/promotions
+#     try:
+#         overlay = page.get_by_test_id('tnt-promotion-overlay')
+#         if overlay.is_visible(timeout=2000): overlay.click()
+#     except: pass
+    
+#     # Click all "Skip" buttons
+#     for _ in range(3):
+#         try:
+#             skip = page.get_by_role('button', name='Skip').first
+#             if skip.is_visible(timeout=1000):
+#                 skip.click()
+#                 page.wait_for_timeout(500)
+#         except: pass
+
+#     # Always select Container No. and search
+#     try:
+#         page.get_by_test_id('tnt-search-dropdown-btn').click(timeout=3000)
+#         page.wait_for_timeout(500)
+#         page.get_by_role('option', name='Container No.').click(timeout=3000)
+#         page.wait_for_timeout(500)
+        
+#         inp = page.get_by_test_id('tnt-search-multiple-input')
+#         inp.click()
+#         inp.fill(number)
+#         page.get_by_test_id('tnt-search-multiple-button').click()
+#     except Exception as e: 
+#         log.warning("ONE navigate interaction error: %s", e)
+        
+#     page.wait_for_timeout(8000)
+#     try: page.wait_for_selector('.tnt-result-list, .tnt-no-data', timeout=20000)
+#     except: pass
 def one_navigate(page: Page, number: str):
     page.goto(CARRIERS["ONE"], wait_until="domcontentloaded", timeout=60000)
     page.wait_for_timeout(3000)
+
+    # Dismiss overlay if present
     try:
         overlay = page.get_by_test_id('tnt-promotion-overlay')
-        if overlay.is_visible(timeout=3000): overlay.click()
+        if overlay.is_visible(timeout=2000): overlay.click()
     except: pass
+
+    # Click Skip buttons — nth(1) first, then nth(0), matching recorded order
+    for _ in range(5):
+        try:
+            skips = page.get_by_role('button', name='Skip')
+            count = skips.count()
+            if count >= 2:
+                skips.nth(1).click()
+                page.wait_for_timeout(600)
+                skips.nth(0).click()
+                page.wait_for_timeout(600)
+                break
+            elif count == 1:
+                skips.first.click()
+                page.wait_for_timeout(600)
+        except: pass
+        page.wait_for_timeout(400)
+
+    # Select search type and submit
     try:
-        skip = page.get_by_role('button', name='Skip')
-        if skip.is_visible(timeout=3000): skip.click()
-    except: pass
-    num_type = detect_number_type(number)
-    try:
-        page.get_by_test_id('tnt-search-dropdown-btn').click()
+        page.get_by_test_id('tnt-search-dropdown-btn').click(timeout=3000)
         page.wait_for_timeout(500)
+        num_type = detect_number_type(number)
         if num_type == "container":
-            page.get_by_role('option', name='Container No.').click()
+            page.get_by_role('option', name='Container No.').click(timeout=3000)
         else:
-            page.get_by_role('option', name='BL No. or Booking No.').click()
-    except: pass
-    try:
+            page.get_by_role('option', name='BL No. or Booking No.').click(timeout=3000)
+        page.wait_for_timeout(500)
         inp = page.get_by_test_id('tnt-search-multiple-input')
-        inp.click(); inp.fill(number)
+        inp.click()
+        inp.fill(number)
         page.get_by_test_id('tnt-search-multiple-button').click()
-    except: pass
+    except Exception as e:
+        log.warning("ONE navigate interaction error: %s", e)
+
     page.wait_for_timeout(8000)
     try: page.wait_for_selector('.tnt-result-list, .tnt-no-data', timeout=20000)
     except: pass
@@ -267,6 +334,10 @@ def yangming_navigate(page: Page, number: str):
 
 
 def evergreen_navigate(page: Page, number: str):
+    # Strip EGLV prefix for Evergreen tracking if it was included in MBL
+    if number.upper().startswith("EGLV"):
+        number = number[4:]
+        
     page.goto(CARRIERS["Evergreen"], wait_until="networkidle")
     try: page.get_by_text('Accept All', exact=True).click(timeout=5000)
     except: pass
@@ -274,12 +345,15 @@ def evergreen_navigate(page: Page, number: str):
     if detect_number_type(number) == "container":
         page.get_by_role('radio', name='Container No.').check()
     else:
-        page.locator('#nav-quick').get_by_text('Bill of Lading No.').click()
+        try:
+            page.get_by_role('radio', name=re.compile(r'Bill of Lading No', re.I)).check()
+        except:
+            page.locator('#nav-quick').get_by_text('Bill of Lading No.').click()
     page.wait_for_timeout(500)
     page.locator('#NO').click(); page.locator('#NO').fill(number)
     page.once('dialog', lambda d: d.dismiss())
     page.get_by_role('button', name='Submit').click()
-    page.wait_for_timeout(5000)
+    page.wait_for_timeout(8000)
 
 
 def oocl_navigate(page: Page, number: str):
@@ -322,12 +396,14 @@ def cosco_navigate(page: Page, number: str):
     except: pass
     frame = page.frame_locator("#scctCargoTracking")
     try:
-        frame.get_by_text("Booking No.").click()
-        frame.get_by_text("Container No.").click()
+        if detect_number_type(number) == "bl":
+            frame.get_by_text("Booking No.").click()
+        else:
+            frame.get_by_text("Container No.").click()
         inp = frame.get_by_role("textbox"); inp.fill(number)
         frame.get_by_role("button", name="Search").click()
     except: pass
-    page.wait_for_timeout(5000)
+    page.wait_for_timeout(8000)
 
 
 def hapaglloyd_navigate(page: Page, number: str):
@@ -421,53 +497,356 @@ def hmm_stealth_search(tracking_number: str, save_dir: str = None) -> dict:
     return final_result
 
 
+# def hapaglloyd_stealth_search(tracking_number: str, save_dir: str = None) -> dict:
+#     log.info("Hapag-Lloyd: Starting Stealth Bypass...")
+#     final_result = {"error": "Search failed or timed out"}
+
+#     def stealth_action(page):
+#         nonlocal final_result
+#         try:
+#             page.set_viewport_size({"width": 1280, "height": 720}); time.sleep(2)
+#             for sel in ['button:has-text("Confirm my choices")', 'button:has-text("Accept all")',
+#                         'button:has-text("I agree")']:
+#                 btn = page.locator(sel).first
+#                 if btn.is_visible(): btn.click(); time.sleep(1.5); break
+#             try: page.wait_for_load_state("networkidle", timeout=15000)
+#             except: pass
+#             time.sleep(3)
+#             tab = page.locator('span.bs-sidebar-nav__sublink-label:has-text("by Container")')
+#             tab.wait_for(state="visible", timeout=10000); tab.click(); time.sleep(1.5)
+#             inp = page.locator('input.hal-olb-input[maxlength="13"]').first
+#             inp.wait_for(state="visible", timeout=15000); inp.click(); time.sleep(0.3)
+#             page.keyboard.press("Control+A"); page.keyboard.press("Delete")
+#             inp.fill(tracking_number); time.sleep(0.5)
+#             page.locator('button.hal-button--primary:has-text("Find")').first.click()
+            
+#             # Wait for vessel name / tracking results to load
+#             try:
+#                 page.wait_for_load_state("networkidle", timeout=15000)
+#             except:
+#                 pass
+            
+#             # Wait for specific result indicators if possible, or fallback to sleep
+#             for _ in range(10):
+#                 if page.locator('table').count() > 0 or page.locator('.hal-table, .hal-tracking-result').is_visible():
+#                     break
+#                 time.sleep(1)
+#             time.sleep(5)
+            
+#             final_result = extract_with_vision(page, "Hapag-Lloyd", tracking_number, save_dir=save_dir)
+
+#             # Vessel tracker for terminal info
+#             if "error" not in final_result:
+#                 arrival_place = final_result.get("pod")
+#                 vessel_name = final_result.get("arrival_vessel")
+#                 if arrival_place and vessel_name:
+#                     try:
+#                         _hapag_vessel_terminal(page, tracking_number, vessel_name,
+#                                                 arrival_place, final_result, save_dir)
+#                     except Exception as e:
+#                         log.warning("Hapag vessel/terminal failed: %s", e)
+#         except Exception as e:
+#             final_result = {"error": str(e)}
+
+#     def _run():
+#         nonlocal final_result
+#         try:
+#             chrome = cfg.BROWSER_CHROME_PATH
+#             StealthyFetcher.fetch(
+#                 CARRIERS["Hapag-Lloyd"], headless=False, solve_cloudflare=True,
+#                 browser_type="chromium", executable_path=chrome,
+#                 block_webrtc=True, hide_canvas=True, network_idle=True,
+#                 google_search=True, wait=3, page_action=stealth_action)
+#         except Exception as e:
+#             final_result = {"error": f"Scrapling error: {e}"}
+
+#     with ThreadPoolExecutor(max_workers=1) as ex:
+#         for attempt in range(3):
+#             try:
+#                 ex.submit(_run).result(timeout=300)
+#                 if "error" not in final_result: break
+#             except Exception as e:
+#                 final_result = {"error": f"Hapag stealth failed: {e}"}
+#                 time.sleep(2)
+#     return final_result
+
 def hapaglloyd_stealth_search(tracking_number: str, save_dir: str = None) -> dict:
-    log.info("Hapag-Lloyd: Starting Stealth Bypass...")
+    log.info("Hapag-Lloyd: Starting Stealth Bypass for %s...", tracking_number)
     final_result = {"error": "Search failed or timed out"}
 
     def stealth_action(page):
         nonlocal final_result
         try:
-            page.set_viewport_size({"width": 1280, "height": 720}); time.sleep(2)
-            for sel in ['button:has-text("Confirm my choices")', 'button:has-text("Accept all")',
-                        'button:has-text("I agree")']:
-                btn = page.locator(sel).first
-                if btn.is_visible(): btn.click(); time.sleep(1.5); break
-            try: page.wait_for_load_state("networkidle", timeout=15000)
-            except: pass
-            time.sleep(3)
-            tab = page.locator('span.bs-sidebar-nav__sublink-label:has-text("by Container")')
-            tab.wait_for(state="visible", timeout=10000); tab.click(); time.sleep(1.5)
-            inp = page.locator('input.hal-olb-input[maxlength="13"]').first
-            inp.wait_for(state="visible", timeout=15000); inp.click(); time.sleep(0.3)
-            page.keyboard.press("Control+A"); page.keyboard.press("Delete")
-            inp.fill(tracking_number); time.sleep(0.5)
-            page.locator('button.hal-button--primary:has-text("Find")').first.click()
-            time.sleep(8)
-            final_result = extract_with_vision(page, "Hapag-Lloyd", tracking_number, save_dir=save_dir)
+            page.set_viewport_size({"width": 1280, "height": 720})
+            time.sleep(2)
 
-            # Vessel tracker for terminal info
-            if "error" not in final_result:
-                arrival_place = final_result.get("pod")
-                vessel_name = final_result.get("arrival_vessel")
-                if arrival_place and vessel_name:
+            # ── Cookie consent ──
+            for sel in [
+                'button:has-text("Confirm my choices")',
+                'button:has-text("Accept all")',
+                'button:has-text("I agree")',
+            ]:
+                try:
+                    btn = page.locator(sel).first
+                    if btn.is_visible():
+                        btn.click()
+                        time.sleep(1.5)
+                        break
+                except:
+                    pass
+
+            try:
+                page.wait_for_load_state("networkidle", timeout=15000)
+            except:
+                pass
+            time.sleep(3)
+
+            # ── Switch to "by Container" tab ──
+            tab = page.locator(
+                'span.bs-sidebar-nav__sublink-label:has-text("by Container")'
+            ).first
+            tab.wait_for(state="visible", timeout=10000)
+            tab.click()
+            time.sleep(1.5)
+
+            # ── Fill container number ──
+            inp = page.locator('input.hal-olb-input[maxlength="13"]').first
+            inp.wait_for(state="visible", timeout=15000)
+            inp.click()
+            time.sleep(0.3)
+            page.keyboard.press("Control+A")
+            page.keyboard.press("Delete")
+            inp.fill(tracking_number)
+            time.sleep(0.5)
+
+            page.locator('button.hal-button--primary:has-text("Find")').first.click()
+
+            # ── Wait for tracking results to fully render ──
+            try:
+                page.wait_for_load_state("networkidle", timeout=20000)
+            except:
+                pass
+
+            # Wait for table or result indicator
+            result_appeared = False
+            for _ in range(15):
+                has_table  = page.locator("table").count() > 0
+                has_result = False
+                try:
+                    has_result = page.locator(
+                        '.hal-table, .hal-tracking-result, [class*="tracking"]'
+                    ).is_visible(timeout=500)
+                except:
+                    pass
+                if has_table or has_result:
+                    result_appeared = True
+                    break
+                time.sleep(1)
+
+            if not result_appeared:
+                time.sleep(5)  # hard fallback wait
+
+            time.sleep(3)  # let JS finish rendering events table
+
+            # ── Screenshot + Vision extraction for container tracking ──
+            final_result = extract_with_vision(
+                page, "Hapag-Lloyd", tracking_number, save_dir=save_dir
+            )
+
+            if "error" in final_result:
+                log.warning("Hapag-Lloyd: Vision extraction failed: %s", final_result["error"])
+                return
+
+            # ── Vessel Tracker: get terminal info ──
+            arrival_place = final_result.get("pod") or ""
+            vessel_name   = final_result.get("arrival_vessel") or ""
+
+            if not (arrival_place and vessel_name):
+                log.info("Hapag-Lloyd: No POD/vessel for terminal lookup — skipping.")
+                return
+
+            log.info("Hapag-Lloyd: Opening Vessel Tracker for '%s' → '%s'",
+                     vessel_name, arrival_place)
+
+            try:
+                # Navigate to Vessel Tracker sub-tab
+                vtab = page.locator(
+                    'span.bs-sidebar-nav__sublink-label:has-text("Vessel Tracker")'
+                ).first
+                vtab.wait_for(state="visible", timeout=8000)
+                vtab.click()
+                time.sleep(4)
+
+                # Find vessel input
+                vinput = None
+                for sel in [
+                    'input.inputCombo.sizeGiganticCombo',
+                    'input.inputCombo',
+                    'div.x-form-field-wrap input[type="text"]',
+                ]:
                     try:
-                        _hapag_vessel_terminal(page, tracking_number, vessel_name,
-                                                arrival_place, final_result, save_dir)
-                    except Exception as e:
-                        log.warning("Hapag vessel/terminal failed: %s", e)
+                        loc = page.locator(sel).first
+                        loc.wait_for(state="visible", timeout=5000)
+                        vinput = loc
+                        break
+                    except:
+                        continue
+
+                if not vinput:
+                    log.warning("Hapag-Lloyd: Vessel input not found — skipping terminal.")
+                    return
+
+                vinput.click()
+                time.sleep(0.3)
+                page.keyboard.press("Control+A")
+                page.keyboard.press("Delete")
+                vinput.type(vessel_name, delay=80)
+                time.sleep(2)
+
+                # Pick from autocomplete
+                try:
+                    page.locator(
+                        f'.x-combo-list-item:has-text("{vessel_name}")'
+                    ).first.click()
+                    time.sleep(1)
+                except:
+                    try:
+                        page.get_by_text(vessel_name, exact=False).first.click()
+                    except:
+                        vinput.press("Enter")
+                time.sleep(1)
+
+                # Click Find on vessel tracker
+                try:
+                    page.locator('button.hal-button--primary:has-text("Find")').first.click()
+                except:
+                    page.locator('button:has-text("Find")').first.click()
+
+                # ── Wait for vessel schedule table to load ──
+                time.sleep(3)
+                try:
+                    page.wait_for_load_state("networkidle", timeout=15000)
+                except:
+                    pass
+
+                # Poll until the vessel schedule table appears
+                schedule_ready = False
+                for _ in range(12):
+                    if page.locator("table").count() > 0:
+                        schedule_ready = True
+                        break
+                    time.sleep(1)
+
+                if not schedule_ready:
+                    time.sleep(5)
+                time.sleep(2)  # let rows render fully
+
+                # ── Find arrival place row and click Terminal ──
+                ap_upper = arrival_place.strip().upper()
+                cells = page.locator(f'td:has-text("{ap_upper}")')
+
+                if cells.count() > 0:
+                    cells.first.scroll_into_view_if_needed()
+                    cells.first.click()
+                    time.sleep(1.5)
+                else:
+                    log.warning(
+                        "Hapag-Lloyd: Arrival place '%s' not found in vessel schedule.", ap_upper
+                    )
+
+                terminal_clicked = False
+                for sel in [
+                    'button:has-text("Terminal")',
+                    'span.x-btn-text:has-text("Terminal")',
+                ]:
+                    try:
+                        btn = page.locator(sel).first
+                        btn.wait_for(state="visible", timeout=4000)
+                        btn.click()
+                        terminal_clicked = True
+                        time.sleep(4)  # wait for terminal popup/table to render
+                        break
+                    except:
+                        continue
+
+                if not terminal_clicked:
+                    log.warning("Hapag-Lloyd: Terminal button not found.")
+                    return
+
+                # ── Screenshot after terminal table is visible ──
+                terminal_table_ready = False
+                for _ in range(10):
+                    if page.locator("table[id*='schedules_vessel_tracing']").count() > 0:
+                        terminal_table_ready = True
+                        break
+                    time.sleep(1)
+                if not terminal_table_ready:
+                    time.sleep(3)
+
+                save_screenshot(
+                    page.screenshot(full_page=True),
+                    tracking_number + "_terminal",
+                    "vessel_terminal",
+                    save_dir,
+                )
+
+                # ── Extract terminal + ETA from the schedules table ──
+                
+                try:
+                    tables = page.locator("table[id*='schedules_vessel_tracing']")
+                    tc = tables.count()
+                    if tc > 0:
+                        spans = tables.nth(tc - 1).locator(
+                            "tbody > tr > td > span.nonEditableContent"
+                        )
+                        sc = spans.count()
+                        if sc >= 2:
+                            final_result["pod_terminal"] = spans.nth(0).inner_text().strip()
+                            tdate = spans.nth(1).inner_text().strip()
+                            m = re.match(r'(\d{4})-(\d{2})-(\d{2})', tdate)
+                            if m:
+                                tdate = f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
+                            if re.match(r'\d{2}-\d{2}-\d{4}', tdate):
+                                final_result["eta"] = tdate
+                            log.info(
+                                "Hapag-Lloyd: terminal='%s' eta='%s'",
+                                final_result.get("pod_terminal"), final_result.get("eta"),
+                            )
+                except Exception as e:
+                    log.warning("Hapag-Lloyd: Terminal extraction error: %s", e)
+
+                # ── Screenshot AFTER terminal data is extracted ──
+                save_screenshot(
+                    page.screenshot(full_page=True),
+                    tracking_number + "_terminal",
+                    "vessel_terminal",
+                    save_dir,
+                )
+
+            except Exception as e:
+                log.warning("Hapag-Lloyd: Vessel tracker section failed: %s", e)
+
         except Exception as e:
             final_result = {"error": str(e)}
+            log.error("Hapag-Lloyd stealth_action failed: %s", e)
 
     def _run():
         nonlocal final_result
         try:
             chrome = cfg.BROWSER_CHROME_PATH
             StealthyFetcher.fetch(
-                CARRIERS["Hapag-Lloyd"], headless=False, solve_cloudflare=True,
-                browser_type="chromium", executable_path=chrome,
-                block_webrtc=True, hide_canvas=True, network_idle=True,
-                google_search=True, wait=3, page_action=stealth_action)
+                CARRIERS["Hapag-Lloyd"],
+                headless=False,
+                solve_cloudflare=True,
+                browser_type="chromium",
+                executable_path=chrome,
+                block_webrtc=True,
+                hide_canvas=True,
+                network_idle=True,
+                google_search=True,
+                wait=3,
+                page_action=stealth_action,
+            )
         except Exception as e:
             final_result = {"error": f"Scrapling error: {e}"}
 
@@ -475,12 +854,13 @@ def hapaglloyd_stealth_search(tracking_number: str, save_dir: str = None) -> dic
         for attempt in range(3):
             try:
                 ex.submit(_run).result(timeout=300)
-                if "error" not in final_result: break
+                if "error" not in final_result:
+                    break
             except Exception as e:
                 final_result = {"error": f"Hapag stealth failed: {e}"}
                 time.sleep(2)
-    return final_result
 
+    return final_result
 
 def _hapag_vessel_terminal(page, tracking_number, vessel_name, arrival_place, final_result, save_dir):
     """Navigate Hapag vessel tracker to get terminal info."""
@@ -666,6 +1046,10 @@ IMPORTANT RULES:
    RULE: If only one date is visible for a transshipment port, use it for
    whichever event it corresponds to (eta or etd) and set the other to null.
 
+   RULE (CHINESE PORTS): If a transshipment port is a Chinese harbour like "Shanghai", "Ningbo", "Qingdao", "Yantian", "Xiamen", "Shekou", etc., append " pt" to the port name (e.g., return "Shanghai pt" or "Ningbo pt").
+
+   RULE (COSCO): If tracking a COSCO shipment, specifically focus on the "Schedule Detail" and "Booking information" sections to extract the terminal, ETA, and ETD.
+
 5. STATUS: "Delivered", "Discharged", "In Transit", "Loaded", or "Booked"
 
 6. ALL EVENTS: Extract EVERY row from the tracking table as all_events, oldest first.
@@ -830,7 +1214,25 @@ def track_on_page(page: Page, carrier_name: str, tracking_number: str, save_dir:
                 continue
 
             nav_func(page, tracking_number)
-            page.wait_for_timeout(3000)
+            RESULT_SELECTORS = {
+                "MSC":       '[class*="tracking-results"], [class*="shipment-result"]',
+                "Maersk":    '[class*="tracking-result"], [class*="shipment-details"], [data-test="tracking-result"]',
+                "ONE":       '.tnt-result-list, .tnt-no-data',
+                "Yang Ming": '[class*="tracking-result"], table.tracking',
+                "Evergreen": '#resultTable, .tracking-result',
+                "OOCL":      '[class*="result"], table[summary*="tracking"]',
+                "COSCO":     '[class*="tracking"], .result-container',
+                "ZIM":       '[class*="tracking-result"], .shipment-details',
+            }
+            try:
+                page.wait_for_selector(
+                    RESULT_SELECTORS.get(carrier_key, "body"),
+                    timeout=25000,
+                    # NO state="visible" — matches old code behavior
+                )
+            except:
+                pass# proceed anyway, screenshot whatever is there
+            page.wait_for_timeout(1500)
             if page.is_closed(): return {"error": "Browser page closed"}
 
             result = extract_with_vision(page, carrier_key, tracking_number, save_dir=save_dir)
@@ -847,6 +1249,49 @@ def track_on_page(page: Page, carrier_name: str, tracking_number: str, save_dir:
 
     return {"error": "Tracking failed after 3 attempts"}
 
+# import os
+# from playwright.sync_api import sync_playwright
+
+# def track_shipment_thread_safe(carrier_code: str, container_no: str, folder_to_save: str, log_cb=None) -> dict:
+#     # Set the path to where you want the browser to save cookies and session data
+#     # It will create this folder automatically if it doesn't exist
+#     profile_dir = r"C:\Temp\Jordex_Playwright_Profile"
+    
+#     # Standard installation path for real Google Chrome on Windows
+#     chrome_path = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+
+#     with sync_playwright() as p:
+#         # Switch from launch() to launch_persistent_context()
+#         context = p.chromium.launch_persistent_context(
+#             user_data_dir=profile_dir,
+#             executable_path=chrome_path,  # Forces Playwright to use real Chrome instead of Chromium
+#             headless=False,               # Must be False for bot-heavy sites like Maersk
+#             args=[
+#                 "--disable-blink-features=AutomationControlled", 
+#                 "--no-sandbox"
+#             ],
+#             user_agent=("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+#                         "AppleWebKit/537.36 (KHTML, like Gecko) "
+#                         "Chrome/124.0.0.0 Safari/537.36"),
+#             viewport={"width": 1280, "height": 800},
+#             locale="en-US", 
+#             timezone_id="America/New_York"
+#         )
+        
+#         # Add your stealth script
+#         context.add_init_script(STEALTH_SCRIPT)
+        
+#         # When using persistent context, it usually opens a blank page automatically
+#         page = context.pages[0] if context.pages else context.new_page()
+        
+#         try:
+#             # Your existing tracking logic goes here
+#             result = track_on_page(page, carrier_code, container_no, save_dir=folder_to_save)
+#             return result
+#         except Exception as e:
+#             return {"error": str(e)}
+#         finally:
+#             context.close()
 
 def track_shipment_thread_safe(carrier_code: str, container_no: str,
                                folder_to_save: str, log_cb=None) -> dict:
@@ -855,10 +1300,10 @@ def track_shipment_thread_safe(carrier_code: str, container_no: str,
 
     with sync_playwright() as p:
         browser = p.chromium.launch(
-            headless=cfg.BROWSER_HEADLESS,
+            headless=False,
             args=["--disable-blink-features=AutomationControlled", "--no-sandbox"])
         context = browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36",
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
             viewport={"width": 1280, "height": 800}, locale="en-US", timezone_id="America/New_York")
         context.add_init_script(STEALTH_SCRIPT)
         page = context.new_page()
@@ -920,7 +1365,15 @@ def run_tracking_for_folder(folder_name: str, shipments_dir: str, add_log_fn=Non
         _log(f"{folder_name}: No valid containers"); return {}
 
     primary = containers[0]
-    _log(f"{folder_name}: Tracking {primary} (of {len(containers)} total)")
+    
+    # Use MBL instead of Container for Evergreen and COSCO tracking
+    if carrier_code in ["EVERGREEN", "COSCO"]:
+        mbl_no = (mbl_data.get("reference_number") or mbl_data.get("bl_no") or mbl_data.get("master_bl_no") or mbl_data.get("mbl_number") or "").strip()
+        if mbl_no:
+            primary = mbl_no
+            _log(f"{folder_name}: Using MBL {primary} instead of Container for {carrier_code} tracking")
+
+    _log(f"{folder_name}: Tracking {primary}")
 
     results = {}
     try:

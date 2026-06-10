@@ -1,0 +1,178 @@
+{
+  "Parties": [
+    {
+      "field": "Shipper",
+      "jordex_value": "Guangzhou Nicelink International Co. LTD., Guangzhou International Sourcing Center, RM 918, Guangzhou, China, Shipper ref:",
+      "document_value": "GUANGZHOU NICELINK INTERNATIONAL CO.,LTD\nRM 918 GUANGZHOU INTERNATIONAL SOURCING\nCENTER, NO.2-8 PAZHOU STREET, GUANGZHOU, CHINA",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Consignee",
+      "jordex_value": "Emerald Eternal Green B.V., Park forum 1201, 5657HK, Eindhoven, Netherlands, Consignee ref:, 2026EM045 451549/702361-5",
+      "document_value": "EMERALD ETERNAL GREEN BV EINDHOVEN\nPARK FORUM 1201\n5657 HK EINDHOVEN",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Notify_party",
+      "jordex_value": "Emerald Eternal Green, Park forum 1201, NL (from Address Book)",
+      "document_value": "EMERALD ETERNAL GREEN BV EINDHOVEN\nPARK FORUM 1201\n5657 HK EINDHOVEN",
+      "address_book_value": "Emerald Eternal Green, Park forum 1201, NL",
+      "status": "ADDED"
+    }
+  ],
+  "Carrier": [
+    {
+      "field": "Carrier",
+      "jordex_value": "OOCL",
+      "document_value": "ORIENT OVERSEAS CONTAINER LINE",
+      "status": "MATCH",
+      "source": "document"
+    },
+    {
+      "field": "Vessel_Name",
+      "jordex_value": "COSCO SHIPPING ALPS (9757864)",
+      "document_value": "(No tracking data)",
+      "status": "MATCH",
+      "source": "tracking"
+    },
+    {
+      "field": "MBL_Type",
+      "jordex_value": "Original",
+      "document_value": "SEA WAYBILL",
+      "status": "MISMATCH",
+      "source": "document"
+    },
+    {
+      "field": "MBL_Number",
+      "jordex_value": "OOLU2327675350",
+      "document_value": "OOLU2327675350",
+      "status": "MATCH",
+      "source": "document"
+    },
+    {
+      "field": "HBL_Type",
+      "jordex_value": "Original",
+      "document_value": "ORIGINAL",
+      "status": "MATCH",
+      "source": "document"
+    },
+    {
+      "field": "HBL_Number",
+      "jordex_value": "FSGZS2602504",
+      "document_value": "FSGZS2602504",
+      "status": "MATCH",
+      "source": "document"
+    }
+  ],
+  "Cargo": [
+    {
+      "container": "OOCU5689260",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "",
+          "document_value": "OOCU5689260",
+          "status": "ADDED"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "660",
+          "status": "ADDED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "Cartons",
+          "status": "ADDED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "6666.000 KGS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "69.100 CBM",
+          "status": "ADDED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "shipper's load & count & seal s.t.c cartons artificial plants",
+          "status": "ADDED"
+        }
+      ]
+    },
+    {
+      "container": "OOCU5690466",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "",
+          "document_value": "OOCU5690466",
+          "status": "ADDED"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "4000",
+          "status": "ADDED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "Cartons",
+          "status": "ADDED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "22400.000 KGS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "68.300 CBM",
+          "status": "ADDED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "shipper's load & count & seal s.t.c cartons artificial plants",
+          "status": "ADDED"
+        }
+      ]
+    }
+  ],
+  "Compliance": [
+    {
+      "field": "customs_agent",
+      "jordex_value": "",
+      "document_value": "Jordex Customs and Compliance B.V.",
+      "status": "ADDED"
+    }
+  ],
+  "Routing": [],
+  "mismatch_count": 15,
+  "scraped_at": "2026-06-10T16:55:54",
+  "is_oocl": true,
+  "is_direct": false
+}

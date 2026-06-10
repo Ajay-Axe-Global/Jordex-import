@@ -7,11 +7,11 @@ from playwright.sync_api import Page
 
 from config import get_logger
 from jordex.helpers import is_empty_value
-from jordex.browser import click_save, dismiss_all_popups
+from jordex.browser import click_save, dismiss_all_popups,apply_zoom
 from jordex.tabs.parties import (
     _open_address_book_and_search,
-    _pick_best_address_book_match,
-    _click_address_book_row,
+    _pick_best_match,
+    _click_dialog_row,
     _close_address_book,
 )
 
@@ -28,7 +28,7 @@ def scrape_compliance_tab(page: Page, oi: str) -> dict:
         tab = page.locator(".el-tabs__item", has_text="Compliance").first
         if not tab.is_visible(timeout=3000):
             tab = page.get_by_role("tab", name="Compliance")
-        tab.click(); page.wait_for_timeout(3000)
+        tab.click(); page.wait_for_timeout(3000); apply_zoom(page)
         try:
             page.locator("text=Customs agent").first.wait_for(state="visible", timeout=8000)
         except: pass
@@ -64,6 +64,7 @@ def update_compliance(page: Page, folder_name: str, compliance_fields: dict) -> 
     try:
         page.locator(".el-tabs__item", has_text="Compliance").first.click()
         page.wait_for_timeout(3000)
+        apply_zoom(page)
         try:
             page.locator("text=Customs agent").first.wait_for(state="visible", timeout=8000)
         except: pass
@@ -90,9 +91,9 @@ def update_compliance(page: Page, folder_name: str, compliance_fields: dict) -> 
 
     results = _open_address_book_and_search(page, "Customs agent", customs_val)
     if results:
-        best = _pick_best_address_book_match(results, {"name": customs_val})
+        best = _pick_best_match(results, customs_val)
         if best >= 0:
-            _click_address_book_row(page, best)
+            _click_dialog_row(page, best)
             page.wait_for_timeout(3000)
             page.wait_for_timeout(1000)
             click_save(page)

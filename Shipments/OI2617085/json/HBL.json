@@ -1,0 +1,37 @@
+{
+  "document_type": "HOUSE BILL OF LADING",
+  "bl_type": "ORIGINAL",
+  "reference_number": "NLLS26055490",
+  "shipper": "BD CREATION\n28-29, PUBAIL-JOYDEVPUR ROAD,\nMAIZGAON, PUBAIL, GAZIPUR-1721,\nBANGLADESH",
+  "consignee": "TO THE ORDER OF:\nPRIME BANK PLC\nBANANI BRANCH\nHOUSE # 62, BLOCK # E, KEMAL ATATURK AVENUE,\nBANANI, DHAKA-1213, BANGLADESH",
+  "notify": "TER STEEGE B.V.\nNIJVERHEIDSSTRAAT 53\n7461 AD RIJSSEN\nTHE NETHERLANDS.",
+  "carrier_name": "NAVANA LOGISTICS LTD",
+  "carrier_code": "NAVANA LOGISTICS LTD",
+  "vessel": "MSC PARIS IP623A",
+  "voyage": null,
+  "loaded_vessel": "MSC PAXI II SM621R",
+  "loaded_voyage": null,
+  "port_of_loading": "CHATTOGRAM, BANGLADESH",
+  "port_of_discharge": "ROTTERDAM, NETHERLANDS",
+  "place_of_delivery": "ROTTERDAM, NETHERLANDS",
+  "marks_and_numbers": "MSBU5208710/40HC SEAL: FX42992460",
+  "number_and_type_of_packages": "1131 CARTON",
+  "description": "basket made of sea grass (hogla)",
+  "shipped_on_board_date": "2026-05-31",
+  "containers": [
+    {
+      "container_no": "MSBU5208710",
+      "container_type": "40HC",
+      "seal_no": "FX42992460",
+      "package_qty": "1131",
+      "package_type": "CARTON",
+      "gross_weight": "3901.60 KGS",
+      "measurement": "68.24 CBM",
+      "goods_description": "basket made of sea grass (hogla)"
+    }
+  ],
+  "total_gross_weight": "3901.60 KGS",
+  "total_measurement": "68.24 CBM",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "DHAKA 31-MAY-2026"
+}

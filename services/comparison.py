@@ -166,7 +166,7 @@ def _clean_system_data(system_data: dict) -> dict:
 #  THREAD 1: MAIN COMPARISON (Parties + Carrier + Cargo + Compliance)
 # ══════════════════════════════════════════════════════════════════════
 
-def _compare_main_with_ai(system_data: dict, hbl_data: dict, mbl_data: dict,
+def _compare_main_with_ai(system_data: dict, hbl_data: dict | list, mbl_data: dict,
                           tracking_results: dict) -> dict:
     """AI comparison for Parties, Carrier, Cargo, Compliance."""
     from google import genai
@@ -231,12 +231,21 @@ RULES:
 - STATUSES: "MATCH", "MISMATCH", "ADDED"
 - EMPTY VALUES: "", null, "--", "-" all mean EMPTY. If jordex_value is empty and document has data, status = "ADDED".
 - PARTIES:
-  - If jordex party name is empty BUT address_book_full exists, use address_book_full as jordex_value for display.
+  - ALWAYS show the FULL address (including name, street, city, country) for both jordex_value and document_value. Do not abbreviate it.
+  - If jordex party name is empty BUT address_book_full exists, use address_book_full as jordex_value and append "(from Address Book)" to it.
   - CRITICAL: Even if address_book matches document, status is still "ADDED" because the Jordex field itself is empty and needs filling.
   - MATCH only when the actual Jordex party field (not address_book) has data matching document.
   - MATCH if company name + country match (allow abbreviations).
   - MISMATCH only if entities are factually different companies or different cities/countries.
+- CRITICAL DOCUMENT SELECTION RULE (HBL vs MBL):
+  - If "HBL EXTRACTED" contains data (i.e. it is not empty {{}} or []), you MUST use the HBL data for ALL comparisons (Parties, Cargo, Compliance, Weights, Volumes). You may ONLY use MBL EXTRACTED to validate the MBL_Number or Carrier.
+  - If "HBL EXTRACTED" is completely empty (i.e. it IS a Direct Shipment), then you MUST use the MBL EXTRACTED data for all comparisons.
+- MULTIPLE HBLs RULE:
+  - If "HBL EXTRACTED" contains multiple HBL documents (a list of objects), you MUST combine their reference numbers for the HBL_Number field.
+  - If they share a prefix and only the last digits differ (e.g., HCMRTM85708-1, 85708-2, HCMRTM85708-3), abbreviate them using slashes: "HCMRTM85708-1/2/3/4".
+  - Do this formatting precisely to keep the document_value short and readable.
 - CARRIER: Alias mapping (OOCL=OOLU, CMA=CMA CGM, HAPAG-LLOYD=HAPAG LLOYD). MBL_Number: suffix match = MATCH. BL types: ORIGINAL or SEA WAYBILL.
+  - If MBL EXTRACTED indicates is_direct is true, then for HBL_Number and HBL_Type, set status to "MATCH" and document_value to "(Direct Shipment)".
 - VESSEL_NAME CRITICAL RULE:
   - Compare Jordex vesselName ONLY against TRACKING ARRIVAL VESSEL provided above.
   - Do NOT use loaded_vessel, loaded_voyage, or any vessel from HBL/MBL documents.
@@ -245,8 +254,8 @@ RULES:
   - If TRACKING ARRIVAL VESSEL is empty, set document_value to "(No tracking data)" and status to "MATCH".
   - source must be "tracking" for Vessel_Name.
 - CARGO: Match by Container_No. Qty/Weight/Volume: 1% tolerance. Normalize package types (CTN=Carton, PKG=Package).
-- COMPLIANCE: Compare customs_agent.
-- Keep jordex_value and document_value SHORT (max 80 chars). Do NOT echo full addresses.
+- COMPLIANCE: Compare customs_agent. ALWAYS set document_value to "Jordex Customs and Compliance B.V." (even if it's not present in the document). If the jordex_value is empty or does not contain "JORDEX", set status to "ADDED".
+- Keep jordex_value and document_value SHORT (max 80 chars) ONLY for non-party fields. Parties must show full address.
 
 {{
   "Parties": [
@@ -277,7 +286,7 @@ RULES:
     }}
   ],
   "Compliance": [
-    {{"field": "customs_agent", "jordex_value": "...", "document_value": "JORDEX", "status": "MATCH/MISMATCH/ADDED"}}
+    {{"field": "customs_agent", "jordex_value": "...", "document_value": "Jordex Customs and Compliance B.V.", "status": "MATCH/ADDED"}}
   ]
 }}"""
 
@@ -308,6 +317,32 @@ RULES:
         if key not in res:
             res[key] = []
 
+    # Post-process Compliance to enforce exact logic
+    compliance_list = res.get("Compliance", [])
+    has_customs = False
+    for comp in compliance_list:
+        if comp.get("field") == "customs_agent":
+            has_customs = True
+            comp["document_value"] = "Jordex Customs and Compliance B.V."
+            jv = str(comp.get("jordex_value") or "").upper().strip()
+            if not jv or "JORDEX" not in jv or jv in ("--", "-"):
+                comp["status"] = "ADDED"
+            else:
+                comp["status"] = "MATCH"
+    
+    if not has_customs:
+        jv_dict = compliance_safe if isinstance(compliance_safe, dict) else {}
+        jv = jv_dict.get("customs_agent", "")
+        jv_upper = str(jv or "").upper().strip()
+        status = "ADDED" if not jv_upper or "JORDEX" not in jv_upper or jv_upper in ("--", "-") else "MATCH"
+        compliance_list.append({
+            "field": "customs_agent",
+            "jordex_value": jv,
+            "document_value": "Jordex Customs and Compliance B.V.",
+            "status": status
+        })
+    res["Compliance"] = compliance_list
+
     log.info("Main comparison completed (Parties/Carrier/Cargo/Compliance)")
     return res
 
@@ -322,6 +357,7 @@ def _compare_routing_with_ai(system_data: dict, tracking_results: dict) -> list:
     routing_containers = routing_system.get("containers", []) if isinstance(routing_system, dict) else []
 
     if not routing_containers or not tracking_results:
+        log.warning("Routing comparison skipped: tracking_results empty or no routing containers.")
         return []
 
     try:
@@ -368,10 +404,11 @@ RULES:
 - Arrival: arrival_update or arrival_original vs tracking eta
 - Port_of_Loading vs tracking pol
 - Port_of_Discharge vs tracking pod
-- VOYAGE RULE: Compare Jordex voyage ONLY against tracking arrival_voyage.
-  Do NOT use loaded_voyage. The arrival_voyage is the voyage of the vessel
-  arriving at the port of discharge (final ocean leg).
-  If arrival_voyage is empty/null, fall back to loaded_voyage only then.
+- VOYAGE RULE:
+  - If tracking has NO transshipments (direct=true): Output ONLY ONE voyage field. Compare Jordex Origin voyage against tracking arrival_voyage (field: "Voyage"). Do NOT output "Arrival_Voyage".
+  - If tracking HAS transshipments (direct=false): Output TWO separate fields for voyage:
+    1. Compare Jordex Origin voyage against tracking loaded_voyage (field: "Voyage").
+    2. Compare Jordex Arrival/Transit voyage against tracking arrival_voyage (field: "Arrival_Voyage").
 - Terminal: {terminal_rule}
 
 TRANSITS: If tracking has transshipments, output per transshipment:
@@ -392,7 +429,9 @@ Return ONLY valid JSON object. Keep values short.
     {{"field": "Arrival", "jordex_value": "...", "document_value": "...", "status": "..."}},
     {{"field": "Port_of_Loading", "jordex_value": "...", "document_value": "...", "status": "..."}},
     {{"field": "Port_of_Discharge", "jordex_value": "...", "document_value": "...", "status": "..."}},
-    {{"field": "Voyage", "jordex_value": "...", "document_value": "...", "status": "..."}}
+    {{"field": "Voyage", "jordex_value": "...", "document_value": "...", "status": "..."}},
+    {{"field": "Arrival_Voyage", "jordex_value": "...", "document_value": "...", "status": "..."}} (ONLY IF TRANSIT),
+    {{"field": "Destination_Terminal", "jordex_value": "...", "document_value": "...", "status": "..."}}
   ]
 }}"""
 
@@ -427,7 +466,7 @@ Return ONLY valid JSON object. Keep values short.
 #  ORCHESTRATOR: runs main + routing in PARALLEL, merges results
 # ══════════════════════════════════════════════════════════════════════
 
-def compare_with_ai(system_data: dict, hbl_data: dict, mbl_data: dict,
+def compare_with_ai(system_data: dict, hbl_data: dict | list, mbl_data: dict,
                     tracking_results: dict) -> dict:
     """
     Entry point for AI comparison.
@@ -495,6 +534,7 @@ def compare_with_ai(system_data: dict, hbl_data: dict, mbl_data: dict,
             or _norm_carr(doc_carrier) in ["OOCL", "CMACGM", "CMA"]
         )
         result["is_oocl"] = is_manual
+        result["is_direct"] = bool(mbl_data.get("is_direct", False))
 
         log.info("AI comparison completed: %d mismatches", mismatch_count)
         return result

@@ -1,0 +1,533 @@
+{
+  "Parties": [
+    {
+      "field": "Shipper",
+      "jordex_value": "thuan phong co., ltd., my tho industrial zone, trung an ward,, dong thap province,, Viet Nam, Shipper ref:",
+      "document_value": "THUAN PHONG CO., LTD., MY THO INDUSTRIAL ZONE, TRUNG AN WARD,, DONG THAP PROVINCE, VIETNAM",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Consignee",
+      "jordex_value": "Asia Express Food, Kilbystraat 1, 8263 CJ, KAMPEN, Netherlands, Consignee ref:, 4500054732 4500054736 450005473945000547434500054747",
+      "document_value": "ASIA EXPRESS FOOD, KILBYSTRAAT 1/8263 CJ KAMPEN, THE NETHERLANDS",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Notify_party",
+      "jordex_value": "Asia Express Food, Kilbystraat 1, 8263 CJ, KAMPEN, Netherlands",
+      "document_value": "ASIA EXPRESS FOOD, KILBYSTRAAT 1/8263 CJ KAMPEN, THE NETHERLANDS",
+      "address_book_value": "",
+      "status": "MATCH"
+    }
+  ],
+  "Carrier": [
+    {
+      "field": "Carrier",
+      "jordex_value": "HAPAG LLOYD",
+      "document_value": "HAPAG-LLOYD",
+      "status": "MATCH",
+      "source": "document"
+    },
+    {
+      "field": "Vessel_Name",
+      "jordex_value": "ROTTERDAM EXPRESS (9943891)",
+      "document_value": "ROTTERDAM EXPRESS",
+      "status": "MATCH",
+      "source": "tracking"
+    },
+    {
+      "field": "MBL_Type",
+      "jordex_value": "Sea Waybill",
+      "document_value": "SEA WAYBILL",
+      "status": "MATCH",
+      "source": "document"
+    },
+    {
+      "field": "MBL_Number",
+      "jordex_value": "HLCUSGN2604BIBB9",
+      "document_value": "HLCUSGN2604BIBB9",
+      "status": "MATCH",
+      "source": "document"
+    },
+    {
+      "field": "HBL_Type",
+      "jordex_value": "Original",
+      "document_value": "ORIGINAL",
+      "status": "MATCH",
+      "source": "document"
+    },
+    {
+      "field": "HBL_Number",
+      "jordex_value": "HCMRTM85708-1/HCMRTM85708-2/HCMRTM85708-3/HCMRTM85708-4",
+      "document_value": "HCMRTM85708-1/2/3/4",
+      "status": "MATCH",
+      "source": "document"
+    }
+  ],
+  "Cargo": [
+    {
+      "container": "TXGU6847710",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "TXGU6847710",
+          "document_value": "TXGU6847710",
+          "status": "MATCH"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "1512",
+          "document_value": "1512",
+          "status": "MATCH"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "Carton",
+          "document_value": "CARTONS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "19,656.00 kg",
+          "document_value": "19,656.000 KGS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "65.000 m3",
+          "document_value": "65.000 CBM",
+          "status": "MATCH"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "rice noodle",
+          "document_value": "rice noodle",
+          "status": "MATCH"
+        }
+      ]
+    },
+    {
+      "container": "HAMU2853199",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "HAMU2853199",
+          "document_value": "HAMU2853199",
+          "status": "MATCH"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "1200",
+          "document_value": "1200",
+          "status": "MATCH"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "Carton",
+          "document_value": "CARTONS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "15,600.00 kg",
+          "document_value": "15,600.000 KGS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "61.000 m3",
+          "document_value": "61.000 CBM",
+          "status": "MATCH"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "rice vermicelli",
+          "document_value": "rice vermicelli",
+          "status": "MATCH"
+        }
+      ]
+    },
+    {
+      "container": "FANU1995518",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "FANU1995518",
+          "document_value": "FANU1995518",
+          "status": "MATCH"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "1354",
+          "document_value": "1354",
+          "status": "MATCH"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "Carton",
+          "document_value": "CARTONS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "17,602.00 kg",
+          "document_value": "17,602.000 KGS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "63.000 m3",
+          "document_value": "63.000 CBM",
+          "status": "MATCH"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "rice noodle",
+          "document_value": "rice noodle",
+          "status": "MATCH"
+        }
+      ]
+    },
+    {
+      "container": "HAMU1190548",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "HAMU1190548",
+          "document_value": "HAMU1190548",
+          "status": "MATCH"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "UNKNOWN",
+          "status": "MISMATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "2964",
+          "document_value": "2964",
+          "status": "MATCH"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "Carton",
+          "document_value": "CARTONS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "17,527.20 kg",
+          "document_value": "17,527.200 KGS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "62.000 m3",
+          "document_value": "62.000 CBM",
+          "status": "MATCH"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "rice noodle\nrice vermicelli\nrice paper.\nfine rice vermicelli.",
+          "document_value": "308 CARTONS OF RICE NOODLE\n1,170 CARTONS OF RICE PAPER\n910 CARTONS OF RICE VERMICELLI\n576 CARTONS OF FINE RICE VERMICELLI",
+          "status": "MATCH"
+        }
+      ]
+    }
+  ],
+  "Compliance": [
+    {
+      "field": "customs_agent",
+      "jordex_value": "Jordex Customs and Compliance B.V., Kleidijk 90D, 3161 EK, RHOON, Netherlands",
+      "document_value": "Jordex Customs and Compliance B.V.",
+      "status": "MATCH"
+    }
+  ],
+  "Routing": [
+    {
+      "container": "TXGU6847710",
+      "fields": [
+        {
+          "field": "Departure",
+          "jordex_value": "",
+          "document_value": "08-06-2026",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Arrival",
+          "jordex_value": "",
+          "document_value": "18-07-2026",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Port_of_Loading",
+          "jordex_value": "Ho Chi Minh City, Vietnam (VNSGN)",
+          "document_value": "HO CHI MINH CITY",
+          "status": "MATCH"
+        },
+        {
+          "field": "Port_of_Discharge",
+          "jordex_value": "Rotterdam, Netherlands (NLRTM)",
+          "document_value": "ROTTERDAM",
+          "status": "MATCH"
+        },
+        {
+          "field": "Voyage",
+          "jordex_value": "",
+          "document_value": "2623S",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Arrival_Voyage",
+          "jordex_value": "",
+          "document_value": "623W",
+          "status": "ADDED"
+        },
+        {
+          "field": "Destination_Terminal",
+          "jordex_value": "",
+          "document_value": null,
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_Port (TANJUNG PELEPAS)",
+          "jordex_value": "Tanjung Pelepas, Malaysia (MYTPP)",
+          "document_value": "TANJUNG PELEPAS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_ETA (TANJUNG PELEPAS)",
+          "jordex_value": "10-06-2026 00:00",
+          "document_value": "10-06-2026",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Transshipment_ETD (TANJUNG PELEPAS)",
+          "jordex_value": "19-06-2026 00:00",
+          "document_value": "19-06-2026",
+          "status": "UPDATED"
+        }
+      ]
+    },
+    {
+      "container": "HAMU2853199",
+      "fields": [
+        {
+          "field": "Departure",
+          "jordex_value": "",
+          "document_value": "08-06-2026",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Arrival",
+          "jordex_value": "",
+          "document_value": "18-07-2026",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Port_of_Loading",
+          "jordex_value": "Ho Chi Minh City, Vietnam (VNSGN)",
+          "document_value": "HO CHI MINH CITY",
+          "status": "MATCH"
+        },
+        {
+          "field": "Port_of_Discharge",
+          "jordex_value": "Rotterdam, Netherlands (NLRTM)",
+          "document_value": "ROTTERDAM",
+          "status": "MATCH"
+        },
+        {
+          "field": "Voyage",
+          "jordex_value": "",
+          "document_value": "2623S",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Arrival_Voyage",
+          "jordex_value": "",
+          "document_value": "623W",
+          "status": "ADDED"
+        },
+        {
+          "field": "Destination_Terminal",
+          "jordex_value": "",
+          "document_value": null,
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_Port (TANJUNG PELEPAS)",
+          "jordex_value": "Tanjung Pelepas, Malaysia (MYTPP)",
+          "document_value": "TANJUNG PELEPAS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_ETA (TANJUNG PELEPAS)",
+          "jordex_value": "10-06-2026 00:00",
+          "document_value": "10-06-2026",
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_ETD (TANJUNG PELEPAS)",
+          "jordex_value": "19-06-2026 00:00",
+          "document_value": "19-06-2026",
+          "status": "MATCH"
+        }
+      ]
+    },
+    {
+      "container": "FANU1995518",
+      "fields": [
+        {
+          "field": "Departure",
+          "jordex_value": "",
+          "document_value": "08-06-2026",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Arrival",
+          "jordex_value": "",
+          "document_value": "18-07-2026",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Port_of_Loading",
+          "jordex_value": "Ho Chi Minh City, Vietnam (VNSGN)",
+          "document_value": "HO CHI MINH CITY",
+          "status": "MATCH"
+        },
+        {
+          "field": "Port_of_Discharge",
+          "jordex_value": "Rotterdam, Netherlands (NLRTM)",
+          "document_value": "ROTTERDAM",
+          "status": "MATCH"
+        },
+        {
+          "field": "Voyage",
+          "jordex_value": "",
+          "document_value": "2623S",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Arrival_Voyage",
+          "jordex_value": "",
+          "document_value": "623W",
+          "status": "ADDED"
+        },
+        {
+          "field": "Destination_Terminal",
+          "jordex_value": "",
+          "document_value": null,
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_Port (TANJUNG PELEPAS)",
+          "jordex_value": "Tanjung Pelepas, Malaysia (MYTPP)",
+          "document_value": "TANJUNG PELEPAS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_ETA (TANJUNG PELEPAS)",
+          "jordex_value": "10-06-2026 00:00",
+          "document_value": "10-06-2026",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Transshipment_ETD (TANJUNG PELEPAS)",
+          "jordex_value": "19-06-2026 00:00",
+          "document_value": "19-06-2026",
+          "status": "UPDATED"
+        }
+      ]
+    },
+    {
+      "container": "HAMU1190548",
+      "fields": [
+        {
+          "field": "Departure",
+          "jordex_value": "",
+          "document_value": "08-06-2026",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Arrival",
+          "jordex_value": "",
+          "document_value": "18-07-2026",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Port_of_Loading",
+          "jordex_value": "Ho Chi Minh City, Vietnam (VNSGN)",
+          "document_value": "HO CHI MINH CITY",
+          "status": "MATCH"
+        },
+        {
+          "field": "Port_of_Discharge",
+          "jordex_value": "Rotterdam, Netherlands (NLRTM)",
+          "document_value": "ROTTERDAM",
+          "status": "MATCH"
+        },
+        {
+          "field": "Voyage",
+          "jordex_value": "",
+          "document_value": "2623S",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Arrival_Voyage",
+          "jordex_value": "",
+          "document_value": "623W",
+          "status": "ADDED"
+        },
+        {
+          "field": "Destination_Terminal",
+          "jordex_value": "",
+          "document_value": "null",
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_Port (TANJUNG PELEPAS)",
+          "jordex_value": "Tanjung Pelepas, Malaysia (MYTPP)",
+          "document_value": "TANJUNG PELEPAS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_ETA (TANJUNG PELEPAS)",
+          "jordex_value": "10-06-2026 00:00",
+          "document_value": "10-06-2026",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Transshipment_ETD (TANJUNG PELEPAS)",
+          "jordex_value": "19-06-2026 00:00",
+          "document_value": "19-06-2026",
+          "status": "UPDATED"
+        }
+      ]
+    }
+  ],
+  "mismatch_count": 23,
+  "scraped_at": "2026-06-10T18:49:17",
+  "is_oocl": false,
+  "is_direct": false
+}

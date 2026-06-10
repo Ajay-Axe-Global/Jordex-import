@@ -348,6 +348,7 @@ def login_flow():
         args=[
             "--disable-blink-features=AutomationControlled",
             "--start-maximized",
+           
         ],
         ignore_default_args=["--enable-automation"],
     )

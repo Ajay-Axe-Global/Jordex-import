@@ -1,0 +1,193 @@
+{
+  "Parties": {
+    "shipper": {
+      "name": "Xiamen Deco Import And Export Co., Ltd.",
+      "lines": [
+        "Xiamen Deco Import And Export Co., Ltd.",
+        "Room 305, No.379, Jinshang Road, Huli",
+        "Xiamen",
+        "China",
+        "Shipper ref:"
+      ],
+      "full": "Xiamen Deco Import And Export Co., Ltd., Room 305, No.379, Jinshang Road, Huli, Xiamen, China, Shipper ref:",
+      "empty": false
+    },
+    "consignee": {
+      "name": "Duif International",
+      "lines": [
+        "Duif International",
+        "Postbus 1140",
+        "1430BC, Aalsmeer",
+        "Netherlands",
+        "Consignee ref:",
+        "PO#138432/DUR-22174"
+      ],
+      "full": "Duif International, Postbus 1140, 1430BC, Aalsmeer, Netherlands, Consignee ref:, PO#138432/DUR-22174",
+      "empty": false
+    },
+    "notify_party": {
+      "name": "",
+      "lines": [
+        ""
+      ],
+      "full": "",
+      "empty": true,
+      "address_book_match": "Duif International",
+      "address_book_address": "Veerpolder 32",
+      "address_book_country": "NL",
+      "address_book_full": "Duif International, Veerpolder 32, NL"
+    }
+  },
+  "Carrier": {
+    "carrier": "Ocean Network Express Pte Ltd",
+    "masterBLNumber": "ONEYXMNG62106400",
+    "houseBLNumber": "",
+    "vesselName": "ZENITH LUMOS (9864215)",
+    "mblType": "Original",
+    "hblType": "Original"
+  },
+  "Cargo": [
+    {
+      "container_no": "",
+      "container_type": "40' high cube - 45G0",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    },
+    {
+      "container_no": "",
+      "container_type": "40' high cube - 45G0",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    },
+    {
+      "container_no": "",
+      "container_type": "40' high cube - 45G0",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    },
+    {
+      "container_no": "",
+      "container_type": "40' high cube - 45G0",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    },
+    {
+      "container_no": "",
+      "container_type": "40' high cube - 45G0",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    }
+  ],
+  "Compliance": {
+    "customs_agent": ""
+  },
+  "Routing": {
+    "containers": [
+      {
+        "container_index": 0,
+        "sidebar_text": "40' high cube\n\n-",
+        "container_no": "",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "",
+          "departure_update": "",
+          "arrival_original": "",
+          "arrival_update": "",
+          "port_of_loading": "Xiamen Pt, China (CNXMG)",
+          "port_of_discharge": "Zaandam, Netherlands (NLZAA)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": ""
+        }
+      },
+      {
+        "container_index": 1,
+        "sidebar_text": "40' high cube\n\n-",
+        "container_no": "",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "",
+          "departure_update": "",
+          "arrival_original": "",
+          "arrival_update": "",
+          "port_of_loading": "Xiamen Pt, China (CNXMG)",
+          "port_of_discharge": "Zaandam, Netherlands (NLZAA)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": ""
+        }
+      },
+      {
+        "container_index": 2,
+        "sidebar_text": "40' high cube\n\n-",
+        "container_no": "",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "",
+          "departure_update": "",
+          "arrival_original": "",
+          "arrival_update": "",
+          "port_of_loading": "Xiamen Pt, China (CNXMG)",
+          "port_of_discharge": "Zaandam, Netherlands (NLZAA)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": ""
+        }
+      },
+      {
+        "container_index": 3,
+        "sidebar_text": "40' high cube\n\n-",
+        "container_no": "",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "",
+          "departure_update": "",
+          "arrival_original": "",
+          "arrival_update": "",
+          "port_of_loading": "Xiamen Pt, China (CNXMG)",
+          "port_of_discharge": "Zaandam, Netherlands (NLZAA)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": ""
+        }
+      },
+      {
+        "container_index": 4,
+        "sidebar_text": "40' high cube\n\n-",
+        "container_no": "",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "",
+          "departure_update": "",
+          "arrival_original": "",
+          "arrival_update": "",
+          "port_of_loading": "Xiamen Pt, China (CNXMG)",
+          "port_of_discharge": "Zaandam, Netherlands (NLZAA)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": ""
+        }
+      }
+    ]
+  }
+}

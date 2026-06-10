@@ -1,0 +1,57 @@
+{
+  "document_type": "HOUSE BILL OF LADING",
+  "bl_type": "ORIGINAL",
+  "reference_number": "FSNBS2605208",
+  "shipper": "TAIZHOU DINGGE IMP.&EXP.CO.,LTD.\nNO.19 YUANDIAN ROAD, YUANQIAO\nINDUSTRY ZONE,HUANGYAN,TAIZHOU,\nZHEJIANG,318020 CHINA.",
+  "consignee": "KOOPMAN INTERNATIONAL BV\nDISTELWEG 88, 1031HH AMSTERDAM,\nTHE NETHERLANDS",
+  "notify": "KOOPMAN INTERNATIONAL BV\nDISTELWEG 88, 1031HH AMSTERDAM,\nTHE NETHERLANDS",
+  "carrier_name": "SHANGHAI FS CONTAINER LINE S.A.",
+  "carrier_code": "SHANGHAI FS CONTAINER LINE S.A.",
+  "vessel": null,
+  "voyage": null,
+  "loaded_vessel": "MUNICH MAERSK",
+  "loaded_voyage": "V.622W",
+  "port_of_loading": "NINGBO",
+  "port_of_discharge": "ROTTERDAM THE NETHERLANDS",
+  "place_of_delivery": "ROTTERDAM THE NETHERLANDS",
+  "marks_and_numbers": "K.I.",
+  "number_and_type_of_packages": "3946 CARTONS",
+  "description": "xmas items",
+  "shipped_on_board_date": "2026-06-06",
+  "containers": [
+    {
+      "container_no": "HLBU1595166",
+      "container_type": "40HC",
+      "seal_no": "HLK6320359",
+      "package_qty": 875,
+      "package_type": "CARTONS",
+      "gross_weight": "3,445.900 KGS",
+      "measurement": "69.850 CBM",
+      "goods_description": "xmas items"
+    },
+    {
+      "container_no": "CAIU4978401",
+      "container_type": "40HC",
+      "seal_no": "HLK6320363",
+      "package_qty": 1244,
+      "package_type": "CARTONS",
+      "gross_weight": "3,375.100 KGS",
+      "measurement": "68.410 CBM",
+      "goods_description": "xmas items"
+    },
+    {
+      "container_no": "BSIU8216884",
+      "container_type": "40HC",
+      "seal_no": "HLK6140894",
+      "package_qty": 1827,
+      "package_type": "CARTONS",
+      "gross_weight": "4,343.000 KGS",
+      "measurement": "68.000 CBM",
+      "goods_description": "xmas items"
+    }
+  ],
+  "total_gross_weight": "11164.000 KGS",
+  "total_measurement": "206.260 CBM",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "NINGBO 06-JUN-2026"
+}

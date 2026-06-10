@@ -23,10 +23,10 @@ log = get_logger(__name__)
 
 # ─── Thread locks (one per resource) ─────────────────────────────────
 
-_queue_lock   = threading.Lock()
-_tracker_lock = threading.Lock()
-_log_lock     = threading.Lock()
-_mode_lock    = threading.Lock()
+_queue_lock   = threading.RLock()
+_tracker_lock = threading.RLock()
+_log_lock     = threading.RLock()
+_mode_lock    = threading.RLock()
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -40,8 +40,14 @@ def load_queue() -> list:
             try:
                 with open(cfg.QUEUE_FILE, "r") as f:
                     return json.load(f)
-            except (json.JSONDecodeError, IOError):
-                log.warning("Queue file corrupted, returning empty list")
+            except (json.JSONDecodeError, IOError) as e:
+                import shutil
+                corrupt_path = cfg.QUEUE_FILE.with_suffix('.json.corrupted')
+                try:
+                    shutil.copy(cfg.QUEUE_FILE, corrupt_path)
+                except Exception:
+                    pass
+                log.warning("Queue file corrupted, backed up to %s. Returning empty list", corrupt_path)
                 return []
         return []
 
@@ -59,44 +65,139 @@ def push_to_queue(oi_number: str, folder: str, extraction_data: dict):
     Add an extracted shipment to the processing queue.
     Skips if oi_number is already present (idempotent).
     """
-    queue = load_queue()
+    with _queue_lock:
+        queue = load_queue()
 
-    if any(item["oi_number"] == oi_number for item in queue):
-        log.info("Queue: %s already queued, skipping", oi_number)
-        return False
+        if any(item["oi_number"] == oi_number for item in queue):
+            log.info("Queue: %s already queued, skipping", oi_number)
+            return False
 
-    queue.append({
-        "oi_number":  oi_number,
-        "folder":     folder,
-        "status":     "pending",
-        "queued_at":  datetime.now().isoformat(),
-        "extraction_summary": {
-            "document_type":    extraction_data.get("document_type"),
-            "bl_type":          extraction_data.get("bl_type"),
-            "reference_number": extraction_data.get("reference_number"),
-            "vessel":           extraction_data.get("vessel"),
-            "port_of_loading":  extraction_data.get("port_of_loading"),
-            "port_of_discharge":extraction_data.get("port_of_discharge"),
-            "consignee":        extraction_data.get("consignee"),
-            "containers":       len(extraction_data.get("containers", [])),
-        },
-    })
-    save_queue(queue)
-    log.info("Queue: pushed %s", oi_number)
-    return True
+        queue.append({
+            "oi_number":  oi_number,
+            "folder":     folder,
+            "status":     "pending",
+            "queued_at":  datetime.now().isoformat(),
+            "extraction_summary": {
+                "document_type":    extraction_data.get("document_type"),
+                "bl_type":          extraction_data.get("bl_type"),
+                "reference_number": extraction_data.get("reference_number"),
+                "vessel":           extraction_data.get("vessel"),
+                "port_of_loading":  extraction_data.get("port_of_loading"),
+                "port_of_discharge":extraction_data.get("port_of_discharge"),
+                "consignee":        extraction_data.get("consignee"),
+                "containers":       len(extraction_data.get("containers", [])),
+            },
+        })
+        save_queue(queue)
+        log.info("Queue: pushed %s", oi_number)
+        return True
 
 
 def remove_from_queue(oi_number: str) -> int:
     """Remove an item by oi_number. Returns remaining count."""
-    queue = load_queue()
-    queue = [q for q in queue if q.get("oi_number") != oi_number and q.get("folder") != oi_number]
-    save_queue(queue)
+    with _queue_lock:
+        queue = load_queue()
+        queue = [q for q in queue if q.get("oi_number") != oi_number and q.get("folder") != oi_number]
+        save_queue(queue)
+        return len(queue)
     return len(queue)
 
 
 def get_pending_items() -> list:
     """Return only items with status='pending'."""
     return [q for q in load_queue() if q.get("status") == "pending"]
+
+
+def recover_pending_queue():
+    """
+    Scan Shipments directory for folders that have been extracted (e.g. have HBL/MBL JSONs)
+    but lack Comparison_Result.json. Ensure they are in the queue with status 'pending'.
+    This prevents items from getting lost if queue.json is corrupted or the server restarts.
+    """
+    with _queue_lock:
+        queue = load_queue()
+        changed = False
+    
+    if not cfg.SHIPMENTS_DIR.exists():
+        return
+        
+    for folder in cfg.SHIPMENTS_DIR.iterdir():
+        if not folder.is_dir():
+            continue
+            
+        json_dir = folder / "json"
+        if not json_dir.exists():
+            continue
+            
+        has_extraction = any(
+            f.is_file() and (f.name.upper().startswith("HBL") or f.name.upper().startswith("MBL"))
+            for f in json_dir.iterdir()
+        )
+        
+        has_comparison = (json_dir / "Comparison_Result.json").exists()
+        oi_number = folder.name
+        
+        # Check if it's already in the queue
+        queue_item = None
+        for item in queue:
+            if item.get("folder") == oi_number or item.get("oi_number") == oi_number:
+                queue_item = item
+                break
+                
+        if has_extraction and not has_comparison:
+            if queue_item:
+                # If it's marked anything other than pending/queued_update, reset to pending
+                if queue_item.get("status") not in ["pending", "queued_update"]:
+                    queue_item["status"] = "pending"
+                    changed = True
+            else:
+                queue.append({
+                    "oi_number": oi_number,
+                    "folder": oi_number,
+                    "status": "pending",
+                    "queued_at": datetime.now().isoformat(),
+                    "extraction_summary": {}
+                })
+                changed = True
+                log.info("Queue Recovery: Re-queued orphaned shipment %s", oi_number)
+        elif has_comparison:
+            # If it has comparison but is stuck in pending or queued_update
+            if queue_item and queue_item.get("status") in ["pending", "queued_update"]:
+                queue_item["status"] = "scraped"
+                changed = True
+            
+            # Revert any stuck "UPDATING" statuses inside Comparison_Result.json
+            comp_path = json_dir / "Comparison_Result.json"
+            try:
+                import json
+                with open(comp_path, "r", encoding="utf-8") as f:
+                    comp_data = json.load(f)
+                
+                comp_changed = False
+                for tab in ["Parties", "Carrier", "Compliance", "Cargo", "Routing"]:
+                    if tab not in comp_data: continue
+                    if tab in ["Parties", "Carrier", "Compliance"]:
+                        for f_obj in comp_data[tab]:
+                            if f_obj.get("status") == "UPDATING":
+                                f_obj["status"] = "MISMATCH"
+                                comp_changed = True
+                    else:
+                        for c in comp_data[tab]:
+                            for f_obj in c.get("fields", []):
+                                if f_obj.get("status") == "UPDATING":
+                                    f_obj["status"] = "MISMATCH"
+                                    comp_changed = True
+                
+                if comp_changed:
+                    with open(comp_path, "w", encoding="utf-8") as f:
+                        json.dump(comp_data, f, indent=2)
+                    log.info("Queue Recovery: Reverted stuck UPDATING status in %s", oi_number)
+            except Exception as e:
+                pass
+
+    if changed:
+        save_queue(queue)
+        log.info("Queue Recovery: Successfully synced pending queue with filesystem")
 
 
 def get_update_items() -> list:
@@ -106,14 +207,15 @@ def get_update_items() -> list:
 
 def update_item_status(oi_number: str, status: str, **extra):
     """Update status of a queue item and save."""
-    queue = load_queue()
-    for item in queue:
-        if item.get("oi_number") == oi_number or item.get("folder") == oi_number:
-            item["status"] = status
-            for k, v in extra.items():
-                item[k] = v
-            break
-    save_queue(queue)
+    with _queue_lock:
+        queue = load_queue()
+        for item in queue:
+            if item.get("oi_number") == oi_number or item.get("folder") == oi_number:
+                item["status"] = status
+                for k, v in extra.items():
+                    item[k] = v
+                break
+        save_queue(queue)
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -143,11 +245,12 @@ def save_tracker(data: dict):
 
 def update_tracker(msg_id: str, **fields):
     """Update a single tracker entry and save."""
-    tracker = load_tracker()
-    if msg_id not in tracker:
-        tracker[msg_id] = {}
-    tracker[msg_id].update(fields)
-    save_tracker(tracker)
+    with _tracker_lock:
+        tracker = load_tracker()
+        if msg_id not in tracker:
+            tracker[msg_id] = {}
+        tracker[msg_id].update(fields)
+        save_tracker(tracker)
 
 
 # ══════════════════════════════════════════════════════════════════════

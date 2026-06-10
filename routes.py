@@ -341,14 +341,15 @@ def process_email(msg_id):
     files_path.mkdir(parents=True, exist_ok=True)
     (cfg.SHIPMENTS_DIR / folder_name / "json").mkdir(parents=True, exist_ok=True)
 
+    SUPPORTED_EXTS = (".pdf", ".docx", ".doc")
     attachments = get_attachments_info(data.get("payload", {}), msg_id)
-    pdf_files = [a for a in attachments if a["name"].lower().endswith(".pdf")]
-    if not pdf_files:
-        return jsonify({"ok": False, "error": "No PDF attachments found"}), 400
+    doc_files = [a for a in attachments if a["name"].lower().endswith(SUPPORTED_EXTS)]
+    if not doc_files:
+        return jsonify({"ok": False, "error": "No supported attachments found"}), 400
 
     token = get_access_token(session)
     saved = []
-    for att in pdf_files:
+    for att in doc_files:
         file_data = None
         if att.get("attachmentId"):
             r = http_requests.get(
@@ -363,11 +364,23 @@ def process_email(msg_id):
                 f.write(file_data)
             saved.append(att["name"])
 
-    add_log("FILES", f"{len(saved)} PDFs saved to {folder_name}")
+    add_log("FILES", f"{len(saved)} documents saved to {folder_name}")
+
+    converted_paths = []
+    for name in saved:
+        path = files_path / name
+        if path.suffix.lower() in (".docx", ".doc"):
+            try:
+                from services.extractor import _docx_to_pdf
+                pdf_path = Path(_docx_to_pdf(str(path)))
+                converted_paths.append(pdf_path)
+            except Exception as e:
+                converted_paths.append(path)
+        else:
+            converted_paths.append(path)
 
     # Parallel extraction
-    pdf_paths = [files_path / name for name in saved]
-    results = _extract_all_pdfs_parallel(pdf_paths)
+    results = _extract_all_pdfs_parallel(converted_paths)
     processed = _process_extraction_results(folder_name, results)
 
     # Dispatch tracking
@@ -668,8 +681,8 @@ def api_import_update(folder_name):
                                 input_val = re.sub(r'\s+', ' ', str(new_val)).strip().lower()
                                 if jordex_val and jordex_val == input_val:
                                     f_obj["status"] = "MATCH"
-                                else:
-                                    f_obj["status"] = "UPDATED"
+                                elif f_obj["status"] in ("UPDATED", "MATCH", "MISSING", "EMPTY"):
+                                    f_obj["status"] = "MISMATCH"
                 elif tab in ["Cargo", "Routing"]:
                     if tab in comp_data:
                         for c in comp_data[tab]:
@@ -684,8 +697,8 @@ def api_import_update(folder_name):
                                         input_val = re.sub(r'\s+', ' ', str(new_val)).strip().lower()
                                         if jordex_val and jordex_val == input_val:
                                             f_obj["status"] = "MATCH"
-                                        else:
-                                            f_obj["status"] = "UPDATED"
+                                        elif f_obj["status"] in ("UPDATED", "MATCH", "MISSING", "EMPTY"):
+                                            f_obj["status"] = "MISMATCH"
                     if tab == "Routing" and "__transit_ports" in tab_fields:
                         comp_data["__transit_ports"] = tab_fields["__transit_ports"]
                         if comp_data.get("Routing") and isinstance(comp_data["Routing"], list):
@@ -718,10 +731,17 @@ def api_import_update(folder_name):
 
 @api.route("/api/import/update-status/<folder_name>")
 def api_import_update_status(folder_name):
-    from jordex.updater import get_import_update_status
-    return jsonify({"ok": True, **get_import_update_status(folder_name)})
+    from jordex.update_browser import get_update_status, get_queue_depth
+    status = get_update_status(folder_name)
+    status["queue_depth"] = get_queue_depth()
+    return jsonify({"ok": True, **status})
 
-
+@api.route("/api/update-browser/close", methods=["POST"])
+def api_update_browser_close():
+    from jordex.update_browser import close_update_browser
+    close_update_browser()
+    return jsonify({"ok": True, "message": "Update browser closed"})
+    
 @api.route("/api/import/complete/<folder_name>", methods=["POST"])
 def api_import_complete(folder_name):
     from jordex.updater import start_update
@@ -1198,3 +1218,40 @@ def list_json_files(folder_name):
                 continue
             files.append({"name": f.name, "stem": f.stem})
     return jsonify({"ok": True, "files": files})
+
+
+@api.route("/api/import/update-queue")
+def update_queue_status():
+    """Get status of background update queue."""
+    try:
+        from jordex.update_browser import get_update_status
+        # In case it needs an argument, passing None or empty string might be required, but usually get_update_status takes an oi or returns all if empty.
+        # Actually, get_update_status in jordex.update_browser takes (oi_number: str)
+        # So we should probably just return the global queue status if available, or just a dummy for now.
+        from jordex.update_browser import _update_queue, _current_update
+        queue_data = [{"folder": oi, "fields": list(f.keys())} for oi, f in _update_queue]
+        current = {"folder": _current_update} if _current_update else None
+        return jsonify({"ok": True, "queue": queue_data, "current": current})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/dashboard/chart-data")
+def dashboard_chart_data():
+    """Return live data for dashboard charts (extracted vs pending vs done)."""
+    try:
+        from workers.queue_manager import load_tracker
+        tracker = load_tracker()
+        counts = {"done": 0, "extracted": 0, "pending": 0, "total": len(tracker)}
+        for entry in tracker.values():
+            st = entry.get("status")
+            if st == "done":
+                counts["done"] += 1
+            elif entry.get("extracted"):
+                counts["extracted"] += 1
+            else:
+                counts["pending"] += 1
+        
+        return jsonify({"ok": True, "counts": counts, "tracker_size": len(tracker)})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500

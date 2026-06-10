@@ -1,0 +1,14 @@
+{
+  "DEBIT_NOTE.pdf": {
+    "doc_type": "DEBIT NOTE",
+    "doc_name": "PIN_FSNBS2605255.pdf"
+  },
+  "MBL.pdf": {
+    "doc_type": "MASTER BILL OF LADING",
+    "doc_name": "MBL_HLCUNG12605SADB6.pdf"
+  },
+  "HBL.pdf": {
+    "doc_type": "HOUSE BILL OF LADING",
+    "doc_name": "HBL_FSNBS2605255.pdf"
+  }
+}

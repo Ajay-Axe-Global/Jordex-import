@@ -1,0 +1,37 @@
+{
+  "document_type": "MASTER BILL OF LADING",
+  "bl_type": "SEA WAYBILL",
+  "reference_number": "EGLV140601332161",
+  "shipper": "SHANGHAI FS CONTAINER LINE S.A.\nROOM 4605,46/F,LUMINA,NO.175,\nLONG YAO ROAD,XUHUI DISTRICT\nSHANGHAI,CHINA",
+  "consignee": "JORDEX SHIPPING & FORWARDING BV\nAMBACHTSWEG 6,3161 GL RHOON,\nTHE NETHERLANDS",
+  "notify": "JORDEX SHIPPING & FORWARDING BV\nAMBACHTSWEG 6,3161 GL RHOON,\nTHE NETHERLANDS",
+  "carrier_name": "EVERGREEN LINE",
+  "carrier_code": "EGLV",
+  "vessel": "COSCO SHIPPING STAR",
+  "voyage": "029W",
+  "loaded_vessel": null,
+  "loaded_voyage": null,
+  "port_of_loading": "QINGDAO",
+  "port_of_discharge": "GOTHENBURG",
+  "place_of_delivery": null,
+  "marks_and_numbers": "N/M",
+  "number_and_type_of_packages": "407 CARTONS",
+  "description": "golf putting mat and putting accessories",
+  "shipped_on_board_date": "2026-05-28",
+  "containers": [
+    {
+      "container_no": "EGSU2190288",
+      "container_type": "20GP",
+      "seal_no": "EMCCMK1355",
+      "package_qty": "407",
+      "package_type": "CARTONS",
+      "gross_weight": "5,301.000 KGS",
+      "measurement": "28.4000 CBM",
+      "goods_description": "golf putting mat and putting accessories"
+    }
+  ],
+  "total_gross_weight": "5,301.000 KGS",
+  "total_measurement": "28.4000 CBM",
+  "freight_charges": "PREPAID",
+  "issue_place_and_date": "QINGDAO, CHINA MAY 28,2026"
+}

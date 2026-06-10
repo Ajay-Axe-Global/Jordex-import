@@ -1,0 +1,9 @@
+Flask
+requests
+playwright
+python-dotenv
+google-genai
+docx2pdf
+json-repair
+playwright-stealth
+scrapling

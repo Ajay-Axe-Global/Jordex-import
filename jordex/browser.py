@@ -38,23 +38,49 @@ def signal_skip():
 
 # ─── Zoom ─────────────────────────────────────────────────────────────
 
+# def apply_zoom(page):
+#     """Apply 0.75x zoom — matches login.py's exact approach."""
+#     try:
+#         page.evaluate("""() => {
+#             const scale = 0.75;
+#             const inverseScale = 1 / scale;
+#             document.documentElement.style.zoom = scale;
+#             document.documentElement.style.width = (inverseScale * 100) + '%';
+#             document.documentElement.style.height = (inverseScale * 100) + '%';
+#             document.body.style.overflow = 'auto';
+#             document.body.style.minHeight = '100vh';
+#             const main = document.querySelector('main') || document.querySelector('.main-content');
+#             if (main) main.style.paddingBottom = '100px';
+#         }""")
+#     except Exception:
+#         pass
+
+
 def apply_zoom(page: Page):
-    """Apply zoom using the proven scale + inverseScale approach from login.py."""
+    """Enforce 0.75x zoom for stable UI interaction."""
     try:
-        page.evaluate(f"""() => {{
-            const scale = {cfg.BROWSER_ZOOM};
-            const inverseScale = 1 / scale;
-            document.documentElement.style.zoom = scale;
-            document.documentElement.style.width = (inverseScale * 100) + '%';
-            document.documentElement.style.height = (inverseScale * 100) + '%';
-            document.body.style.overflow = 'auto';
-            document.body.style.minHeight = '100vh';
-            const main = document.querySelector('main') || document.querySelector('.main-content');
-            if (main) main.style.paddingBottom = '100px';
-        }}""")
+        page.evaluate("document.body.style.zoom = '0.75'")
     except Exception:
         pass
 
+    
+# def apply_zoom(page: Page):
+#     """Enforce 0.75x zoom — full documentElement approach matching login.py.
+#     Must set on documentElement (not just body) so fixed-position elements
+#     (headers, tabs, sidebars) are also zoomed. Width/height compensation
+#     prevents clipping after zoom shrinks the viewport."""
+#     try:
+#         page.evaluate("""() => {
+#             const scale = 0.75;
+#             const inverseScale = 1 / scale;
+#             document.documentElement.style.zoom = scale;
+#             document.documentElement.style.width = (inverseScale * 100) + '%';
+#             document.documentElement.style.height = (inverseScale * 100) + '%';
+#             document.body.style.overflow = 'auto';
+#             document.body.style.minHeight = '100vh';
+#         }""")
+#     except Exception:
+#         pass
 
 # ─── Load type filter ─────────────────────────────────────────────────
 
@@ -63,24 +89,45 @@ def set_load_type_all(page: Page):
     try:
         result = page.evaluate("""async () => {
             const wait = ms => new Promise(r => setTimeout(r, ms));
+            
+            // Clear text search if any
+            const closeBtn = document.querySelector('.el-input__icon.el-icon-circle-close');
+            if (closeBtn) closeBtn.click();
+            await wait(300);
+
             const wrappers = [...document.querySelectorAll('.filter-select-wrapper')];
-            const loadType = wrappers.find(w =>
-                ['FCL', 'LCL', 'All'].some(v => w.innerText.includes(v))
-            );
-            if (!loadType) return 'wrapper_not_found';
-            const arrow = loadType.querySelector('.el-icon-arrow-right');
-            if (!arrow) return 'arrow_not_found';
-            arrow.click();
-            await wait(1200);
-            const options = [...document.querySelectorAll('*')].filter(el =>
-                el.childElementCount === 0 && el.innerText?.trim()
-            );
-            const allOption = options.find(el =>
-                el.innerText.trim().toLowerCase() === 'all'
-            );
-            if (!allOption) return 'all_not_found';
-            allOption.click();
-            return 'selected';
+            let changed = false;
+
+            // 1. Set Load Type to All
+            const loadType = wrappers.find(w => ['FCL', 'LCL', 'All'].some(v => w.innerText.includes(v)));
+            if (loadType && !loadType.innerText.includes('All')) {
+                const arrow = loadType.querySelector('.el-icon-arrow-right');
+                if (arrow) {
+                    arrow.click();
+                    await wait(800);
+                    const opts = [...document.querySelectorAll('.el-select-dropdown__item')].filter(el => el.offsetParent !== null);
+                    const allOpt = opts.find(el => el.innerText.trim().toLowerCase() === 'all');
+                    if (allOpt) allOpt.click();
+                    await wait(800);
+                    changed = true;
+                }
+            }
+
+            // 2. Set Direction to Import
+            const dirType = wrappers.find(w => ['Import', 'Export', 'All', 'Cross'].some(v => w.innerText.includes(v)));
+            if (dirType && !dirType.innerText.includes('Import')) {
+                const arrow = dirType.querySelector('.el-icon-arrow-right');
+                if (arrow) {
+                    arrow.click();
+                    await wait(800);
+                    const opts = [...document.querySelectorAll('.el-select-dropdown__item')].filter(el => el.offsetParent !== null);
+                    const importOpt = opts.find(el => el.innerText.trim() === 'Import');
+                    if (importOpt) importOpt.click();
+                    await wait(800);
+                    changed = true;
+                }
+            }
+            return changed ? 'selected' : 'no_change';
         }""")
 
         if result == 'selected':
@@ -108,6 +155,7 @@ def search_and_open(page: Page, oi_number: str) -> bool:
     for attempt in range(1, 8):
         try:
             apply_zoom(page)
+            
             for sel in [
                 "input.el-input__inner[placeholder='Search']",
                 "input.el-input__inner[placeholder*='search']",
@@ -182,12 +230,15 @@ def search_and_open(page: Page, oi_number: str) -> bool:
     try:
         target_row.scroll_into_view_if_needed(timeout=3000)
         target_row.click(timeout=8000)
-        apply_zoom(page)
+       
         page.wait_for_load_state("load", timeout=30000)
+        page.wait_for_timeout(2000)
+        apply_zoom(page)
     except:
         try:
             target_row.evaluate("el => el.dispatchEvent(new MouseEvent('click', {bubbles:true}))")
             page.wait_for_timeout(3000)
+            apply_zoom(page)
         except:
             return False
 

@@ -1,0 +1,56 @@
+{
+  "carrier": "ShipmentLink",
+  "tracking_number": "EGLV 140601332161",
+  "status": "Loaded",
+  "container_type": "20' Dry Van",
+  "pol": "QINGDAO pt, CHINA (CN)",
+  "pol_terminal": null,
+  "etd": "27-05-2026",
+  "loaded_vessel": "COSCO SHIPPING STAR",
+  "loaded_voyage": "029W",
+  "pod": "GOTHENBURG (SE)",
+  "pod_terminal": null,
+  "eta": "18-07-2026",
+  "arrival_vessel": "To Be Advised",
+  "arrival_voyage": null,
+  "direct": false,
+  "transshipments": [
+    {
+      "port": "HAMBURG (DE)",
+      "terminal": null,
+      "eta": "14-07-2026",
+      "etd": null,
+      "vessel_in": "COSCO SHIPPING STAR",
+      "vessel_out": "To Be Advised",
+      "voyage_in": "029W",
+      "voyage_out": null
+    }
+  ],
+  "carrier_on_carriage": [],
+  "all_events": [
+    {
+      "date": "27-05-2026",
+      "location": "QINGDAO pt, CHINA (CN)",
+      "event": "Loaded (FCL)",
+      "vessel": "COSCO SHIPPING STAR",
+      "voyage": "029W",
+      "terminal": null
+    },
+    {
+      "date": "14-07-2026",
+      "location": "HAMBURG (DE)",
+      "event": "Estimated Arrival",
+      "vessel": "COSCO SHIPPING STAR",
+      "voyage": "029W",
+      "terminal": null
+    },
+    {
+      "date": "18-07-2026",
+      "location": "GOTHENBURG (SE)",
+      "event": "Estimated Arrival",
+      "vessel": "To Be Advised",
+      "voyage": null,
+      "terminal": null
+    }
+  ]
+}

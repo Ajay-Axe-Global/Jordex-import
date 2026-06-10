@@ -1,0 +1,37 @@
+{
+  "document_type": "HOUSE BILL OF LADING",
+  "bl_type": "ORIGINAL",
+  "reference_number": "FSGZS2602502",
+  "shipper": "GUANGZHOU NICELINK INTERNATIONAL CO.,LTD\nRM 918 GUANGZHOU INTERNATIONAL SOURCING\nCENTER, NO.2-8 PAZHOU STREET, GUANGZHOU, CHINA",
+  "consignee": "EMERALD ETERNAL GREEN BV EINDHOVEN\nPARK FORUM 1201\n5657 HK EINDHOVEN",
+  "notify": "EMERALD ETERNAL GREEN BV EINDHOVEN\nPARK FORUM 1201\n5657 HK EINDHOVEN",
+  "carrier_name": "FS INTERNATIONAL LIMITED",
+  "carrier_code": "FS INTERNATIONAL LIMITED",
+  "vessel": null,
+  "voyage": null,
+  "loaded_vessel": "COSCO SHIPPING ALPS V.048W",
+  "loaded_voyage": null,
+  "port_of_loading": "YANTIAN",
+  "port_of_discharge": "ROTTERDAM",
+  "place_of_delivery": "TILBURG",
+  "marks_and_numbers": "EMERALD",
+  "number_and_type_of_packages": "560 CARTONS",
+  "description": "shipper's load & count & seal\ns.t.c\n560 ctns artificial plants\nh.s.c. 67021000",
+  "shipped_on_board_date": "2026-06-08",
+  "containers": [
+    {
+      "container_no": "DRYU9745105",
+      "container_type": "40HC",
+      "seal_no": "OOLKYD6766",
+      "package_qty": 560,
+      "package_type": "CARTONS",
+      "gross_weight": "7145.600 KGS",
+      "measurement": "68.500 CBM",
+      "goods_description": "shipper's load & count & seal\ns.t.c\n560 ctns artificial plants\nh.s.c. 67021000"
+    }
+  ],
+  "total_gross_weight": "7145.600 KGS",
+  "total_measurement": "68.500 CBM",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "GUANGZHOU 08-JUN-2026"
+}

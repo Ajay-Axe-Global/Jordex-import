@@ -123,11 +123,22 @@ MANDATORY document_title values (pick the BEST match):
   - Header contains "PACKING LIST" → "PACKING LIST"
   - Header contains "CERTIFICATE OF ORIGIN" → "CERTIFICATE OF ORIGIN"
   - Header contains "BOOKING CONFIRMATION" → "BOOKING CONFIRMATION"
-  - Header contains "INVOICE" or "TAX INVOICE":
-      Addressee contains "JORDEX" → "AGENT INVOICE"
-      Addressee is another company → "COMMERCIAL INVOICE"
-      Addressee unclear → "INVOICE"
-  - Header contains "DELIVERY ORDER" → "DELIVERY ORDER"
+  - INVOICE CLASSIFICATION RULES:
+      CRITICAL: If the document contains the word "INVOICE" or "INVOICE NO." prominently in the header/top right, it is ALWAYS an Invoice. Even if it lists House B/L numbers or shipment references in the body, DO NOT extract it as a Bill of Lading. It is an Invoice!
+      Step A: Find the BILL TO / CONSIGNEE / CLIENT / ADDRESSED TO section of the invoice.
+             This is the party being BILLED (not the shipper, not the consignee of the shipment).
+      Step B: If that party contains "JORDEX" (any variation like JORDEX SHIPPING, JORDEX BV,
+             JORDEX FORWARDING) → document_title = "AGENT INVOICE"
+      Step C: If that party is any OTHER company (exporter, manufacturer, etc.) →
+             document_title = "COMMERCIAL INVOICE"
+      Step D: If unclear or no bill-to party found → document_title = "COMMERCIAL INVOICE" (default)
+      
+      CRITICAL INVOICE RULE: There are ONLY two invoice types: "AGENT INVOICE" and "COMMERCIAL INVOICE".
+      If the document is ANY kind of invoice (e.g., "PROFORMA INVOICE", "EXPORT INVOICE", "TAX INVOICE"),
+      you MUST classify it as either "AGENT INVOICE" or "COMMERCIAL INVOICE" based on the Jordex addressee rule.
+      NEVER return "INVOICE", "PROFORMA INVOICE", or any other invoice variant.
+  - Header contains "DELIVERY ORDER" or "RELEASE ORDER" → "DELIVERY ORDER"
+  - Header contains "INSURANCE" → "INSURANCE CERTIFICATE"
   - Header contains "MANIFEST" → "MANIFEST"
   - Anything else → Use the EXACT header text (e.g. "FREIGHT INVOICE", "STORAGE NOTICE")
   
@@ -166,10 +177,13 @@ Read the CONSIGNEE box on the document:
     document_type = "HOUSE BILL OF LADING"
     Example: "UNDIES INTERNATIONAL B.V., PROF. EYKMANWEG 21-23, 5144 ND WAALWIJK"
 
-CRITICAL:
+  RULE C: If the document has a prominent ocean carrier logo or name at the top that EXACTLY matches one of these top-tier carriers (MSC, Maersk, ONE, Evergreen, Yang Ming, Hapag-Lloyd, COSCO, HMM, ZIM, PIL, OOCL, Wan Hai, CMA), it is a "MASTER BILL OF LADING". 
+    CRITICAL: House Bills of Lading (HBLs) often have prominent logos and headers for freight forwarders (e.g., "SHANGHAI FS CONTAINER LINE S.A.", "KUEHNE + NAGEL", "DB SCHENKER"). If the logo/header is NOT on the top-tier list above, it is a HOUSE BILL OF LADING.
+
+CRITICAL TIE-BREAKER:
   - The document header (e.g. "SEA WAYBILL") does NOT determine MBL vs HBL.
   - JORDEX in Delivery Agent, Notify, or Also Notify does NOT count.
-  - ONLY the CONSIGNEE box determines MBL vs HBL.
+  - ONLY the CONSIGNEE box determines MBL vs HBL. If the Consignee is NOT Jordex, it is almost ALWAYS a "HOUSE BILL OF LADING". Do NOT override this with Rule C unless the carrier is definitively on the top-tier list above.
   - NEVER output "SEA WAYBILL" or any other text as document_type.
 
 =====================================================================
@@ -212,7 +226,16 @@ WHERE TO FIND THE FULL NUMBER:
   - Look at the labeled field: "B/L No.", "BL No.", "Waybill No."
   - Check the document header/title area
   - Look near the top-right corner of the document
-  - If you see only digits in the BL No field, scan NEARBY text for the prefix
+  - If the B/L No. field shows ONLY digits (e.g. "260335736"), scan the HEADER of the document
+    for a carrier code prefix (4 letters, e.g. "HLCU", "MAEU", "OOLU").
+    COMBINE prefix + digits = reference_number.
+    NEVER return a purely numeric reference_number.
+
+MULTIPLE HBLs IN ONE DOCUMENT:
+  - Some PDF files contain MULTIPLE House Bills of Lading (HBLs), each on a different page/sheet.
+  - You MUST compress numbers that share the same prefix to save space.
+  - Example: "NLLS26065576 / NLLS26065577 / NLLS26065578" MUST become "NLLS26065576/77/78"
+  - You must scan the ENTIRE document and combine all reference numbers into a single compressed string.
 
 SELF-CHECK: The reference_number should contain BOTH letters and digits.
   If you have only digits, you are likely missing the prefix — look harder.
@@ -251,17 +274,26 @@ WHERE CONTAINERS APPEAR IN COMPLEX LINES:
   - Extract: container_no=CAIU3221795, container_type=20GP, seal_no=HLK4005963,
     package_qty=2700, package_type=CTNS, gross_weight=19170.000 KGS, measurement=29.300 CBM
 
-DISAMBIGUATION (SLASHES):
+DISAMBIGUATION (SLASHES & SPACES):
   - Container / Seal pattern: "YMMU1395094 / YMAU451322"
     → container_no=YMMU1395094, seal_no=YMAU451322
   - Container / Type / Seal pattern: "FSCU8898370/40HC/OOLLDJ0699"
     → container_no=FSCU8898370, container_type=40HC, seal_no=OOLLDJ0699
+  - SPACE-SEPARATED TABLES / COLUMNS: If you see container rows formatted as a table separated by spaces (e.g. "MSMU1729605 20'GP FX47607913 51 ROLLS 14700 KGS 25 CBM"), the columns are: Container_No, Container_Type, Seal_No, Package_Qty, Package_Type, Gross_Weight, Measurement.
+    → container_no=MSMU1729605, container_type=20GP, seal_no=FX47607913, package_qty=51, package_type=ROLLS, gross_weight=14700 KGS, measurement=25 CBM.
+  - CRITICAL: DO NOT leave fields null if they are printed on the same line as the container!
   - RULE: First value = container. If the second value is a size (e.g. 40HC, 20GP), it is the container_type, and the third value is the seal_no.
   - CRITICAL: Never extract a seal string as a separate container.
 
-PACKAGE DETAILS (IMPORTANT):
-  - Always scan the text immediately adjacent to, above, or below the container number to find `package_qty`, `package_type`, `gross_weight`, and `measurement` specific to THAT container. 
-  - Do not leave them null if the document breaks them down per container!
+PACKAGE DETAILS (IMPORTANT - STAGGERED LAYOUTS):
+  - Weights, volumes, and package types are often STAGGERED on the lines *below* or *to the right* of the container number.
+  - Scan the ENTIRE vertical column underneath the container number!
+  - If you see `1 FLEXIBAG` below the container line, `1` is the qty and `FLEXIBAG` is the type.
+  - If you see `20,320.00 KGS` below the container line in the weight column, that is the weight.
+  - If you see `1X20' GP` below the container line, `20GP` is the container_type.
+  - Do not leave them null if the document breaks them down per container! Look carefully at the lines beneath the container number.
+  - NEVER leave package_qty or package_type null if ANY package description exists on the page.
+  - If only one container and total packages shown in header, copy them to the container.
 
 SUMMARY / TOTAL ROWS — DO NOT CREATE CONTAINER ENTRIES FOR THESE:
   - BLs with multiple containers often have a TOTAL/SUMMARY row at the bottom
@@ -272,9 +304,10 @@ SUMMARY / TOTAL ROWS — DO NOT CREATE CONTAINER ENTRIES FOR THESE:
   - ONLY create container entries for rows/lines that have a valid container number.
   - Put total weight/volume in the top-level total_gross_weight and total_measurement.
 
-SCAN ALL PAGES:
+SCAN ALL PAGES & MULTIPLE HBL SHEETS:
   - Container numbers often appear on PAGE 2 or later pages, not on page 1.
   - Page 1 may show description, qty, weight WITHOUT the container number.
+  - If the document contains multiple HBLs (multiple reference numbers), you MUST scan EVERY HBL sheet and aggregate ALL containers from ALL sheets into the single "containers" array.
   - YOU MUST READ EVERY PAGE before concluding container_no is null.
   - Look in: "MARKS AND NUMBERS", "DESCRIPTION OF GOODS", "PARTICULARS".
   - If you find a container number on ANY page, use it.
@@ -331,13 +364,30 @@ STEP 7 — REMAINING RULES
 5. CARRIER: From logo, header, or SIGNED BY section.
 
 =====================================================================
+STEP 8 — VESSEL DETAILS (NEW)
+=====================================================================
+
+Extract ALL vessel mentions in the document:
+- vessel: The OCEAN CARRIER vessel (the one arriving at port of discharge).
+- voyage: The voyage number of the OCEAN CARRIER vessel (arrival voyage).
+- loaded_vessel: If there is a FEEDER/PRE-CARRIAGE vessel (loaded at POL), extract it here.
+- loaded_voyage: Voyage number of the feeder vessel.
+
+In direct routes (no transshipment): vessel = loaded_vessel, voyage = loaded_voyage.
+In transshipment routes: vessel ≠ loaded_vessel. They are different ships.
+
+=====================================================================
 OUTPUT — ONLY for BL documents. Return valid JSON. No markdown. No backticks.
 =====================================================================
 
 CRITICAL RULES FOR CONTAINERS:
   1. EVERY container object MUST include ALL 8 fields listed below.
      If a value is not found in the document, set it to null — do NOT omit the field.
-  2. SINGLE-CONTAINER BLs: When there is only ONE container, the package qty,
+  2. DO NOT split containers into separate objects based on package lines.
+     One container number = exactly ONE object.
+  3. Format the container_type as a simple string (e.g., "40HC", "20GP", "45HC").
+  4. If multiple containers have different package/weight details, scan the columns/lines to the right or below the container number to correctly associate those values to the specific container.
+  5. SINGLE-CONTAINER BLs: When there is only ONE container, the package qty,
      package type, gross weight, and measurement are usually shown in the HEADER
      row (e.g. "No. of Pkgs" / "Gross Weight" / "Measurement" columns at the top).
      You MUST copy those values into the container's fields.
@@ -345,9 +395,17 @@ CRITICAL RULES FOR CONTAINERS:
      and there is one container TGBU8922277, then that container gets:
        package_qty=3288, package_type=CTNS, gross_weight=9690.000 KGS,
        measurement=67.006 CBM
-  3. Container type format: "20GP", "40HC", "40HQ", "20RF", "45HC" etc.
-     Normalize "40'HC" → "40HC", "20' GP" → "20GP" (remove apostrophes and spaces).
-  4. Container numbers and seal numbers often appear separated by slashes in a long string:
+  6. AGGREGATE IDENTICAL CONTAINERS: If the same container number appears multiple times (e.g. on different lines for different products), you MUST combine them into a SINGLE container object by summing their package_qty, gross_weight, and measurement. NEVER output the same container_no multiple times. Combine their goods_description with newlines.
+  7. Container type MUST be in standard code format. Normalize ALL variants:
+       HC and HQ are the SAME — both mean High Cube → "40HC" or "45HC"
+       - "40'HC", "40HQ", "40' HIGH CUBE", "40X96HIGHCUBE", "40HC" → "40HC"
+       - "20' GP", "20GP", "1X20GP", "20G0" → "20GP"
+       - "40' GP", "40GP", "1X40GP" → "40GP"
+       - Reefer ALWAYS needs a size: "20RF" or "40RF". NEVER return just "REEFER".
+         If document says "REEFER" without size, use context to find size, default "20RF".
+       - Remove: apostrophes, spaces, leading count prefix ("1X", "2X", "3X"), X inches spec ("X96")
+       - Example: "40X96\"HIGHCUBE" → strip X96 → "40HIGHCUBE" → "40HC"
+  8. Container numbers and seal numbers often appear separated by slashes in a long string:
      "MRSU7913121/ML-ID1040329/40HC/1000BAGS/25750.000KGS/43.000CBM"
      In this example, the FIRST matching pattern (4 letters+7 digits) is container_no=MRSU7913121, and seal_no=ML-ID1040329.
 
@@ -361,15 +419,17 @@ CRITICAL RULES FOR CONTAINERS:
   "carrier_name": "CARRIER NAME (only need to take Name  example : 
 HAPAG-LLOYD AKTIENGESELLSCHAFT, HAMBURG Then Value only HAPAG-LLOYD only)",
   "carrier_code": "JORDEX DROPDOWN CODE e.g. OOLU for OOCL, HAPAG LLOYD for Hapag-Lloyd, MSCU for MSC, ZIMU for ZIM",
-  "vessel": "VESSEL NAME",
-  "voyage": "VOYAGE NUMBER",
+  "vessel": "The OCEAN CARRIER vessel (the one arriving at port of discharge)",
+  "voyage": "The voyage number of the OCEAN CARRIER vessel (arrival voyage)",
+  "loaded_vessel": "FEEDER VESSEL NAME or null",
+  "loaded_voyage": "FEEDER VOYAGE or null",
   "port_of_loading": "PORT NAME",
   "port_of_discharge": "PORT NAME",
   "place_of_delivery": "PLACE NAME OR null",
   "marks_and_numbers": "MARKS DETAILS OR N/M",
   "number_and_type_of_packages": "e.g. 2020 CARTONS",
   "description": "clean commodity names in lowercase only",
-  "shipped_on_board_date": "YYYY-MM-DD",
+  "shipped_on_board_date": "YYYY-MM-DD (CRITICAL: If both a 'Loaded' date and a 'Departure' date are provided for the same location, you MUST extract the 'Departure' date. Do not use the 'Loaded' date if a distinct 'Departure' date exists)",
   "containers": [
     {
       "container_no": "4 LETTERS + 7 DIGITS (e.g. OOCU5376542) — REQUIRED",
@@ -649,15 +709,17 @@ def _fix_document_type(data, pdf_path=""):
     consignee = (data.get("consignee") or "").upper()
     doc_type = (data.get("document_type") or "").upper()
 
+    # Prioritize Jordex consignee as MBL
     if "JORDEX" in consignee:
         data["document_type"] = "MASTER BILL OF LADING"
-    elif consignee.strip():
+    # Otherwise, trust the AI's classification (which now looks at Carrier Logos)
+    elif "MASTER" in doc_type or "MBL" in doc_type:
+        data["document_type"] = "MASTER BILL OF LADING"
+    elif "HOUSE" in doc_type or "HBL" in doc_type:
         data["document_type"] = "HOUSE BILL OF LADING"
     else:
-        if "MASTER" in doc_type or "MBL" in doc_type:
-            data["document_type"] = "MASTER BILL OF LADING"
-        else:
-            data["document_type"] = "HOUSE BILL OF LADING"
+        # Fallback
+        data["document_type"] = "HOUSE BILL OF LADING"
     return data
 
 
@@ -838,14 +900,13 @@ def _retry_container_extraction(pdf_path: str, current_data: dict) -> dict:
 
 
 def _has_bad_reference_number(data: dict) -> bool:
-    ref = (data.get("reference_number") or "").strip()
-    if not ref:
+    ref = str(data.get("reference_number") or "").strip()
+    if not ref or ref.upper() in ("NONE", "NULL", "N/A", ""):
         return True
-    if ref.isdigit():
-        return True
-    if len(ref) < 6:
-        return True
-    return False
+    # Must contain at least 2 letters + 5 digits
+    letters = sum(1 for c in ref if c.isalpha())
+    digits = sum(1 for c in ref if c.isdigit())
+    return letters < 2 or digits < 5
 
 
 def _retry_mbl_extraction(pdf_path: str, current_data: dict) -> dict:

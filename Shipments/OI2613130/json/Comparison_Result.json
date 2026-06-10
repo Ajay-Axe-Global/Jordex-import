@@ -1,0 +1,367 @@
+{
+  "Parties": [
+    {
+      "field": "Shipper",
+      "jordex_value": "TAIZHOU DINGGE IMP.&EXP.CO.,LTD. *AAR*, xxxx, xxxx, China, Shipper ref:",
+      "document_value": "TAIZHOU DINGGE IMP.&EXP.CO.,LTD., NO.19 YUANDIAN ROAD, YUANQIAO INDUSTRY ZONE,HUANGYAN,TAIZHOU, ZHEJIANG,318020 CHINA.",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Consignee",
+      "jordex_value": "Koopman International B.V., Distelweg 88, 1031 HH, AMSTERDAM, Netherlands, Consignee ref:, WW542485/WW545206/WW553873/WW553874/WW553875 WW553876/WW553877/WW553878/WW553879/WW553898/WW55-, 3899 WW55390",
+      "document_value": "KOOPMAN INTERNATIONAL BV, DISTELWEG 88, 1031HH AMSTERDAM, THE NETHERLANDS",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Notify_party",
+      "jordex_value": "Koopman International Atlanta, 240 Peachtree Street NW, US (from Address Book)",
+      "document_value": "KOOPMAN INTERNATIONAL BV, DISTELWEG 88, 1031HH AMSTERDAM, THE NETHERLANDS",
+      "address_book_value": "Koopman International Atlanta, 240 Peachtree Street NW, US",
+      "status": "ADDED"
+    }
+  ],
+  "Carrier": [
+    {
+      "field": "Carrier",
+      "jordex_value": "HAPAG LLOYD",
+      "document_value": "HAPAG-LLOYD",
+      "status": "MATCH",
+      "source": "document"
+    },
+    {
+      "field": "Vessel_Name",
+      "jordex_value": "MUNICH MAERSK (97778806)",
+      "document_value": "MUNICH MAERSK",
+      "status": "MATCH",
+      "source": "tracking"
+    },
+    {
+      "field": "MBL_Type",
+      "jordex_value": "Original",
+      "document_value": "SEA WAYBILL",
+      "status": "MISMATCH",
+      "source": "document"
+    },
+    {
+      "field": "MBL_Number",
+      "jordex_value": "HLCUNG12604RZCW3",
+      "document_value": "HLCUNG12604RZCW3",
+      "status": "MATCH",
+      "source": "document"
+    },
+    {
+      "field": "HBL_Type",
+      "jordex_value": "Original",
+      "document_value": "ORIGINAL",
+      "status": "MATCH",
+      "source": "document"
+    },
+    {
+      "field": "HBL_Number",
+      "jordex_value": "",
+      "document_value": "FSNBS2605208",
+      "status": "ADDED",
+      "source": "document"
+    }
+  ],
+  "Cargo": [
+    {
+      "container": "BSIU8216884",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "BSIU8216884",
+          "document_value": "BSIU8216884",
+          "status": "MATCH"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "1827",
+          "status": "ADDED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "CARTONS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "4343.000 KGS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "68.000 CBM",
+          "status": "ADDED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "xmas items",
+          "status": "ADDED"
+        }
+      ]
+    },
+    {
+      "container": "HLBU1595166",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "HLBU1595166",
+          "document_value": "HLBU1595166",
+          "status": "MATCH"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "875",
+          "status": "ADDED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "CARTONS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "3445.900 KGS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "69.850 CBM",
+          "status": "ADDED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "xmas items",
+          "status": "ADDED"
+        }
+      ]
+    },
+    {
+      "container": "CAIU4978401",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "CAIU4978401",
+          "document_value": "CAIU4978401",
+          "status": "MATCH"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "1244",
+          "status": "ADDED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "CARTONS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "3375.100 KGS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "68.410 CBM",
+          "status": "ADDED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "xmas items",
+          "status": "ADDED"
+        }
+      ]
+    }
+  ],
+  "Compliance": [
+    {
+      "field": "customs_agent",
+      "jordex_value": "",
+      "document_value": "(Not specified in document)",
+      "status": "MATCH"
+    }
+  ],
+  "Routing": [
+    {
+      "container": "BSIU8216884",
+      "fields": [
+        {
+          "field": "Departure",
+          "jordex_value": "",
+          "document_value": "06-06-2026",
+          "status": "ADDED"
+        },
+        {
+          "field": "Arrival",
+          "jordex_value": "",
+          "document_value": "21-07-2026",
+          "status": "ADDED"
+        },
+        {
+          "field": "Port_of_Loading",
+          "jordex_value": "Ningbo Pt, China (CNNBG)",
+          "document_value": "NINGBO pt",
+          "status": "MATCH"
+        },
+        {
+          "field": "Port_of_Discharge",
+          "jordex_value": "Rotterdam, Netherlands (NLRTM)",
+          "document_value": "ROTTERDAM",
+          "status": "MATCH"
+        },
+        {
+          "field": "Voyage",
+          "jordex_value": "",
+          "document_value": "622W",
+          "status": "ADDED"
+        },
+        {
+          "field": "Arrival_Voyage",
+          "jordex_value": "",
+          "document_value": "622W",
+          "status": "ADDED"
+        },
+        {
+          "field": "Destination_Terminal",
+          "jordex_value": "",
+          "document_value": null,
+          "status": "MATCH"
+        }
+      ]
+    },
+    {
+      "container": "HLBU1595166",
+      "fields": [
+        {
+          "field": "Departure",
+          "jordex_value": "",
+          "document_value": "06-06-2026",
+          "status": "ADDED"
+        },
+        {
+          "field": "Arrival",
+          "jordex_value": "",
+          "document_value": "21-07-2026",
+          "status": "ADDED"
+        },
+        {
+          "field": "Port_of_Loading",
+          "jordex_value": "Ningbo Pt, China (CNNBG)",
+          "document_value": "NINGBO pt",
+          "status": "MATCH"
+        },
+        {
+          "field": "Port_of_Discharge",
+          "jordex_value": "Rotterdam, Netherlands (NLRTM)",
+          "document_value": "ROTTERDAM",
+          "status": "MATCH"
+        },
+        {
+          "field": "Voyage",
+          "jordex_value": "",
+          "document_value": "622W",
+          "status": "ADDED"
+        },
+        {
+          "field": "Arrival_Voyage",
+          "jordex_value": "",
+          "document_value": "622W",
+          "status": "ADDED"
+        },
+        {
+          "field": "Destination_Terminal",
+          "jordex_value": "",
+          "document_value": null,
+          "status": "MATCH"
+        }
+      ]
+    },
+    {
+      "container": "CAIU4978401",
+      "fields": [
+        {
+          "field": "Departure",
+          "jordex_value": "",
+          "document_value": "06-06-2026",
+          "status": "ADDED"
+        },
+        {
+          "field": "Arrival",
+          "jordex_value": "",
+          "document_value": "21-07-2026",
+          "status": "ADDED"
+        },
+        {
+          "field": "Port_of_Loading",
+          "jordex_value": "Ningbo Pt, China (CNNBG)",
+          "document_value": "NINGBO pt",
+          "status": "MATCH"
+        },
+        {
+          "field": "Port_of_Discharge",
+          "jordex_value": "Rotterdam, Netherlands (NLRTM)",
+          "document_value": "ROTTERDAM",
+          "status": "MATCH"
+        },
+        {
+          "field": "Voyage",
+          "jordex_value": "",
+          "document_value": "622W",
+          "status": "ADDED"
+        },
+        {
+          "field": "Arrival_Voyage",
+          "jordex_value": "",
+          "document_value": "622W",
+          "status": "ADDED"
+        },
+        {
+          "field": "Destination_Terminal",
+          "jordex_value": "",
+          "document_value": "",
+          "status": "MATCH"
+        }
+      ]
+    }
+  ],
+  "mismatch_count": 30,
+  "scraped_at": "2026-06-10T14:58:58",
+  "is_oocl": false,
+  "is_direct": false
+}

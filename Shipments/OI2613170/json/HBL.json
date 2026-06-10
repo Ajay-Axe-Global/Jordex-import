@@ -1,0 +1,77 @@
+{
+  "document_type": "HOUSE BILL OF LADING",
+  "bl_type": "ORIGINAL",
+  "reference_number": "XMZAA26050040",
+  "shipper": "XIAMEN DECO IMPORT AND EXPORT CO., LTD.\nROOM 305, NO.379, JINSHANG ROAD, HULI, XIAMEN,\nCHINA",
+  "consignee": "DUIF INTERNATIONAL\nSIERTEELTSTRAAT 1\n1431 GM AALSMEER\nTHE NETHERLANDS",
+  "notify": "DUIF INTERNATIONAL\nSIERTEELTSTRAAT 1\n1431 GM AALSMEER\nTHE NETHERLANDS",
+  "carrier_name": "FS INTERNATIONAL LIMITED",
+  "carrier_code": "FS INTERNATIONAL LIMITED",
+  "vessel": "ARICA BRIDGE",
+  "voyage": "V.279E",
+  "loaded_vessel": "ARICA BRIDGE",
+  "loaded_voyage": "V.279E",
+  "port_of_loading": "XIAMEN",
+  "port_of_discharge": "ROTTERDAM",
+  "place_of_delivery": "ZAANDAM",
+  "marks_and_numbers": "N/M",
+  "number_and_type_of_packages": "9750 CARTONS",
+  "description": "ceramic items",
+  "shipped_on_board_date": "2026-06-10",
+  "containers": [
+    {
+      "container_no": "NYKU0727004",
+      "container_type": "40HC",
+      "seal_no": "CNDR82419",
+      "package_qty": 1950,
+      "package_type": "CARTONS",
+      "gross_weight": "13455.000 KGS",
+      "measurement": "72.150 CBM",
+      "goods_description": "ceramic items"
+    },
+    {
+      "container_no": "GCXU5194046",
+      "container_type": "40HC",
+      "seal_no": "CNDR82401",
+      "package_qty": 1950,
+      "package_type": "CARTONS",
+      "gross_weight": "13455.000 KGS",
+      "measurement": "72.150 CBM",
+      "goods_description": "ceramic items"
+    },
+    {
+      "container_no": "TCLU9701400",
+      "container_type": "40HC",
+      "seal_no": "CNDR83429",
+      "package_qty": 1950,
+      "package_type": "CARTONS",
+      "gross_weight": "13455.000 KGS",
+      "measurement": "72.150 CBM",
+      "goods_description": "ceramic items"
+    },
+    {
+      "container_no": "BEAU5284289",
+      "container_type": "40HC",
+      "seal_no": "CNDR85435",
+      "package_qty": 1950,
+      "package_type": "CARTONS",
+      "gross_weight": "13455.000 KGS",
+      "measurement": "72.150 CBM",
+      "goods_description": "ceramic items"
+    },
+    {
+      "container_no": "TGBU4635392",
+      "container_type": "40HC",
+      "seal_no": "CNDR85434",
+      "package_qty": 1950,
+      "package_type": "CARTONS",
+      "gross_weight": "13455.000 KGS",
+      "measurement": "72.150 CBM",
+      "goods_description": "ceramic items"
+    }
+  ],
+  "total_gross_weight": "67275.000 KGS",
+  "total_measurement": "360.750 CBM",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "XIAMEN 10-JUN-2026"
+}

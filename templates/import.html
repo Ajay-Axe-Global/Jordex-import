@@ -995,10 +995,11 @@
     // ── Stats + Queue + Logs ───────────────────────────────────────────
     async function loadStats() {
       try {
-        const r = await fetch('/api/dashboard/stats'); const d = await r.json();
+        const r = await fetch('/api/dashboard/chart-data'); const d = await r.json();
         if (d.ok) {
-          document.getElementById('statTotal').textContent = d.stats.total_processed;
-          document.getElementById('statExtracted').textContent = d.stats.extracted;
+          document.getElementById('statTotal').textContent = d.counts.total;
+          document.getElementById('statExtracted').textContent = d.counts.extracted;
+          // You could also add chart rendering logic here using d.counts
         }
       } catch { }
     }

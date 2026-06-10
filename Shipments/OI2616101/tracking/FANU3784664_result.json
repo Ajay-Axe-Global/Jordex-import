@@ -1,0 +1,61 @@
+{
+  "carrier": "Hapag-Lloyd",
+  "tracking_number": "FANU 3784664",
+  "status": "Discharged",
+  "container_type": "45GP HIGH CUBE CONT.",
+  "pol": "Ningbo pt",
+  "pol_terminal": null,
+  "etd": "06-06-2026",
+  "loaded_vessel": "MUNICH MAERSK",
+  "loaded_voyage": "622W",
+  "pod": "Rotterdam",
+  "pod_terminal": null,
+  "eta": "21-07-2026",
+  "arrival_vessel": "MUNICH MAERSK",
+  "arrival_voyage": "622W",
+  "direct": true,
+  "transshipments": [],
+  "carrier_on_carriage": [],
+  "all_events": [
+    {
+      "date": "30-05-2026",
+      "location": "Ningbo pt",
+      "event": "Gate out empty",
+      "vessel": "Truck",
+      "voyage": null,
+      "terminal": null
+    },
+    {
+      "date": "31-05-2026",
+      "location": "Ningbo pt",
+      "event": "Arrival in",
+      "vessel": "Truck",
+      "voyage": null,
+      "terminal": null
+    },
+    {
+      "date": "06-06-2026",
+      "location": "Ningbo pt",
+      "event": "Loaded",
+      "vessel": "MUNICH MAERSK",
+      "voyage": "622W",
+      "terminal": null
+    },
+    {
+      "date": "06-06-2026",
+      "location": "Ningbo pt",
+      "event": "Vessel departed",
+      "vessel": "MUNICH MAERSK",
+      "voyage": "622W",
+      "terminal": null
+    },
+    {
+      "date": "21-07-2026",
+      "location": "Rotterdam",
+      "event": "Vessel arrival",
+      "vessel": "MUNICH MAERSK",
+      "voyage": "622W",
+      "terminal": null
+    }
+  ]
+}

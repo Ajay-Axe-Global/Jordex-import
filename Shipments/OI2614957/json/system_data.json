@@ -1,0 +1,84 @@
+{
+  "Parties": {
+    "shipper": {
+      "name": "Qidong jinhe foods co., ltd.",
+      "lines": [
+        "Qidong jinhe foods co., ltd.",
+        "no.12 xinglong road, huilong ,industrial park, qidong",
+        "jiangsu",
+        "China",
+        "Shipper ref:"
+      ],
+      "full": "Qidong jinhe foods co., ltd., no.12 xinglong road, huilong ,industrial park, qidong, jiangsu, China, Shipper ref:",
+      "empty": false
+    },
+    "consignee": {
+      "name": "Asia Express Food",
+      "lines": [
+        "Asia Express Food",
+        "Kilbystraat 1",
+        "8263 CJ, KAMPEN",
+        "Netherlands",
+        "Consignee ref:",
+        "4500054350"
+      ],
+      "full": "Asia Express Food, Kilbystraat 1, 8263 CJ, KAMPEN, Netherlands, Consignee ref:, 4500054350",
+      "empty": false
+    },
+    "notify_party": {
+      "name": "Asia Express Food",
+      "lines": [
+        "Asia Express Food",
+        "Kilbystraat 1",
+        "8263 CJ, KAMPEN",
+        "Netherlands"
+      ],
+      "full": "Asia Express Food, Kilbystraat 1, 8263 CJ, KAMPEN, Netherlands",
+      "empty": false
+    }
+  },
+  "Carrier": {
+    "carrier": "HAPAG LLOYD",
+    "masterBLNumber": "HLCUSHA2604GAYC0",
+    "houseBLNumber": "FSSHS2602718/ FSSHS2602719",
+    "vesselName": "ROTTERDAM EXPRESS (9943891)",
+    "mblType": "Sea Waybill",
+    "hblType": "Original"
+  },
+  "Cargo": [
+    {
+      "container_no": "",
+      "container_type": "20' container - 22G0",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    }
+  ],
+  "Compliance": {
+    "customs_agent": ""
+  },
+  "Routing": {
+    "containers": [
+      {
+        "container_index": 0,
+        "sidebar_text": "20' container\n\n-",
+        "container_no": "",
+        "container_type": "20' container",
+        "lane": {
+          "departure_original": "",
+          "departure_update": "",
+          "arrival_original": "",
+          "arrival_update": "",
+          "port_of_loading": "Shanghai Pt, China (CNSHG)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": ""
+        }
+      }
+    ]
+  }
+}

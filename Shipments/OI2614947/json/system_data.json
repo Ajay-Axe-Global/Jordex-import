@@ -1,0 +1,213 @@
+{
+  "Parties": {
+    "shipper": {
+      "name": "thuan phong co., ltd.",
+      "lines": [
+        "thuan phong co., ltd.",
+        "my tho industrial zone, trung an ward,",
+        "dong thap province,",
+        "Viet Nam",
+        "Shipper ref:"
+      ],
+      "full": "thuan phong co., ltd., my tho industrial zone, trung an ward,, dong thap province,, Viet Nam, Shipper ref:",
+      "empty": false
+    },
+    "consignee": {
+      "name": "Asia Express Food",
+      "lines": [
+        "Asia Express Food",
+        "Kilbystraat 1",
+        "8263 CJ, KAMPEN",
+        "Netherlands",
+        "Consignee ref:",
+        "4500054732 4500054736 450005473945000547434500054747"
+      ],
+      "full": "Asia Express Food, Kilbystraat 1, 8263 CJ, KAMPEN, Netherlands, Consignee ref:, 4500054732 4500054736 450005473945000547434500054747",
+      "empty": false
+    },
+    "notify_party": {
+      "name": "Asia Express Food",
+      "lines": [
+        "Asia Express Food",
+        "Kilbystraat 1",
+        "8263 CJ, KAMPEN",
+        "Netherlands"
+      ],
+      "full": "Asia Express Food, Kilbystraat 1, 8263 CJ, KAMPEN, Netherlands",
+      "empty": false
+    }
+  },
+  "Carrier": {
+    "carrier": "HAPAG LLOYD",
+    "masterBLNumber": "HLCUSGN2604BIBB9",
+    "houseBLNumber": "HCMRTM85708-1/HCMRTM85708-2/HCMRTM85708-3/HCMRTM85708-4",
+    "vesselName": "ROTTERDAM EXPRESS (9943891)",
+    "mblType": "Sea Waybill",
+    "hblType": "Original"
+  },
+  "Cargo": [
+    {
+      "container_no": "TXGU6847710",
+      "container_type": "40' high cube - 45G0",
+      "qty": "1512",
+      "package_type": "Carton",
+      "volume": "65.000 m3",
+      "weight": "19,656.00 kg",
+      "goods_description": "rice noodle",
+      "customs_reference": "HLCUSGN2604BIBB9"
+    },
+    {
+      "container_no": "HAMU2853199",
+      "container_type": "40' high cube - 45G0",
+      "qty": "1200",
+      "package_type": "Carton",
+      "volume": "61.000 m3",
+      "weight": "15,600.00 kg",
+      "goods_description": "rice vermicelli",
+      "customs_reference": "HLCUSGN2604BIBB9"
+    },
+    {
+      "container_no": "FANU1995518",
+      "container_type": "40' high cube - 45G0",
+      "qty": "1354",
+      "package_type": "Carton",
+      "volume": "63.000 m3",
+      "weight": "17,602.00 kg",
+      "goods_description": "rice noodle",
+      "customs_reference": "HLCUSGN2604BIBB9"
+    },
+    {
+      "container_no": "HAMU1190548",
+      "container_type": "40' high cube - 45G0",
+      "qty": "2964",
+      "package_type": "Carton",
+      "volume": "62.000 m3",
+      "weight": "17,527.20 kg",
+      "goods_description": "rice noodle\nrice vermicelli\nrice paper.\nfine rice vermicelli.",
+      "customs_reference": "HLCUSGN2604BIBB9"
+    }
+  ],
+  "Compliance": {
+    "customs_agent": "Jordex Customs and Compliance B.V., Kleidijk 90D, 3161 EK, RHOON, Netherlands"
+  },
+  "Routing": {
+    "containers": [
+      {
+        "container_index": 0,
+        "sidebar_text": "40' high cube\n\nTXGU6847710",
+        "container_no": "TXGU6847710",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "",
+          "departure_update": "",
+          "arrival_original": "",
+          "arrival_update": "",
+          "port_of_loading": "Ho Chi Minh City, Vietnam (VNSGN)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": "",
+          "transshipments": [
+            {
+              "eta": "10-06-2026 00:00",
+              "harbour": "Tanjung Pelepas, Malaysia (MYTPP)",
+              "etd": "19-06-2026 00:00"
+            },
+            {
+              "eta": "10-06-2026 00:00",
+              "harbour": "Tanjung Pelepas, Malaysia (MYTPP)",
+              "etd": "19-06-2026 00:00"
+            }
+          ]
+        }
+      },
+      {
+        "container_index": 1,
+        "sidebar_text": "40' high cube\n\nHAMU2853199",
+        "container_no": "HAMU2853199",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "",
+          "departure_update": "",
+          "arrival_original": "",
+          "arrival_update": "",
+          "port_of_loading": "Ho Chi Minh City, Vietnam (VNSGN)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": "",
+          "transshipments": [
+            {
+              "eta": "10-06-2026 00:00",
+              "harbour": "Tanjung Pelepas, Malaysia (MYTPP)",
+              "etd": "19-06-2026 00:00"
+            },
+            {
+              "eta": "10-06-2026 00:00",
+              "harbour": "Tanjung Pelepas, Malaysia (MYTPP)",
+              "etd": "19-06-2026 00:00"
+            }
+          ]
+        }
+      },
+      {
+        "container_index": 2,
+        "sidebar_text": "40' high cube\n\nFANU1995518",
+        "container_no": "FANU1995518",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "",
+          "departure_update": "",
+          "arrival_original": "",
+          "arrival_update": "",
+          "port_of_loading": "Ho Chi Minh City, Vietnam (VNSGN)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": "",
+          "transshipments": [
+            {
+              "eta": "10-06-2026 00:00",
+              "harbour": "Tanjung Pelepas, Malaysia (MYTPP)",
+              "etd": "19-06-2026 00:00"
+            },
+            {
+              "eta": "10-06-2026 00:00",
+              "harbour": "Tanjung Pelepas, Malaysia (MYTPP)",
+              "etd": "19-06-2026 00:00"
+            }
+          ]
+        }
+      },
+      {
+        "container_index": 3,
+        "sidebar_text": "40' high cube\n\nHAMU1190548",
+        "container_no": "HAMU1190548",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "",
+          "departure_update": "",
+          "arrival_original": "",
+          "arrival_update": "",
+          "port_of_loading": "Ho Chi Minh City, Vietnam (VNSGN)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": "",
+          "transshipments": [
+            {
+              "eta": "10-06-2026 00:00",
+              "harbour": "Tanjung Pelepas, Malaysia (MYTPP)",
+              "etd": "19-06-2026 00:00"
+            },
+            {
+              "eta": "10-06-2026 00:00",
+              "harbour": "Tanjung Pelepas, Malaysia (MYTPP)",
+              "etd": "19-06-2026 00:00"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,6 +1,16 @@
 """
 jordex/tabs/parties.py — Parties tab: scrape, address book, update
 ===================================================================
+
+FIXES (Jun 2026):
+  1. Address book button: use JS `button:nth-of-type(2)` on the ID container
+     (exact codegen-console-proven selector).
+  2. Search fill: Vue-aware — prototype setter + bubbling input/change events.
+     Shipper/Consignee: input[placeholder="Search"] + direct .value assignment.
+     Notify Party:      dialog.querySelector("input") + prototype setter.
+  3. Row read/click:    .el-dialog tbody tr  (standard, no over-engineering).
+  4. Home button:       innerHTML.includes('icon-house') — actual SVG class name.
+  5. Timings:           reduced where console code proved lower delays work.
 """
 
 import re
@@ -8,7 +18,7 @@ from playwright.sync_api import Page
 
 from config import get_logger
 from jordex.helpers import is_empty_value, norm_name
-from jordex.browser import click_save, dismiss_all_popups
+from jordex.browser import click_save, dismiss_all_popups, apply_zoom
 
 log = get_logger(__name__)
 
@@ -32,148 +42,307 @@ def _read_party_card(page: Page, label: str) -> dict:
     country = ""
     zipcode = ""
     for line in clean:
-        if re.match(r'^[A-Z]{2,3}$', line.strip()): country = line.strip()
-        if re.match(r'^\d{4,6}(-\d{4})?$', line.strip()): zipcode = line.strip()
+        if re.match(r'^[A-Z]{2,3}$', line.strip()):
+            country = line.strip()
+        if re.match(r'^\d{4,6}(-\d{4})?$', line.strip()):
+            zipcode = line.strip()
 
     return {"name": name, "country": country, "zip": zipcode, "lines": clean}
 
 
 def _is_party_empty(card: dict) -> bool:
     name = card.get("name", "").strip()
-    if not name: return True
+    if not name:
+        return True
     return name.lower() in ("--", "-", "", "no address", "n/a", "none", "no data",
                             "no address found", "not available", "na")
 
 
 # ══════════════════════════════════════════════════════════════════════
-#  ADDRESS BOOK
+#  ADDRESS BOOK — OPEN
+#  Uses console-proven: document.querySelector("#xxxAddress button:nth-of-type(2)")
 # ══════════════════════════════════════════════════════════════════════
 
-def _open_address_book_and_search(page: Page, label_text: str, search_name: str) -> list:
-    page.wait_for_timeout(500)
+# Map label → container ID
+_LABEL_TO_ID = {
+    "Shipper":      "shipperAddress",
+    "Consignee":    "consigneeAddress",
+    "Notify party": "notifyPartyAddress",
+}
 
-    clicked = page.evaluate("""(labelText) => {
-        const allEls = [...document.querySelectorAll('*')];
-        const header = allEls.find(el => el.childElementCount === 0 && el.innerText?.trim() === labelText);
-        if (!header) return 'label_not_found';
-        let card = header.parentElement;
-        for (let i = 0; i < 8; i++) {
-            if (!card) break;
-            const buttons = [...card.querySelectorAll('button, [role="button"], .el-button')];
-            const addrBtn = buttons.find(btn => {
-                const uses = btn.querySelectorAll('use');
-                for (const u of uses) {
-                    const href = u.getAttribute('xlink:href') || u.getAttribute('href') || '';
-                    if (href.includes('address-book')) return true;
-                }
-                if (btn.innerHTML.includes('address-book') || btn.innerHTML.includes('icon-address')) return true;
+
+def _open_address_book(page: Page, label: str) -> bool:
+    """Click the address-book icon button. Returns True if dialog appears."""
+    addr_id = _LABEL_TO_ID.get(label)
+
+    if addr_id:
+        # Primary: exact console-proven selector
+        clicked = page.evaluate(f"""() => {{
+            const btn = document.querySelector("#{addr_id} button:nth-of-type(2)");
+            if (btn) {{ btn.click(); return true; }}
+            return false;
+        }}""")
+
+        if not clicked:
+            # Fallback: find by icon-address-book SVG href
+            clicked = page.evaluate(f"""() => {{
+                const container = document.querySelector("#{addr_id}");
+                if (!container) return false;
+                const btns = [...container.querySelectorAll("button")];
+                const btn = btns.find(b =>
+                    b.innerHTML.includes("address-book") ||
+                    b.innerHTML.includes("icon-address")
+                );
+                if (btn) {{ btn.click(); return true; }}
                 return false;
-            });
-            if (addrBtn) { addrBtn.click(); return 'clicked'; }
-            card = card.parentElement;
-        }
-        return 'btn_not_found';
-    }""", label_text)
+            }}""")
 
-    if clicked != 'clicked':
-        fallback = page.evaluate("""(labelText) => {
-            const labels = [...document.querySelectorAll('*')].filter(el =>
-                el.childElementCount === 0 && el.innerText?.trim() === labelText);
-            for (const lbl of labels) {
-                let el = lbl;
-                for (let i = 0; i < 10; i++) {
-                    el = el.parentElement; if (!el) break;
-                    const btns = el.querySelectorAll('button');
-                    for (const b of btns) {
-                        if (b.innerHTML.includes('address-book') || b.innerHTML.includes('icon-address')) {
-                            b.click(); return 'clicked';
-                        }
-                    }
-                }
+        if clicked:
+            log.info("Address book opened for [%s] via #%s", label, addr_id)
+        else:
+            log.warning("Address book button not found for [%s]", label)
+            return False
+    else:
+        # Generic JS traversal from label text
+        clicked = page.evaluate("""(labelText) => {
+            const header = [...document.querySelectorAll('*')]
+                .find(el => el.childElementCount === 0 && el.innerText?.trim() === labelText);
+            if (!header) return false;
+            let el = header;
+            for (let i = 0; i < 10; i++) {
+                el = el.parentElement;
+                if (!el) break;
+                const btns = [...el.querySelectorAll('button')];
+                const btn = btns.find(b =>
+                    b.innerHTML.includes('address-book') ||
+                    b.innerHTML.includes('icon-address')
+                );
+                if (btn) { btn.click(); return true; }
             }
-            return 'fallback_failed';
-        }""", label_text)
-        if fallback != 'clicked': return []
+            return false;
+        }""", label)
 
-    page.wait_for_timeout(2000)
+        if not clicked:
+            log.warning("Could not open address book for [%s]", label)
+            return False
 
-    # Build search terms
-    skip_words = {"PVT", "LTD", "LIMITED", "INC", "CORP", "CO", "THE", "AND", "&",
-                  "BV", "NV", "GMBH", "SA", "SRL", "AG", "LLC", "LP", "OF"}
-    words = [w for w in search_name.upper().split() if w not in skip_words and len(w) > 1]
-    term_full = " ".join(words[:2]) if len(words) >= 2 else (words[0] if words else search_name.upper()[:10])
-    term_short = words[0] if words else search_name.upper()[:10]
+    # Wait for dialog — poll max 3s (6 × 500ms)
+    for _ in range(6):
+        page.wait_for_timeout(500)
+        visible = page.evaluate("""() =>
+            [...document.querySelectorAll('.el-dialog')]
+                .some(d => d.offsetParent !== null)
+        """)
+        if visible:
+            log.info("Dialog visible for [%s]", label)
+            return True
 
-    def _do_search(term):
-        for sel in [".el-dialog input[placeholder*='earch']",
-                    ".el-dialog input.el-input__inner",
-                    "input[placeholder='Search']"]:
-            try:
-                inp = page.locator(sel).first
-                if inp.is_visible(timeout=2000):
-                    inp.click(); page.wait_for_timeout(300)
-                    inp.fill(""); page.wait_for_timeout(200)
-                    inp.fill(term); page.wait_for_timeout(2000)
-                    return True
-            except: continue
-        return False
-
-    def _read_results():
-        return page.evaluate("""() => {
-            const rows = [...document.querySelectorAll('table tbody tr, .el-table__body tr')];
-            return rows.map((row, idx) => {
-                const cells = [...row.querySelectorAll('td')];
-                return {
-                    name: (cells[0]?.innerText || '').trim(),
-                    address: (cells[1]?.innerText || '').trim(),
-                    country: (cells[2]?.innerText || '').trim(),
-                    row_idx: idx,
-                };
-            }).filter(r => r.name);
-        }""") or []
-
-    _do_search(term_full)
-    results = _read_results()
-    if not results and term_full != term_short:
-        _do_search(term_short)
-        results = _read_results()
-
-    return results
+    log.warning("Dialog never appeared for [%s]", label)
+    return False
 
 
-def _pick_best_address_book_match(results: list, hbl_card: dict) -> int:
-    hn = norm_name(hbl_card.get("name", ""))
+# ══════════════════════════════════════════════════════════════════════
+#  ADDRESS BOOK — SEARCH
+#  Key difference:
+#    Shipper / Consignee  → input[placeholder="Search"] + direct .value =
+#    Notify Party         → dialog.querySelector("input") + prototype setter
+# ══════════════════════════════════════════════════════════════════════
+
+def _search_in_dialog(page: Page, label: str, term: str) -> bool:
+    """
+    Fill search input inside the visible dialog.
+    Uses Vue-reactive native events — Playwright .fill() alone doesn't trigger Vue watchers.
+    """
+    if label == "Notify party":
+        # Notify Party: no placeholder="Search" — use first input + prototype setter
+        ok = page.evaluate("""(term) => {
+            const dialog = [...document.querySelectorAll('.el-dialog')]
+                .find(d => d.offsetParent !== null);
+            if (!dialog) return false;
+
+            const input = dialog.querySelector('input');
+            if (!input) return false;
+
+            input.focus();
+            const setter = Object.getOwnPropertyDescriptor(
+                HTMLInputElement.prototype, 'value'
+            ).set;
+            setter.call(input, term);
+            input.dispatchEvent(new Event('input',  { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            return true;
+        }""", term)
+    else:
+        # Shipper / Consignee: has placeholder="Search" — direct .value assignment
+        ok = page.evaluate("""(term) => {
+            const dialog = [...document.querySelectorAll('.el-dialog')]
+                .find(d => d.offsetParent !== null);
+            if (!dialog) return false;
+
+            const searchBox = dialog.querySelector('input[placeholder="Search"]')
+                           || dialog.querySelector('input');
+            if (!searchBox) return false;
+
+            searchBox.click();
+            searchBox.focus();
+            searchBox.value = term;
+            searchBox.dispatchEvent(new Event('input',  { bubbles: true }));
+            searchBox.dispatchEvent(new Event('change', { bubbles: true }));
+            return true;
+        }""", term)
+
+    if ok:
+        page.wait_for_timeout(1500)   # let Vue filter the table
+        log.info("Search filled [%s]: '%s'", label, term)
+    else:
+        log.warning("Search input not found [%s] for term '%s'", label, term)
+
+    return bool(ok)
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  ADDRESS BOOK — READ ROWS
+#  Console-proven: .el-dialog tbody tr
+# ══════════════════════════════════════════════════════════════════════
+
+def _read_dialog_rows(page: Page) -> list:
+    return page.evaluate("""() => {
+        const dialog = [...document.querySelectorAll('.el-dialog')]
+            .find(d => d.offsetParent !== null);
+        if (!dialog) return [];
+        const rows = [...dialog.querySelectorAll('tbody tr')];
+        return rows.map((row, idx) => ({
+            index:   idx,
+            name:    (row.children[0]?.innerText || '').trim(),
+            street:  (row.children[1]?.innerText || '').trim(),
+            postal:  (row.children[2]?.innerText || '').trim(),
+            city:    (row.children[3]?.innerText || '').trim(),
+            country: (row.children[4]?.innerText || '').trim(),
+        })).filter(r => r.name);
+    }""") or []
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  ADDRESS BOOK — PICK BEST MATCH
+# ══════════════════════════════════════════════════════════════════════
+
+def _pick_best_match(results: list, search_name: str) -> int:
+    target = norm_name(search_name)
+    # Exact match first
     for i, row in enumerate(results):
         rn = norm_name(row.get("name", ""))
-        if hn and rn and (hn[:6] == rn[:6] or hn in rn or rn in hn):
+        if rn == target:
+            return i
+    # Contains match
+    for i, row in enumerate(results):
+        rn = norm_name(row.get("name", ""))
+        if target and rn and (target[:6] == rn[:6] or target in rn or rn in target):
             return i
     return 0 if results else -1
 
 
-def _click_address_book_row(page: Page, row_index: int):
+# ══════════════════════════════════════════════════════════════════════
+#  ADDRESS BOOK — CLICK ROW
+#  Console-proven: rows[n].click() inside visible .el-dialog tbody
+# ══════════════════════════════════════════════════════════════════════
+
+def _click_dialog_row(page: Page, row_index: int):
     page.evaluate(f"""() => {{
-        const dialogs = [...document.querySelectorAll('.el-dialog, .el-dialog__wrapper')]
-            .filter(d => d.offsetParent !== null || d.style.display !== 'none');
-        for (const dialog of dialogs) {{
-            const rows = dialog.querySelectorAll('table tbody tr, .el-table__body tr');
-            if (rows.length > 0 && rows[{row_index}]) {{
-                rows[{row_index}].click(); return;
-            }}
-        }}
-        const allRows = [...document.querySelectorAll('table tbody tr, .el-table__body tr')]
-            .filter(r => r.offsetParent !== null);
-        if (allRows[{row_index}]) allRows[{row_index}].click();
+        const dialog = [...document.querySelectorAll('.el-dialog')]
+            .find(d => d.offsetParent !== null);
+        if (!dialog) return;
+        const rows = [...dialog.querySelectorAll('tbody tr')];
+        if (rows[{row_index}]) rows[{row_index}].click();
     }}""")
     page.wait_for_timeout(1500)
 
 
+# ══════════════════════════════════════════════════════════════════════
+#  ADDRESS BOOK — CLOSE
+# ══════════════════════════════════════════════════════════════════════
+
 def _close_address_book(page: Page):
-    try:
-        btn = page.locator("button:has-text('Close'):visible").first
-        if btn.is_visible(timeout=2000): btn.click()
-        else: page.get_by_role("button", name="Close").click()
-        page.wait_for_timeout(500)
-    except: pass
+    closed = False
+
+    # 1: Header X button inside visible dialog
+    closed = page.evaluate("""() => {
+        const dialog = [...document.querySelectorAll('.el-dialog')]
+            .find(d => d.offsetParent !== null);
+        if (!dialog) return true;  // nothing to close
+        const x = dialog.querySelector('.el-dialog__headerbtn');
+        if (x) { x.click(); return true; }
+        const closeBtn = [...dialog.querySelectorAll('button')]
+            .find(b => b.textContent.trim() === 'Close');
+        if (closeBtn) { closeBtn.click(); return true; }
+        return false;
+    }""")
+
+    if not closed:
+        try:
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(300)
+        except Exception:
+            pass
+
+    page.wait_for_timeout(400)
+
+    # Verify
+    still_open = page.evaluate("""() =>
+        [...document.querySelectorAll('.el-dialog')].some(d => d.offsetParent !== null)
+    """)
+    if still_open:
+        log.warning("_close_address_book: dialog still open, forcing Escape")
+        try:
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(400)
+        except Exception:
+            pass
+
+
+def _wait_for_dialog_close(page: Page, timeout_ms: int = 5000) -> bool:
+    for _ in range(timeout_ms // 300):
+        still_open = page.evaluate("""() =>
+            [...document.querySelectorAll('.el-dialog')].some(d => d.offsetParent !== null)
+        """)
+        if not still_open:
+            return True
+        page.wait_for_timeout(300)
+    return False
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  FULL SEARCH FLOW — open + search + read
+# ══════════════════════════════════════════════════════════════════════
+
+def _open_address_book_and_search(page: Page, label: str, search_name: str) -> list:
+    """Open address book, search, return result rows. Does NOT select a row."""
+
+    page.wait_for_timeout(300)
+
+    if not _open_address_book(page, label):
+        return []
+
+    # Build smart search terms
+    skip_words = {"PVT", "LTD", "LIMITED", "INC", "CORP", "CO", "THE", "AND", "&",
+                  "BV", "NV", "GMBH", "SA", "SRL", "AG", "LLC", "LP", "OF"}
+    words = [w for w in search_name.upper().split() if w not in skip_words and len(w) > 1]
+    term_full  = " ".join(words[:2]) if len(words) >= 2 else (words[0] if words else search_name[:10])
+    term_short = words[0] if words else search_name[:10]
+
+    log.info("Address book search [%s]: full='%s' short='%s'", label, term_full, term_short)
+
+    # Try full term
+    searched = _search_in_dialog(page, label, term_full)
+    results  = _read_dialog_rows(page) if searched else []
+
+    # Retry with short term
+    if not results and term_full != term_short:
+        log.info("[%s] no results for '%s', retrying '%s'", label, term_full, term_short)
+        _search_in_dialog(page, label, term_short)
+        results = _read_dialog_rows(page)
+
+    log.info("[%s] address book rows: %d", label, len(results))
+    return results
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -184,26 +353,33 @@ def scrape_parties_tab(page: Page, oi: str) -> dict:
     """Read-only scrape of Parties tab."""
     try:
         tab = page.locator(".el-tabs__item", has_text="Parties").first
-        if not tab.is_visible(timeout=3000): tab = page.get_by_role("tab", name="Parties")
-        tab.click(); page.wait_for_timeout(2000)
+        if not tab.is_visible(timeout=3000):
+            tab = page.get_by_role("tab", name="Parties")
+        tab.click()
+        page.wait_for_timeout(2000)
+        apply_zoom(page)
     except Exception as e:
-        log.warning("%s: Parties tab not found — %s", oi, e); return {}
+        log.warning("%s: Parties tab not found — %s", oi, e)
+        return {}
 
     result = {}
     for label in ["Shipper", "Consignee", "Notify party"]:
         card = _read_party_card(page, label)
-        key = label.replace(" ", "_").lower()
+        key  = label.replace(" ", "_").lower()
         result[key] = {
-            "name": card.get("name", ""),
+            "name":  card.get("name", ""),
             "lines": card.get("lines", []),
-            "full": ", ".join(card.get("lines", [])),
+            "full":  ", ".join(card.get("lines", [])),
             "empty": _is_party_empty(card),
         }
     return result
 
 
+# ══════════════════════════════════════════════════════════════════════
+#  ENRICH (read-only, just records best match for AI comparison)
+# ══════════════════════════════════════════════════════════════════════
+
 def enrich_empty_parties(page: Page, oi: str, parties_data: dict, hbl_data: dict) -> dict:
-    """For each empty party, search address book and record the best match."""
     label_map = {
         "shipper":      ("Shipper",      "shipper"),
         "consignee":    ("Consignee",    "consignee"),
@@ -214,31 +390,47 @@ def enrich_empty_parties(page: Page, oi: str, parties_data: dict, hbl_data: dict
         _is_party_empty(parties_data.get(key, {})) and (hbl_data.get(hbl_key) or "").strip()
         for key, (_, hbl_key) in label_map.items()
     )
-    if not need_tab: return parties_data
+    if not need_tab:
+        return parties_data
 
     try:
         tab = page.locator(".el-tabs__item", has_text="Parties").first
-        if not tab.is_visible(timeout=3000): tab = page.get_by_role("tab", name="Parties")
-        tab.click(); page.wait_for_timeout(2000)
-    except: return parties_data
+        if not tab.is_visible(timeout=3000):
+            tab = page.get_by_role("tab", name="Parties")
+        tab.click()
+        page.wait_for_timeout(2000)
+        apply_zoom(page)
+    except Exception as e:
+        log.warning("%s: Parties tab not found for enrichment — %s", oi, e)
+        return parties_data
 
     for key, (label, hbl_key) in label_map.items():
-        party = parties_data.get(key, {})
-        if not _is_party_empty(party): continue
+        party    = parties_data.get(key, {})
         hbl_name = (hbl_data.get(hbl_key) or "").strip()
-        if not hbl_name: continue
 
-        results = _open_address_book_and_search(page, label, hbl_name)
-        if results:
-            best = _pick_best_address_book_match(results, {"name": hbl_name})
-            if best >= 0 and best < len(results):
-                m = results[best]
-                parts = [p for p in [m.get("name",""), m.get("address",""), m.get("country","")] if p]
-                parties_data[key]["address_book_match"] = m.get("name", "")
-                parties_data[key]["address_book_full"] = ", ".join(parts)
-                parties_data[key]["empty"] = True
+        if not _is_party_empty(party) or not hbl_name:
+            continue
+
+        log.info("%s: %s empty — searching address book for '%s'", oi, label, hbl_name[:40])
+
+        try:
+            results = _open_address_book_and_search(page, label, hbl_name)
+            if results:
+                best = _pick_best_match(results, hbl_name)
+                if best >= 0:
+                    m = results[best]
+                    parts = [p for p in [m.get("name",""), m.get("street",""), m.get("country","")] if p]
+                    parties_data[key]["address_book_match"]   = m.get("name", "")
+                    parties_data[key]["address_book_address"] = m.get("street", "")
+                    parties_data[key]["address_book_country"] = m.get("country", "")
+                    parties_data[key]["address_book_full"]    = ", ".join(parts)
+                    parties_data[key]["empty"] = True
+                    log.info("%s: %s → found: %s", oi, label, m.get("name","")[:50])
+        except Exception as e:
+            log.warning("%s: %s enrich error: %s", oi, label, e)
+
         _close_address_book(page)
-        page.wait_for_timeout(500)
+        page.wait_for_timeout(400)
 
     return parties_data
 
@@ -248,43 +440,107 @@ def enrich_empty_parties(page: Page, oi: str, parties_data: dict, hbl_data: dict
 # ══════════════════════════════════════════════════════════════════════
 
 def update_parties(page: Page, folder_name: str, parties_fields: dict) -> dict:
-    """Fill parties from address book. Returns {"updated": bool, "fields": set}."""
+    """Fill parties from address book. Returns {"updated": bool, "fields": set}.
+    NOTE: Consignee is NEVER updated — scrape-only. Only Shipper and Notify_party
+    are written back via address book.
+    """
     updated = False
-    fields = set()
+    fields  = set()
 
     log.info("%s: Updating Parties — %s", folder_name, list(parties_fields.keys()))
+
     try:
         page.locator(".el-tabs__item", has_text="Parties").first.click()
         page.wait_for_timeout(2000)
-    except:
+        apply_zoom(page)
+    except Exception:
         return {"updated": False, "fields": set()}
 
-    label_map = {"Shipper": "Shipper", "Consignee": "Consignee", "Notify_party": "Notify party"}
+    # Consignee intentionally excluded — scrape only, never update
+    label_map = {
+        "Shipper":      "Shipper",
+        "Notify_party": "Notify party",
+    }
 
     for field_name, search_name in parties_fields.items():
-        if is_empty_value(search_name): continue
+        if is_empty_value(search_name):
+            continue
+
+        # Skip Consignee regardless of what caller passes in
+        if field_name in ("Consignee", "consignee"):
+            log.info("  Consignee — skipped (scrape-only, no update)")
+            continue
+
         label = label_map.get(field_name, field_name)
 
-        dismiss_all_popups(page); page.wait_for_timeout(500)
+        # Dismiss any stale dialogs
+        dismiss_all_popups(page)
+        page.wait_for_timeout(300)
 
         card = _read_party_card(page, label)
         if not _is_party_empty(card):
-            log.info("  %s already filled — skipping", label); continue
+            log.info("  %s already filled — skipping", label)
+            continue
 
-        results = _open_address_book_and_search(page, label, search_name)
-        if results:
-            best = _pick_best_address_book_match(results, {"name": search_name})
-            if best >= 0:
-                _click_address_book_row(page, best)
-                page.wait_for_timeout(3000)
-                updated = True; fields.add(field_name)
-                log.info("  %s → row %d", label, best)
+        # ── Notify Party shortcut: Home button if same as Consignee ──
+        if label == "Notify party":
+            consignee_card = _read_party_card(page, "Consignee")
+            consignee_name = consignee_card.get("name", "")
+            if consignee_name:
+                cn = norm_name(consignee_name)
+                sn = norm_name(search_name)
+                if cn and sn and (cn in sn or sn in cn):
+                    # Console-proven: icon-house (NOT 'home')
+                    home_clicked = page.evaluate("""() => {
+                        const card = document.getElementById('notifyPartyAddress');
+                        if (!card) return false;
+                        const btns = [...card.querySelectorAll('button')];
+                        const homeBtn = btns.find(b => b.innerHTML.includes('icon-house'));
+                        if (homeBtn) { homeBtn.click(); return true; }
+                        return false;
+                    }""")
+
+                    if home_clicked:
+                        page.wait_for_timeout(1500)
+                        updated = True
+                        fields.add(field_name)
+                        log.info("  %s → Home button clicked (same as consignee)", label)
+                        continue
+                    else:
+                        log.warning("  %s → Home button (icon-house) not found", label)
+
+        # ── Standard address book flow ──
+        try:
+            results = _open_address_book_and_search(page, label, search_name)
+
+            if results:
+                best = _pick_best_match(results, search_name)
+                if best >= 0:
+                    _click_dialog_row(page, best)
+                    dialog_closed = _wait_for_dialog_close(page, timeout_ms=5000)
+                    if not dialog_closed:
+                        log.warning("  %s: dialog still open after row click — closing", label)
+                        _close_address_book(page)
+                        page.wait_for_timeout(400)
+                    updated = True
+                    fields.add(field_name)
+                    log.info("  %s → row %d selected", label, best)
+                else:
+                    log.info("  %s → no match found, closing", label)
+                    _close_address_book(page)
+                    page.wait_for_timeout(400)
             else:
+                log.info("  %s → no results, closing", label)
                 _close_address_book(page)
-        else:
+                page.wait_for_timeout(400)
+
+        except Exception as e:
+            log.warning("  %s address book error: %s", label, e)
             _close_address_book(page)
+            page.wait_for_timeout(400)
 
     if parties_fields:
-        click_save(page); page.wait_for_timeout(1500)
+        click_save(page)
+        page.wait_for_timeout(1500)
 
     return {"updated": updated, "fields": fields}

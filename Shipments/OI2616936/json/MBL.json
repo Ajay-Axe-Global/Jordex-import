@@ -1,0 +1,47 @@
+{
+  "document_type": "MASTER BILL OF LADING",
+  "bl_type": "SEA WAYBILL",
+  "reference_number": "OOLU2327675350",
+  "shipper": "FS INTERNATIONAL LIMITED\nGUANGZHOU BRANCH\nROOM 3201-3204,32 FLOOR,CHINA\nSHINE PLAZA,NO.9LIN HE XI\nROAD, TIANHE DISTRICT, *",
+  "consignee": "JORDEX SHIPPING & FORWARDING\nBV\nAMBACHTSWEG 6, 3161 GL RHOON\nTHE NETHERLANDS",
+  "notify": "JORDEX SHIPPING & FORWARDING\nBV\nAMBACHTSWEG 6, 3161 GL RHOON\nTHE NETHERLANDS",
+  "carrier_name": "ORIENT OVERSEAS CONTAINER LINE",
+  "carrier_code": "OOLU",
+  "vessel": "COSCO SHIPPING ALPS",
+  "voyage": "048W",
+  "loaded_vessel": null,
+  "loaded_voyage": null,
+  "port_of_loading": "YANTIAN",
+  "port_of_discharge": "ROTTERDAM",
+  "place_of_delivery": "ROTTERDAM",
+  "marks_and_numbers": "N/M",
+  "number_and_type_of_packages": "4660 CARTONS",
+  "description": "artificial plants",
+  "shipped_on_board_date": "2026-06-08",
+  "containers": [
+    {
+      "container_no": "OOCU5689260",
+      "container_type": "40HQ",
+      "seal_no": "OOLKYH8127",
+      "package_qty": 660,
+      "package_type": "CARTONS",
+      "gross_weight": "6666.000KGS",
+      "measurement": "69.100CBM",
+      "goods_description": "artificial plants"
+    },
+    {
+      "container_no": "OOCU5690466",
+      "container_type": "40HQ",
+      "seal_no": "COOLKYH8129",
+      "package_qty": 4000,
+      "package_type": "CARTONS",
+      "gross_weight": "22400.000KGS",
+      "measurement": "68.300CBM",
+      "goods_description": "artificial plants"
+    }
+  ],
+  "total_gross_weight": "29066.000KGS",
+  "total_measurement": "137.400CBM",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "SHENZHEN 8 JUN 2026"
+}

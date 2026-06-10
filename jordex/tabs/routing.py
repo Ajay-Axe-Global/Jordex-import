@@ -2,10 +2,11 @@
 jordex/tabs/routing.py — Routing: scrape, fill dates/ports/transit, update
 ===========================================================================
 Includes Bug 5 fix: when port field has existing value, picks 2nd dropdown option.
+Includes scrape fix: correct positional port reading + transit row scraping.
 """
 
-import re
 from playwright.sync_api import Page
+import re
 
 from config import cfg, get_logger
 from jordex.helpers import is_empty_value
@@ -62,7 +63,6 @@ def _fill_routing_port(page: Page, locator, port_value: str) -> bool:
     try:
         locator.wait_for(state="visible", timeout=5000)
 
-        # Read existing value BEFORE interaction
         existing_value = ""
         try: existing_value = (locator.input_value(timeout=2000) or "").strip()
         except: pass
@@ -166,6 +166,7 @@ def scrape_routing_data(page: Page, oi: str) -> dict:
     routing_data = {"containers": []}
 
     try:
+        page.wait_for_timeout(2000) # Wait for React to settle
         clicked = page.evaluate("""() => {
             const el = document.querySelector('.routing-sidebar__routing-label');
             if (el) { el.click(); return true; }
@@ -174,9 +175,12 @@ def scrape_routing_data(page: Page, oi: str) -> dict:
             if (vr) { vr.click(); return true; }
             return false;
         }""")
-        if not clicked: return routing_data
+        if not clicked: 
+            log.warning(f"OI {oi}: Could not find 'View routing' button!")
+            return routing_data
         page.wait_for_load_state("load", timeout=30000); page.wait_for_timeout(3000)
-    except:
+    except Exception as e:
+        log.warning(f"OI {oi}: Failed to click 'View routing': {e}")
         return routing_data
 
     try:
@@ -217,6 +221,7 @@ def scrape_routing_data(page: Page, oi: str) -> dict:
                 if lane_tab.is_visible(timeout=3000): lane_tab.click(); page.wait_for_timeout(2000)
             except: pass
 
+            # ── Read fixed ID fields (departure/arrival/voyage) ──
             def get_val(sel):
                 try:
                     el = page.locator(sel).first
@@ -230,23 +235,131 @@ def scrape_routing_data(page: Page, oi: str) -> dict:
                 "arrival_original":   get_val("#arrival-start"),
                 "arrival_update":     get_val("#arrival-end"),
                 "port_of_loading":    get_val("#portOfLoading"),
-                "port_of_discharge":  get_val("#portOfDischarge"),
+                "port_of_discharge":  "",   # filled below
                 "voyage":             get_val("#voyage"),
+                "destination_terminal": "", # filled below
             }
 
-            # Fallback for ports
-            if not lane["port_of_loading"]:
-                try:
-                    ports = page.locator("input[placeholder*='search port']:visible").all()
-                    if ports: lane["port_of_loading"] = (ports[0].input_value(timeout=1000) or "").strip()
-                except: pass
-            if not lane["port_of_discharge"]:
-                try:
-                    ports = page.locator("input[placeholder*='search port']:visible").all()
-                    if len(ports) >= 2: lane["port_of_discharge"] = (ports[1].input_value(timeout=1000) or "").strip()
-                except: pass
+            # In transshipments, there is often a second voyage field (for the arrival ocean vessel).
+            lane["arrival_voyage"] = page.evaluate("""() => {
+                const allVoyageInputs = [...document.querySelectorAll('#voyage, input[placeholder*="Voyage"]')]
+                    .filter(i => i.offsetParent !== null);
+                return allVoyageInputs.length > 1 ? (allVoyageInputs[1].value || '').trim() : '';
+            }""") or ""
 
-            # Parse sidebar block text
+            # ── Count transit rows to determine correct positional index for POD ──
+            # Layout of "Type to search port" inputs on the page:
+            #   index 0      = POL  (but POL also has #portOfLoading ID, used above)
+            #   index 1..N-1 = one per transit harbour row
+            #   index N      = POD  (always the LAST "search port" input)
+            #
+            # NOTE: #portOfLoading is the POL input — it also appears in the
+            # "Type to search port" NodeList, so we count ALL of them and take the last.
+
+            transit_rows_data = []
+
+            routing_snapshot = page.evaluate("""() => {
+                // Collect ALL visible "Type to search port" inputs in DOM order
+                const portInputs = [...document.querySelectorAll('input[placeholder*="search port"]')]
+                    .filter(i => i.offsetParent !== null);
+
+                // Collect transit row blocks: look for TRANSIT-PORT section containers
+                // Each transit row has its own set of TBD date inputs + one harbour input
+                const transitBlocks = [];
+                const allText = document.body.innerText || '';
+                const hasTransit = allText.includes('TRANSIT-PORT');
+
+                if (hasTransit) {
+                    // Find transit row containers by looking for the section label text
+                    const allEls = [...document.querySelectorAll('*')];
+                    const transitLabels = allEls.filter(el =>
+                        el.childElementCount === 0 &&
+                        (el.innerText?.trim() === 'TRANSIT-PORT' ||
+                         el.innerText?.trim().toUpperCase().includes('TRANSIT'))
+                    );
+
+                    for (const label of transitLabels) {
+                        // Walk up to find the transit row container
+                        let container = label.parentElement;
+                        for (let i = 0; i < 6; i++) {
+                            if (!container) break;
+                            const tbdInputs = [...container.querySelectorAll('input')]
+                                .filter(i => (i.placeholder || '').includes('TBD') && i.offsetParent !== null);
+                            const harbourInputs = [...container.querySelectorAll('input')]
+                                .filter(i => (i.placeholder || '').includes('search port') && i.offsetParent !== null);
+                            if (tbdInputs.length >= 2 && harbourInputs.length >= 1) {
+                                transitBlocks.push({
+                                    eta:     (tbdInputs[0].value || '').trim(),
+                                    harbour: (harbourInputs[0].value || '').trim(),
+                                    etd:     (tbdInputs[1].value || '').trim(),
+                                });
+                                break;
+                            }
+                            container = container.parentElement;
+                        }
+                    }
+                }
+
+                // POD = value of the LAST "search port" input
+                // POL = value of the FIRST "search port" input (or #portOfLoading)
+                const pod = portInputs.length > 0
+                    ? (portInputs[portInputs.length - 1].value || '').trim()
+                    : '';
+                const pol = portInputs.length > 0
+                    ? (portInputs[0].value || '').trim()
+                    : '';
+
+                return {
+                    pol: pol,
+                    pod: pod,
+                    transit_count: transitBlocks.length,
+                    transit_rows: transitBlocks,
+                    total_port_inputs: portInputs.length,
+                };
+            }""") or {}
+
+            log.info("%s: Routing block %d — port_inputs=%s pol='%s' pod='%s' transit=%s",
+                     oi, idx + 1,
+                     routing_snapshot.get("total_port_inputs"),
+                     routing_snapshot.get("pol"),
+                     routing_snapshot.get("pod"),
+                     routing_snapshot.get("transit_rows"))
+
+            # Override port_of_loading from snapshot if ID read was empty
+            if not lane["port_of_loading"] and routing_snapshot.get("pol"):
+                lane["port_of_loading"] = routing_snapshot["pol"]
+
+            # Always set POD from snapshot (last port input = POD, never transit)
+            lane["port_of_discharge"] = routing_snapshot.get("pod", "")
+
+            # Scrape Destination Terminal from Destination block
+            # ── Scrape Destination Terminal ──
+            destination_terminal = ""
+            try:
+                page.locator("#tab-destination").click()
+                page.wait_for_timeout(1000)
+                el = page.locator(".full-address-name").first
+                if el.is_visible(timeout=3000):
+                    destination_terminal = el.inner_text().strip()
+                log.info("%s: Destination terminal scraped: '%s'", oi, destination_terminal[:60])
+                # Return to Lane tab for next container block
+                try:
+                    lane_tab = page.locator("#tab-lane-1, .el-tabs__item:has-text('Lane')").first
+                    if lane_tab.is_visible(timeout=2000):
+                        lane_tab.click()
+                        page.wait_for_timeout(800)
+                except Exception:
+                    pass
+            except Exception as e:
+                log.warning("%s: Destination terminal scrape error: %s", oi, e)
+            lane["destination_terminal"] = destination_terminal
+
+            # Attach transit rows to lane
+            transit_rows = routing_snapshot.get("transit_rows", [])
+            if transit_rows:
+                lane["transshipments"] = transit_rows
+
+            # Parse sidebar block text for container number / type
             block_text = page.evaluate(f"""() => {{
                 const c = document.querySelector('.cargo-tab__content');
                 const blocks = c ? c.querySelectorAll('.cargo-tab__block')
@@ -265,11 +378,12 @@ def scrape_routing_data(page: Page, oi: str) -> dict:
 
             routing_data["containers"].append({
                 "container_index": idx,
-                "sidebar_text": block_text,
-                "container_no": parsed_cno,
-                "container_type": parsed_ctype,
-                "lane": lane,
+                "sidebar_text":    block_text,
+                "container_no":    parsed_cno,
+                "container_type":  parsed_ctype,
+                "lane":            lane,
             })
+
         except Exception as e:
             log.warning("%s: Routing block %d error: %s", oi, idx + 1, e)
 
@@ -294,7 +408,6 @@ def update_routing(page: Page, folder_name: str, routing_containers: dict) -> di
 
     log.info("%s: Updating Routing — %d container(s)", folder_name, len(routing_containers))
 
-    # Navigate to View Routing
     routing_opened = False
     try:
         clicked = page.evaluate("""() => {
@@ -337,7 +450,6 @@ def update_routing(page: Page, folder_name: str, routing_containers: dict) -> di
     for ri, (r_cno, r_updates) in enumerate(routing_containers.items()):
         log.info("  Routing [%s] — %s", r_cno, list(r_updates.keys()))
 
-        # Select sidebar block
         if sidebar_count > 1:
             matched = False
             for sidx in range(sidebar_count):
@@ -364,13 +476,12 @@ def update_routing(page: Page, folder_name: str, routing_containers: dict) -> di
                 }}""")
                 page.wait_for_timeout(2000)
 
-        # Ensure Lane tab
         try:
             lane_tab = page.locator("#tab-lane-1, .el-tabs__item:has-text('Lane')").first
             if lane_tab.is_visible(timeout=3000): lane_tab.click(); page.wait_for_timeout(1500)
         except: pass
 
-        # 1. ORIGIN — Departure, POL, Voyage
+        # 1. ORIGIN
         dep = r_updates.get("Departure", "")
         if dep and not is_empty_value(dep):
             if _fill_routing_date(page, page.get_by_label("Lane").locator("#departure-end"), dep):
@@ -383,8 +494,29 @@ def update_routing(page: Page, folder_name: str, routing_containers: dict) -> di
 
         voy = r_updates.get("Voyage", "")
         if voy and not is_empty_value(voy):
-            if _fill_routing_text(page, page.get_by_label("Lane").locator("#voyage"), voy):
+            if _fill_routing_text(page, page.get_by_label("Lane").locator("#voyage").first, voy):
                 updated = True; fields.add("Voyage")
+                
+        # Fill arrival voyage if provided (usually the second #voyage field in transit DOM)
+        arrival_voy = r_updates.get("Arrival_Voyage", "")
+        if arrival_voy and not is_empty_value(arrival_voy):
+            fill_ok = page.evaluate(f"""(voy_val) => {{
+                const allVoyageInputs = [...document.querySelectorAll('#voyage, input[placeholder*="Voyage"]')]
+                    .filter(i => i.offsetParent !== null);
+                if (allVoyageInputs.length > 1) {{
+                    const inp = allVoyageInputs[1];
+                    inp.focus();
+                    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+                    setter.call(inp, voy_val);
+                    inp.dispatchEvent(new Event('input', {{bubbles: true}}));
+                    inp.dispatchEvent(new Event('change', {{bubbles: true}}));
+                    return true;
+                }}
+                return false;
+            }}""", arrival_voy)
+            if fill_ok:
+                updated = True; fields.add("Arrival_Voyage")
+                page.wait_for_timeout(300)
 
         # 2. TRANSIT
         ts_port = ts_eta = ts_etd = ""
@@ -424,19 +556,94 @@ def update_routing(page: Page, folder_name: str, routing_containers: dict) -> di
                             updated = True; fields.add("Transshipment_ETD")
                 except: pass
 
-        # 3. DESTINATION — Arrival, POD
+        # 3. DESTINATION — POD is always the LAST "search port" input
         arr = r_updates.get("Arrival", "")
         if arr and not is_empty_value(arr):
-            if _fill_routing_date(page, page.get_by_label("Lane").locator("#arrival-end"), arr):
+            target_loc = page.get_by_label("Lane").locator("#arrival-start")
+            if _fill_routing_date(page, target_loc, arr):
                 updated = True; fields.add("Arrival")
 
         pod = r_updates.get("Port_of_Discharge", "")
         if pod and not is_empty_value(pod):
-            pod_nth = 1 if has_ts else 0
+            # Count visible "search port" inputs: last one is always POD
+            total_port_inputs = page.evaluate("""() => {
+                return [...document.querySelectorAll('input[placeholder*="search port"]')]
+                    .filter(i => i.offsetParent !== null).length;
+            }""") or 1
+            pod_nth = total_port_inputs - 1   # always the last one
             if _fill_routing_port(page, page.get_by_role("textbox", name="Type to search port").nth(pod_nth), pod):
                 updated = True; fields.add("Port_of_Discharge")
 
-    # Save routing
+        # Destination Terminal
+        term = r_updates.get("Destination_Terminal", "")
+        if term and not is_empty_value(term):
+            try:
+                page.locator("#tab-destination").click()
+                page.wait_for_timeout(1000)
+
+                # Check if terminal already has a value
+                existing_terminal = ""
+                try:
+                    el = page.locator(".full-address-name").first
+                    if el.is_visible(timeout=2000):
+                        existing_terminal = el.inner_text().strip()
+                except Exception:
+                    pass
+
+                log.info("  Destination Terminal existing='%s' new='%s'", existing_terminal[:50], term[:50])
+
+                # Open address book — console-proven selector
+                page.locator(".address-select__body--select.compact button").nth(1).click()
+                page.wait_for_timeout(1500)
+
+                # Search — Playwright confirmed: get_by_role("textbox", name="Search")
+                search_box = page.get_by_role("textbox", name="Search")
+                search_box.click()
+                search_box.fill("")
+                search_box.fill(term)
+                page.wait_for_timeout(1500)
+
+                # Select matching row, fallback to first
+                rows = page.locator("tbody tr").all()
+                target = term.lower().strip()
+                matched = False
+                for row in rows:
+                    try:
+                        name = row.locator("td").nth(0).inner_text(timeout=1000).strip().lower()
+                        if target in name or name in target:
+                            row.click()
+                            matched = True
+                            log.info("  Destination Terminal → matched '%s'", name)
+                            break
+                    except Exception:
+                        continue
+
+                if not matched and rows:
+                    rows[0].click()
+                    log.info("  Destination Terminal → no match, clicked first row")
+
+                page.wait_for_timeout(1500)
+                updated = True
+                fields.add("Destination_Terminal")
+
+            except Exception as e:
+                log.warning("  Destination Terminal update error: %s", e)
+                try:
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(400)
+                except Exception:
+                    pass
+
+            # Return to Lane tab after terminal update
+            try:
+                lane_tab = page.locator("#tab-lane-1, .el-tabs__item:has-text('Lane')").first
+                if lane_tab.is_visible(timeout=2000):
+                    lane_tab.click()
+                    page.wait_for_timeout(800)
+            except Exception:
+                pass
+
+    # Save
     try:
         save_btn = page.locator("button:has-text('Save'):visible").first
         if save_btn.is_visible(timeout=5000):

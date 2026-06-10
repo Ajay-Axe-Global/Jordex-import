@@ -24,7 +24,9 @@ _update_status = {}
 
 
 def get_import_update_status(folder_name: str) -> dict:
-    return _update_status.get(folder_name, {"status": "idle", "message": "No update queued"})
+    """Return current update status for a folder."""
+    from jordex.update_browser import get_update_status
+    return get_update_status(folder_name)
 
 
 def _update_comparison_json(folder_name: str, updated_fields: set):
@@ -41,19 +43,54 @@ def _update_comparison_json(folder_name: str, updated_fields: set):
         changed = False
         for section in ["Parties", "Carrier", "Compliance"]:
             for item in comp.get(section, []):
-                if item.get("field") in updated_fields and item.get("status") in ("MISMATCH", "ADDED"):
+                if item.get("field") in updated_fields and item.get("status") in ("MISMATCH", "ADDED", "UPDATING"):
                     item["status"] = "UPDATED"; changed = True
 
         for section in ["Cargo", "Routing"]:
             for container_entry in comp.get(section, []):
                 for field in container_entry.get("fields", []):
-                    if field.get("field") in updated_fields and field.get("status") in ("MISMATCH", "ADDED"):
+                    fname = field.get("field", "")
+                    base_fname = fname.split(" (")[0] if " (" in fname else fname
+                    if (fname in updated_fields or base_fname in updated_fields) and field.get("status") in ("MISMATCH", "ADDED", "UPDATING"):
                         field["status"] = "UPDATED"; changed = True
 
         if changed:
             with open(comp_path, "w") as f:
                 json.dump(comp, f, indent=2)
             log.info("Comparison updated: %d field(s) → UPDATED", len(updated_fields))
+            
+            # Check if all fields are now MATCH or UPDATED
+            all_resolved = True
+            for section in ["Parties", "Carrier", "Compliance"]:
+                for item in comp.get(section, []):
+                    if item.get("status") not in ("MATCH", "UPDATED"):
+                        all_resolved = False
+            for section in ["Cargo", "Routing"]:
+                for container_entry in comp.get(section, []):
+                    for field in container_entry.get("fields", []):
+                        if field.get("status") not in ("MATCH", "UPDATED"):
+                            all_resolved = False
+            
+            if all_resolved:
+                from workers.queue_manager import load_tracker, update_tracker, update_item_status
+                try:
+                    tracker = load_tracker()
+                    msg_id = None
+                    for k, v in tracker.items():
+                        if v.get("folder") == folder_name:
+                            msg_id = k
+                            break
+                    if msg_id:
+                        update_tracker(msg_id, status="done")
+                    
+                    # Update queue.json so UI moves it to completed tab
+                    update_item_status(folder_name, "completed")
+                    
+                    log.info(f"{folder_name} is fully matched/updated. Automatically marked as completed.")
+                    _log("done", f"{folder_name} is fully resolved. Automatically marked as completed.")
+                except Exception as e:
+                    log.error(f"Failed to automatically mark {folder_name} as done: {e}")
+
     except Exception as e:
         log.warning("_update_comparison_json failed: %s", e)
 
@@ -74,6 +111,7 @@ def run_import_update(page: Page, folder_name: str, fields: dict) -> bool:
     hbl_list = ext.get("hbl") or []
     mbl = ext.get("mbl") or {}
     mbl_number = (mbl.get("reference_number") or "").strip()
+    is_direct = mbl.get("is_direct", False)
 
     # Fallback: read MBL number from Comparison_Result.json
     if not mbl_number:
@@ -119,7 +157,7 @@ def run_import_update(page: Page, folder_name: str, fields: dict) -> bool:
     # ── CARRIER TAB ──
     carrier_fields = fields.get("Carrier", {})
     if carrier_fields:
-        result = update_carrier(page, folder_name, carrier_fields)
+        result = update_carrier(page, folder_name, carrier_fields, is_direct=is_direct)
         if result["updated"]:
             updated_any = True
             all_updated_fields.update(result["fields"])
@@ -174,46 +212,50 @@ def run_import_update(page: Page, folder_name: str, fields: dict) -> bool:
     go_back(page)
     return updated_any
 
-
 def start_update(folder_name: str, fields: dict) -> bool:
-    """Open fresh browser, run update, close browser."""
-    _update_status[folder_name] = {
-        "status": "queued",
-        "message": f"Update queued for {folder_name}",
-        "fields": fields,
-    }
+    """Queue an update on the persistent update browser."""
+    from jordex.update_browser import queue_update
+    return queue_update(folder_name, fields)
+    
+# def start_update(folder_name: str, fields: dict) -> bool:
+#     """Open fresh browser, run update, close browser."""
+#     _update_status[folder_name] = {
+#         "status": "queued",
+#         "message": f"Update queued for {folder_name}",
+#         "fields": fields,
+#     }
 
-    def _run():
-        from jordex.login import login_flow, get_page, close_browser
+#     def _run():
+#         from jordex.login import login_flow, get_page, close_browser
 
-        _update_status[folder_name]["status"] = "running"
-        _update_status[folder_name]["message"] = "Opening Jordex..."
+#         _update_status[folder_name]["status"] = "running"
+#         _update_status[folder_name]["message"] = "Opening Jordex..."
 
-        try:
-            login_flow()
-            pg = get_page()
-        except Exception as e:
-            _update_status[folder_name] = {"status": "failed", "message": f"Login failed: {str(e)[:150]}"}
-            return
+#         try:
+#             login_flow()
+#             pg = get_page()
+#         except Exception as e:
+#             _update_status[folder_name] = {"status": "failed", "message": f"Login failed: {str(e)[:150]}"}
+#             return
 
-        if not pg:
-            _update_status[folder_name] = {"status": "failed", "message": "Could not open Jordex."}
-            return
+#         if not pg:
+#             _update_status[folder_name] = {"status": "failed", "message": "Could not open Jordex."}
+#             return
 
-        try:
-            _update_status[folder_name]["message"] = f"Updating {folder_name}..."
-            apply_zoom(pg)
-            success = run_import_update(pg, folder_name, fields)
-            _update_status[folder_name] = {
-                "status": "completed" if success else "failed",
-                "message": f"{'Updated' if success else 'Failed'}: {folder_name}",
-            }
-        except Exception as e:
-            _update_status[folder_name] = {"status": "failed", "message": f"Error: {str(e)[:200]}"}
-        finally:
-            try: close_browser()
-            except: pass
+#         try:
+#             _update_status[folder_name]["message"] = f"Updating {folder_name}..."
+#             apply_zoom(pg)
+#             success = run_import_update(pg, folder_name, fields)
+#             _update_status[folder_name] = {
+#                 "status": "completed" if success else "failed",
+#                 "message": f"{'Updated' if success else 'Failed'}: {folder_name}",
+#             }
+#         except Exception as e:
+#             _update_status[folder_name] = {"status": "failed", "message": f"Error: {str(e)[:200]}"}
+#         finally:
+#             try: close_browser()
+#             except: pass
 
-    t = threading.Thread(target=_run, daemon=True)
-    t.start()
-    return True
+#     t = threading.Thread(target=_run, daemon=True)
+#     t.start()
+#     return True

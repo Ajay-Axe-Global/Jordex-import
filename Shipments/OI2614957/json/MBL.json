@@ -1,0 +1,37 @@
+{
+  "document_type": "MASTER BILL OF LADING",
+  "bl_type": "SEA WAYBILL",
+  "reference_number": "HLCUSHA2604GAYCO",
+  "shipper": "SHANGHAI F S CONTAINER LINE S.A.\nROOM 4605, 46/F, LUMINA, NO.175,\nLONG YAO ROAD, XUHUI DISTRICT,\nSHANGHAI 200232",
+  "consignee": "JORDEX SHIPPING & FORWARDING BV\nAMBACHTSWEG 6, 3161 GL RHOON\nTHE NETHERLANDS",
+  "notify": "JORDEX SHIPPING & FORWARDING BV\nAMBACHTSWEG 6, 3161 GL RHOON\nTHE NETHERLANDS",
+  "carrier_name": "HAPAG-LLOYD",
+  "carrier_code": "HAPAG LLOYD",
+  "vessel": "ROTTERDAM EXPRESS",
+  "voyage": "623W",
+  "loaded_vessel": null,
+  "loaded_voyage": null,
+  "port_of_loading": "SHANGHAI",
+  "port_of_discharge": "ROTTERDAM",
+  "place_of_delivery": null,
+  "marks_and_numbers": "N/M",
+  "number_and_type_of_packages": "1539 CARTONS",
+  "description": "seaweed\ntapioca pearls",
+  "shipped_on_board_date": "2026-06-06",
+  "containers": [
+    {
+      "container_no": "TEMU3657951",
+      "container_type": "20GP",
+      "seal_no": "HLK6410203",
+      "package_qty": 1371,
+      "package_type": "CARTONS",
+      "gross_weight": "2758.200 KGM",
+      "measurement": "21.687 MTQ",
+      "goods_description": "seaweed"
+    }
+  ],
+  "total_gross_weight": "3766.200 KGM",
+  "total_measurement": "24.517 MTQ",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "SHANGHAI 06.JUN.2026"
+}

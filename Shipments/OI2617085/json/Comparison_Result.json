@@ -1,0 +1,197 @@
+{
+  "Parties": [
+    {
+      "field": "Shipper",
+      "jordex_value": "bd creation, 28-29, pubail-joydevpur road, ,maizgaon, pubail, gazipur-1721,, x, Bangladesh, Shipper ref:",
+      "document_value": "BD CREATION\n28-29, PUBAIL-JOYDEVPUR ROAD,\nMAIZGAON, PUBAIL, GAZIPUR-1721,\nBANGLADESH",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Consignee",
+      "jordex_value": "Ter Steege B.V., Nijverheidsstraat 53, 7461 AD, RIJSSEN, Netherlands, Consignee ref:, VL260250 PO NO: IR260308, IR260113, IR260209,IR260241, IR260320",
+      "document_value": "TO THE ORDER OF:\nPRIME BANK PLC\nBANANI BRANCH\nHOUSE # 62, BLOCK # E, KEMAL ATATURK AVENUE,\nBANANI, DHAKA-1213, BANGLADESH",
+      "address_book_value": "",
+      "status": "MISMATCH"
+    },
+    {
+      "field": "Notify_party",
+      "jordex_value": "Ter Steege B.V., Nijverheidsstraat 53, 7461 AD, RIJSSEN, Netherlands",
+      "document_value": "TER STEEGE B.V.\nNIJVERHEIDSSTRAAT 53\n7461 AD RIJSSEN\nTHE NETHERLANDS.",
+      "address_book_value": "",
+      "status": "MATCH"
+    }
+  ],
+  "Carrier": [
+    {
+      "field": "Carrier",
+      "jordex_value": "MSC",
+      "document_value": "MEDITERRANEAN SHIPPING COMPANY S.A.",
+      "status": "MATCH",
+      "source": "document"
+    },
+    {
+      "field": "Vessel_Name",
+      "jordex_value": "MSC VENICE (9647473)",
+      "document_value": "MSC VENICE",
+      "status": "MATCH",
+      "source": "tracking"
+    },
+    {
+      "field": "MBL_Type",
+      "jordex_value": "Sea Waybill",
+      "document_value": "ORIGINAL",
+      "status": "MISMATCH",
+      "source": "document"
+    },
+    {
+      "field": "MBL_Number",
+      "jordex_value": "MEDUDH412113",
+      "document_value": "MEDUDH412113",
+      "status": "MATCH",
+      "source": "document"
+    },
+    {
+      "field": "HBL_Type",
+      "jordex_value": "Express",
+      "document_value": "ORIGINAL",
+      "status": "MISMATCH",
+      "source": "document"
+    },
+    {
+      "field": "HBL_Number",
+      "jordex_value": "NLLS26055490",
+      "document_value": "NLLS26055490",
+      "status": "MATCH",
+      "source": "document"
+    }
+  ],
+  "Cargo": [
+    {
+      "container": "MSBU5208710",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "MSBU5208710",
+          "document_value": "MSBU5208710",
+          "status": "MATCH"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "1131",
+          "document_value": "1131",
+          "status": "MATCH"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "Carton",
+          "document_value": "CARTON",
+          "status": "MATCH"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "3,901.60 kg",
+          "document_value": "3901.60 KGS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "68.240 m3",
+          "document_value": "68.24 CBM",
+          "status": "MATCH"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "basket made of sea grass (hogla)",
+          "document_value": "basket made of sea grass (hogla)",
+          "status": "MATCH"
+        }
+      ]
+    }
+  ],
+  "Compliance": [
+    {
+      "field": "customs_agent",
+      "jordex_value": "Jordex Customs and Compliance B.V., Kleidijk 90D, 3161 EK, RHOON, Netherlands",
+      "document_value": "",
+      "status": "ADDED"
+    }
+  ],
+  "Routing": [
+    {
+      "container": "MSBU5208710",
+      "fields": [
+        {
+          "field": "Departure",
+          "jordex_value": "",
+          "document_value": "31-05-2026",
+          "status": "ADDED"
+        },
+        {
+          "field": "Arrival",
+          "jordex_value": "",
+          "document_value": "06-07-2026",
+          "status": "ADDED"
+        },
+        {
+          "field": "Port_of_Loading",
+          "jordex_value": "Chattogram, Bangladesh (BDCGP)",
+          "document_value": "Chattogram, BD",
+          "status": "MATCH"
+        },
+        {
+          "field": "Port_of_Discharge",
+          "jordex_value": "Rotterdam, Netherlands (NLRTM)",
+          "document_value": "Rotterdam, NL",
+          "status": "MATCH"
+        },
+        {
+          "field": "Voyage",
+          "jordex_value": "",
+          "document_value": "SM621R",
+          "status": "ADDED"
+        },
+        {
+          "field": "Arrival_Voyage",
+          "jordex_value": "",
+          "document_value": "QB620W",
+          "status": "ADDED"
+        },
+        {
+          "field": "Destination_Terminal",
+          "jordex_value": "",
+          "document_value": "Ect Delta Dde Terminal",
+          "status": "ADDED"
+        },
+        {
+          "field": "Transshipment_Port (Colombo, LK)",
+          "jordex_value": "Colombo, Sri Lanka (LKCMB)",
+          "document_value": "Colombo, LK",
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_ETA (Colombo, LK)",
+          "jordex_value": "04-06-2026 00:00",
+          "document_value": "04-06-2026",
+          "status": "MISMATCH"
+        },
+        {
+          "field": "Transshipment_ETD (Colombo, LK)",
+          "jordex_value": "11-06-2026 00:00",
+          "document_value": "11-06-2026",
+          "status": "MISMATCH"
+        }
+      ]
+    }
+  ],
+  "mismatch_count": 11,
+  "scraped_at": "2026-06-10T15:12:11",
+  "is_oocl": false,
+  "is_direct": false
+}

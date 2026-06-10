@@ -138,11 +138,9 @@ def _load_all_tracking_data(oi: str) -> dict:
         try:
             with open(fpath, "r", encoding="utf-8") as f:
                 tdata = json.load(f)
-            tcno = tdata.get("container_number") or tdata.get("container_no") or ""
+            tcno = tdata.get("container_number") or tdata.get("container_no") or tdata.get("tracking_number") or ""
             if not tcno:
-                stem = fpath.stem.replace("_result", "")
-                if re.match(r'^[A-Z]{4}\d{7}$', stem):
-                    tcno = stem
+                tcno = fpath.stem.replace("_result", "")
             if tcno:
                 tracking_map[tcno] = tdata
         except Exception:
@@ -168,10 +166,20 @@ def scrape_one_item(page: Page, item: dict) -> bool:
     mbl = ext.get("mbl") or {}
     if len(hbl_list) > 1:
         hbl_data = _merge_hbl_containers(hbl_list)
+        hbl_for_ai = hbl_list  # Pass all HBLs to AI
+        try:
+            hbl_all_path = cfg.SHIPMENTS_DIR / folder / "json" / "HBL_ALL.json"
+            hbl_all_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(hbl_all_path, "w", encoding="utf-8") as f:
+                json.dump(hbl_list, f, indent=2, ensure_ascii=False)
+        except Exception:
+            pass
     elif hbl_list:
         hbl_data = hbl_list[0]
+        hbl_for_ai = hbl_data
     else:
         hbl_data = {}
+        hbl_for_ai = hbl_data
 
     if not search_and_open(page, oi):
         _log("running", f"{oi}: Could not find in Jordex — skipping.")
@@ -198,21 +206,24 @@ def scrape_one_item(page: Page, item: dict) -> bool:
     system_data["Routing"] = scrape_routing_data(page, oi)
     system_data = _clean_system_data(system_data)
 
-    _log("running", f"{oi}: All tabs scraped.")
+    _log("running", f"{oi}: All tabs scraped. Dispatching AI Comparison in background...")
 
-    # Get tracking + compare
-    tracking_results = _load_all_tracking_data(oi)
-    comparison = compare_with_ai(system_data, hbl_data, mbl, tracking_results)
-
-    # Save
+    # Save system_data immediately
     json_dir = cfg.SHIPMENTS_DIR / folder / "json"
     json_dir.mkdir(parents=True, exist_ok=True)
     with open(json_dir / "system_data.json", "w") as f:
         json.dump(system_data, f, indent=2)
-    with open(json_dir / "Comparison_Result.json", "w") as f:
-        json.dump(comparison, f, indent=2)
 
-    _log("running", f"{oi}: Comparison saved ({comparison.get('mismatch_count', 0)} mismatches).")
+    tracking_results = _load_all_tracking_data(oi)
+
+    try:
+        comparison = compare_with_ai(system_data, hbl_for_ai, mbl, tracking_results)
+        with open(json_dir / "Comparison_Result.json", "w") as f:
+            json.dump(comparison, f, indent=2)
+        _log("running", f"{oi}: Comparison saved ({comparison.get('mismatch_count', 0)} mismatches).")
+    except Exception as e:
+        _log("error", f"{oi}: Comparison failed: {e}")
+
     return True
 
 
@@ -220,12 +231,13 @@ def scrape_one_item(page: Page, item: dict) -> bool:
 
 def run_scrape_queue(page: Page):
     """Autonomous: scrape all pending queue items."""
-    from workers.queue_manager import load_queue, save_queue
+    from workers.queue_manager import load_queue, save_queue, recover_pending_queue
 
     process_status["logs"] = []
     process_status["field_report"] = []
     process_status["cargo_report"] = []
 
+    recover_pending_queue()
     queue = load_queue()
     pending = [item for item in queue if item.get("status") == "pending"]
 
@@ -407,6 +419,9 @@ def _persistent_scraper_loop():
                 success = scrape_one_item(page, item)
                 item["status"] = "scraped" if success else "scrape_failed"
                 _log("running", f"{oi}: {'Scraped' if success else 'Failed'}")
+                if success:
+                    from workers.queue_manager import add_log
+                    add_log("SCRAPE", f"{oi} scraped successfully")
             except Exception as e:
                 item["status"] = "scrape_failed"
                 _log("running", f"{oi}: Error — {str(e)[:120]}")
@@ -430,15 +445,113 @@ def _persistent_scraper_loop():
         _log("done", "Persistent scraper stopped.")
 
 
-def start_persistent_scraper() -> bool:
-    """Start the persistent scraper thread. Called when worker starts."""
+def _on_demand_scraper_loop():
+    """
+    Poll queue every 15s. When pending items found:
+    open browser → scrape all → close browser.
+    If new items arrive during scraping, process those too.
+    """
     global _scraper_running
-    if _scraper_running:
-        return False
+    from jordex.login import login_flow, get_page, close_browser
+    from workers.queue_manager import load_queue, save_queue, recover_pending_queue
+
+    _scraper_running = True
+    _log("running", "On-demand scraper: watching queue...")
+
+    while not _scraper_stop.is_set():
+        recover_pending_queue()
+        queue = load_queue()
+        pending = [q for q in queue if q.get("status") == "pending"]
+
+        if not pending:
+            _scraper_stop.wait(SCRAPER_POLL_INTERVAL)
+            continue
+
+        # Pending items found — open browser
+        _log("running", f"On-demand scraper: {len(pending)} pending — opening browser...")
+        browser_open = False
+        page = None
+
+        try:
+            for login_attempt in range(3):
+                if _scraper_stop.is_set(): break
+                success = login_flow()
+                if success:
+                    page = get_page()
+                    if page:
+                        apply_zoom(page)
+                        page.goto(cfg.JORDEX_OCEAN_URL, wait_until="load", timeout=30000)
+                        page.wait_for_timeout(3000)
+                        apply_zoom(page)
+                        try: page.locator(".el-loading-mask").wait_for(state="hidden", timeout=20000)
+                        except: pass
+                        set_load_type_all(page)
+                        browser_open = True
+                        break
+                _scraper_stop.wait(10)
+
+            if not browser_open or not page:
+                _log("running", "On-demand scraper: login failed, retry in 60s")
+                _scraper_stop.wait(60)
+                continue
+
+            # Process ALL pending (including new ones that arrive during processing)
+            while not _scraper_stop.is_set():
+                queue = load_queue()
+                pending = [q for q in queue if q.get("status") == "pending"]
+                if not pending:
+                    break
+
+                item = pending[0]
+                oi = item["oi_number"]
+                _log("running", f"Scraping {oi} ({len(pending)} remaining)...")
+                process_status["current_oi"] = oi
+
+                try:
+                    page.goto(cfg.JORDEX_OCEAN_URL, wait_until="load", timeout=30000)
+                    page.wait_for_timeout(2000)
+                    apply_zoom(page)
+                    try: page.locator(".el-loading-mask").wait_for(state="hidden", timeout=15000)
+                    except: pass
+                    try: page.locator(".el-table__body").first.wait_for(state="visible", timeout=10000)
+                    except: pass
+
+                    success = scrape_one_item(page, item)
+                    item["status"] = "scraped" if success else "scrape_failed"
+                    _log("running", f"{oi}: {'Scraped' if success else 'Failed'}")
+                    if success:
+                        from workers.queue_manager import add_log
+                        add_log("SCRAPE", f"{oi} scraped successfully")
+                except Exception as e:
+                    item["status"] = "scrape_failed"
+                    _log("running", f"{oi}: Error — {str(e)[:120]}")
+                    if "browser has been closed" in str(e):
+                        save_queue(queue); break
+
+                save_queue(queue)
+                page.wait_for_timeout(1000)
+
+        except Exception as e:
+            _log("running", f"On-demand scraper error: {e}")
+        finally:
+            # ALWAYS close browser after batch
+            try: close_browser()
+            except: pass
+            _log("running", "On-demand scraper: browser closed, back to watching...")
+
+    _scraper_running = False
+    _log("done", "On-demand scraper stopped.")
+
+
+def start_persistent_scraper() -> bool:
+    """Start the on-demand scraper thread."""
+    global _scraper_running
+    if _scraper_running: return False
+    from workers.queue_manager import recover_pending_queue
+    recover_pending_queue()
     _scraper_stop.clear()
-    t = threading.Thread(target=_persistent_scraper_loop, daemon=True)
+    t = threading.Thread(target=_on_demand_scraper_loop, daemon=True)
     t.start()
-    _log("running", "Persistent scraper thread started")
     return True
 
 

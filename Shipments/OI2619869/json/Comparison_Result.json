@@ -1,0 +1,178 @@
+{
+  "Parties": [
+    {
+      "field": "Shipper",
+      "jordex_value": "Zhejiang ganglong new material co., ltd, Maqiao warp knitting science and technology, zhejiang, China, Shipper ref:",
+      "document_value": "ZHEJIANG GANGLONG NEW MATERIAL CO., LTD.\nMAQIAO WARP KNITTING SCIENCE AND TECHNOLOGY\nINDUSTRIAL ZONE, HAINING ZHEJIANG CHINA",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Consignee",
+      "jordex_value": "Pixia B.V., De limiet 19, 4131 NR, Vianane, Netherlands, Consignee ref:",
+      "document_value": "PIXIA B.V.\nDE LIMIET 19,4131 NR VIANEN\nTHE NETHERLANDS",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Notify_party",
+      "jordex_value": "Pixia B.V., De limiet 19, 4131 NR, Vianane, Netherlands",
+      "document_value": "PIXIA B.V.\nDE LIMIET 19,4131 NR VIANEN\nTHE NETHERLANDS",
+      "address_book_value": "",
+      "status": "MATCH"
+    }
+  ],
+  "Carrier": [
+    {
+      "field": "Carrier",
+      "jordex_value": "MSC",
+      "document_value": "ONE",
+      "status": "MISMATCH",
+      "source": "document"
+    },
+    {
+      "field": "Vessel_Name",
+      "jordex_value": "MSC HAMBURG (9647461)",
+      "document_value": "(No tracking data)",
+      "status": "MATCH",
+      "source": "tracking"
+    },
+    {
+      "field": "MBL_Type",
+      "jordex_value": "Sea Waybill",
+      "document_value": "SEA WAYBILL",
+      "status": "MATCH",
+      "source": "document"
+    },
+    {
+      "field": "MBL_Number",
+      "jordex_value": "MEDUXV377775",
+      "document_value": "PLA02615",
+      "status": "MISMATCH",
+      "source": "document"
+    },
+    {
+      "field": "HBL_Type",
+      "jordex_value": "Original",
+      "document_value": "ORIGINAL",
+      "status": "MATCH",
+      "source": "document"
+    },
+    {
+      "field": "HBL_Number",
+      "jordex_value": "SZ260602037",
+      "document_value": "SZ260602037",
+      "status": "MATCH",
+      "source": "document"
+    }
+  ],
+  "Cargo": [
+    {
+      "container": "MSMU1729605",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "MSMU1729605",
+          "document_value": "MSMU1729605",
+          "status": "MATCH"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "20' container - 22G0",
+          "document_value": "20GP",
+          "status": "MISMATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "51",
+          "document_value": "51",
+          "status": "MATCH"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "Roll",
+          "document_value": "ROLLS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "14,700.00 kg",
+          "document_value": "14700 KGS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "25.000 m3",
+          "document_value": "25 CBM",
+          "status": "MATCH"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "pvc flex 100% polyester fabric",
+          "document_value": "pvc flex 100% polyester fabric",
+          "status": "MATCH"
+        }
+      ]
+    },
+    {
+      "container": "TRHU2145337",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "TRHU2145337",
+          "document_value": "TRHU2145337",
+          "status": "MATCH"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "20' container - 22G0",
+          "document_value": "20GP",
+          "status": "MISMATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "50",
+          "document_value": "50",
+          "status": "MATCH"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "Roll",
+          "document_value": "ROLLS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "14,300.00 kg",
+          "document_value": "14300 KGS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "25.000 m3",
+          "document_value": "25 CBM",
+          "status": "MATCH"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "pvc flex 100% polyester fabric",
+          "document_value": "pvc flex 100% polyester fabric",
+          "status": "MATCH"
+        }
+      ]
+    }
+  ],
+  "Compliance": [
+    {
+      "field": "customs_agent",
+      "jordex_value": "Jordex Customs and Compliance B.V., Kleidijk 90D, 3161 EK, RHOON, Netherlands",
+      "document_value": "Jordex Customs and Compliance B.V.",
+      "status": "MATCH"
+    }
+  ],
+  "Routing": [],
+  "mismatch_count": 4,
+  "scraped_at": "2026-06-10T19:25:21",
+  "is_oocl": false,
+  "is_direct": false
+}

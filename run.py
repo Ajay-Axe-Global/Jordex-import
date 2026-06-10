@@ -59,6 +59,13 @@ if __name__ == "__main__":
     if get_mode() == "auto":
         start_worker(app)
 
+    # Always start persistent scraper (watches queue autonomously)
+    from jordex.scraper import start_persistent_scraper
+    try:
+        start_persistent_scraper()
+    except Exception as e:
+        print(f"Warning: Could not start persistent scraper: {e}")
+
     print(f"\n  Jordex Import Manager")
     print(f"  http://localhost:{cfg.FLASK_PORT}\n")
 

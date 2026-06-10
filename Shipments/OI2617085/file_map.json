@@ -1,0 +1,10 @@
+{
+  "MBL.pdf": {
+    "doc_type": "MASTER BILL OF LADING",
+    "doc_name": "SURR MBL.pdf"
+  },
+  "HBL.pdf": {
+    "doc_type": "HOUSE BILL OF LADING",
+    "doc_name": "SURR HBL WITH  NOC.pdf"
+  }
+}

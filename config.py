@@ -110,8 +110,7 @@ class _Config:
     def GEMINI_SMART_URL(self) -> str:
         return f"{self.GEMINI_API_URL}/models/{self.GEMINI_MODEL_SMART}:generateContent?key={self.GEMINI_API_KEY}"
 
-    # ── Worker ────────────────────────────────────────────────
-    WORKER_INTERVAL:              int = _env_int("WORKER_INTERVAL", 300)
+    WORKER_INTERVAL:              int = _env_int("WORKER_INTERVAL", 120)
     WORKER_BATCH_SIZE:            int = _env_int("WORKER_BATCH_SIZE", 5)
     WORKER_MAX_EXTRACTION_THREADS:int = _env_int("WORKER_MAX_EXTRACTION_THREADS", 3)
     WORKER_MAX_TRACKING_THREADS:  int = _env_int("WORKER_MAX_TRACKING_THREADS", 3)

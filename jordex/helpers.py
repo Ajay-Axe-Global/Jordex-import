@@ -141,7 +141,7 @@ PACKAGE_TYPE_MAP = {
 CONTAINER_TYPE_MAP = {
     "20GP": "20' General Purpose", "20G0": "20' General Purpose", "20G1": "20' General Purpose",
     "40GP": "40' General Purpose", "40G0": "40' General Purpose", "40G1": "40' General Purpose",
-    "40HC": "40' High Cube", "40H0": "40' High Cube", "40HQ": "40' High Cube",
+    "40HC": "40' high cube - 45G0", "40H0": "40' high cube - 45G0", "40HQ": "40' high cube - 45G0",
     "45HC": "45' High Cube",
     "20RF": "20' Reefer", "40RF": "40' Reefer", "40RH": "40' Reefer High Cube",
     "20OT": "20' Open Top", "40OT": "40' Open Top",
@@ -162,10 +162,31 @@ def normalize_pkg_type(raw_val: str) -> str:
 
 def normalize_container_type(raw_val: str) -> str:
     if not raw_val: return ""
-    v = str(raw_val).strip().upper().replace(" ", "")
+    v = str(raw_val).upper().strip()
+    # Strip non-alphanumeric
+    v = re.sub(r'[^A-Z0-9]', '', v)
+    # Strip leading counts like 1X, 2X
+    v = re.sub(r'^[1-9]X', '', v)
+    v = re.sub(r'X96', '', v)
+    
+    if "HQ" in v: v = v.replace("HQ", "HC")
+    if "HIGHCUBE" in v: v = v.replace("HIGHCUBE", "HC")
+    if "GENERALPURPOSE" in v: v = v.replace("GENERALPURPOSE", "GP")
+    
     if v in CONTAINER_TYPE_MAP: return CONTAINER_TYPE_MAP[v]
-    if v.startswith("20"): return "20' General Purpose"
-    if v.startswith("40"): return "40' High Cube" if "HC" in v or "H0" in v else "40' General Purpose"
+    
+    # Fallback heuristics
+    if v.startswith("20"):
+        if "RF" in v or "REEFER" in v: return "20' Reefer"
+        if "OT" in v: return "20' Open Top"
+        if "FR" in v: return "20' Flat Rack"
+        return "20' General Purpose"
+    if v.startswith("40"):
+        if "RF" in v or "REEFER" in v: return "40' Reefer"
+        if "OT" in v: return "40' Open Top"
+        if "FR" in v: return "40' Flat Rack"
+        if "HC" in v or "H0" in v or "HQ" in v: return "40' high cube - 45G0"
+        return "40' General Purpose"
     return v
 
 
@@ -200,8 +221,20 @@ def fill_text_by_id(page: Page, el_id: str, value: str) -> bool:
 
 
 def pick_dropdown_option(page: Page, value: str) -> bool:
-    """Pick option from the currently OPEN dropdown only."""
+    """Pick option from the currently OPEN dropdown only.
+    Waits up to 2s for dropdown to render (fixes popup-context timing)."""
     val_lower = value.strip().lower()
+
+    # Wait for at least one visible dropdown to appear
+    for _wait in range(4):
+        has_dropdown = page.evaluate("""() => {
+            return [...document.querySelectorAll('.el-select-dropdown')]
+                .some(d => d.offsetParent !== null);
+        }""")
+        if has_dropdown:
+            break
+        page.wait_for_timeout(500)
+
     clicked = page.evaluate("""(valLower) => {
         const dropdowns = [...document.querySelectorAll('.el-select-dropdown')]
             .filter(d => d.offsetParent !== null);

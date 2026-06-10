@@ -12,7 +12,7 @@ from jordex.helpers import (
     pick_dropdown_option, normalize_pkg_type, normalize_container_type,
     strip_units,
 )
-from jordex.browser import click_save, click_popup_save
+from jordex.browser import click_save, click_popup_save,apply_zoom
 
 log = get_logger(__name__)
 
@@ -109,22 +109,44 @@ def _fill_package_popup(page: Page, qty: str, pkg_type: str, volume: str, weight
         if not filled: _fill_by_label_js(["qty", "quantity", "number of"], qty)
 
     # Package Type
+    # Package Type — REPLACE the entire block
     if not is_empty_value(pkg_type):
+        normalized_pkg = normalize_pkg_type(pkg_type)
         filled = False
         for sel in ["#packageType", "#unit"]:
             try:
                 inp = page.locator(sel).first
                 if inp.is_visible(timeout=1500):
                     if inp.get_attribute("readonly") is not None:
-                        inp.click(); page.wait_for_timeout(800)
-                        pick_dropdown_option(page, pkg_type); filled = True
+                        # Retry: dropdown inside popup needs extra time
+                        for _dd_attempt in range(3):
+                            inp.click()
+                            page.wait_for_timeout(1500)   # was 1200 — not enough in popup
+                            picked = pick_dropdown_option(page, normalized_pkg)
+                            if picked:
+                                filled = True; break
+                            # Dropdown didn't render — close and retry
+                            page.keyboard.press("Escape")
+                            page.wait_for_timeout(500)
+                        if not picked:
+                            # Last resort: try raw value
+                            inp.click(); page.wait_for_timeout(1500)
+                            pick_dropdown_option(page, pkg_type)
+                        filled = True
                     else:
-                        inp.click(); inp.fill(""); inp.fill(pkg_type); filled = True
+                        inp.click()
+                        inp.fill("")
+                        inp.fill(normalized_pkg)
+                        filled = True
                     break
-            except: continue
+            except Exception:
+                continue
         if not filled:
-            if not _fill_dropdown_by_label_js(["package", "unit", "type"], pkg_type):
-                _fill_by_label_js(["package", "unit"], pkg_type)
+            if not _fill_dropdown_by_label_js(["package", "unit", "type"], normalized_pkg):
+                if not _fill_dropdown_by_label_js(["package", "unit", "type"], pkg_type):
+                    if not _fill_by_label_js(["package", "unit"], normalized_pkg):
+                        _fill_by_label_js(["package", "unit"], pkg_type)
+ 
 
     # Volume
     if not is_empty_value(volume):
@@ -155,16 +177,16 @@ def _fill_customs_reference(page: Page, fill_ref: str) -> bool:
     """Fill MBL number into Customs Reference tag-select field."""
     if not fill_ref: return False
 
-    # Ensure Goods sub-tab is active
+    # Ensure Goods sub-tab
     try:
         goods_tab = page.locator("#tab-goods, [id*='tab-goods']").first
         if not goods_tab.is_visible(timeout=2000):
             goods_tab = page.get_by_role("tab", name="Goods").first
         if goods_tab.is_visible(timeout=2000):
-            goods_tab.click(); page.wait_for_timeout(1500)
+            goods_tab.click(); page.wait_for_timeout(1000)
     except: pass
 
-    # Read existing tags
+    # Check if already present
     existing_tags = page.evaluate("""() => {
         const section = [...document.querySelectorAll('*')]
             .find(el => el.childElementCount === 0 && el.innerText?.trim() === 'Customs reference');
@@ -175,7 +197,6 @@ def _fill_customs_reference(page: Page, fill_ref: str) -> bool:
     }""") or []
 
     if fill_ref in existing_tags:
-        log.info("  Customs ref '%s' already present", fill_ref)
         return False
 
     # Focus the tag-select input
@@ -245,7 +266,7 @@ def scrape_cargo_tab(page: Page, oi: str) -> list:
             if not tab.is_visible(timeout=2000):
                 tab = page.get_by_role("tab", name="Cargo").first
             if tab.is_visible(timeout=3000):
-                tab.click(); page.wait_for_timeout(3000); cargo_opened = True; break
+                tab.click(); page.wait_for_timeout(3000); apply_zoom(page); cargo_opened = True; break
         except: pass
         page.wait_for_timeout(1000)
     if not cargo_opened: return []
@@ -281,17 +302,21 @@ def scrape_cargo_tab(page: Page, oi: str) -> list:
     row_count = len(rows)
     containers = []
 
+    # In scrape_cargo_tab, replace the row click + wait block:
     for i in range(row_count):
         try:
             current_rows = _get_rows()
             if i >= len(current_rows): break
             target = current_rows[i]
-            try: target.scroll_into_view_if_needed(timeout=3000); target.click(timeout=8000)
+            try:
+                target.scroll_into_view_if_needed(timeout=2000)
+                target.click(timeout=3000)
             except:
                 try: target.evaluate("el => el.click()")
                 except: continue
-            page.wait_for_timeout(3000)
-            try: page.wait_for_selector(".el-form-item__label", timeout=8000)
+            page.wait_for_timeout(1000)  # was 3000
+            apply_zoom(page)
+            try: page.wait_for_selector(".el-form-item__label", timeout=3000)  # was 8000
             except: pass
 
             container = {"container_no": "", "container_type": "", "qty": "", "package_type": "",
@@ -317,6 +342,13 @@ def scrape_cargo_tab(page: Page, oi: str) -> list:
                 except: continue
 
             existing_pkg = _read_existing_package_rows(page)
+            try:
+                html = page.content()
+                with open("cargo_debug.html", "w", encoding="utf-8") as f:
+                    f.write(html)
+            except Exception as e:
+                pass
+
             if existing_pkg:
                 pkg = existing_pkg[0]
                 container["qty"] = pkg.get("qty", "")
@@ -372,16 +404,17 @@ def update_cargo(page: Page, folder_name: str, cargo_containers: dict, mbl_numbe
     log.info("%s: Updating Cargo — %d container(s)", folder_name, len(cargo_containers))
 
     # Open Cargo tab
+    # Replace the cargo tab open retry loop:
     cargo_ready = False
     for attempt in range(3):
         try:
             tab = page.locator(".el-tabs__item", has_text="Cargo").first
-            if tab.is_visible(timeout=3000):
-                tab.click(); page.wait_for_timeout(2000)
-                if page.locator(".el-table__body, .mf-table").first.is_visible(timeout=8000):
-                    cargo_ready = True; break
+            if tab.is_visible(timeout=2000):
+                tab.click(); page.wait_for_timeout(1000)  # was 2000
+                if page.locator(".el-table__body, .mf-table").first.is_visible(timeout=3000):  # was 8000
+                    apply_zoom(page); cargo_ready = True; break
         except: pass
-        page.wait_for_timeout(2000)
+        page.wait_for_timeout(1000)  # was 2000
 
     if not cargo_ready:
         page.evaluate("""() => {
@@ -402,39 +435,57 @@ def update_cargo(page: Page, folder_name: str, cargo_containers: dict, mbl_numbe
     for ci, (cno, updates) in enumerate(cargo_containers.items()):
         log.info("  Container %d/%d [%s] — %s", ci + 1, len(cargo_containers), cno, list(updates.keys()))
 
-        # Re-click Cargo tab for 2nd+ containers
+        # For 2nd+ containers, try to use the left panel directly
+        left_panel_clicked = False
         if ci > 0:
             try:
-                page.locator(".el-tabs__item", has_text="Cargo").first.click()
-                page.wait_for_timeout(2000)
-                try: page.locator(".el-table__body").first.wait_for(state="visible", timeout=8000)
-                except: pass
-            except: pass
+                # Try to click the specific container in the left panel
+                page.locator("div").filter(has_text=re.compile(f"^{cno}$")).get_by_role("paragraph").click(timeout=2000)
+                page.wait_for_timeout(1000)
+                apply_zoom(page)
+                left_panel_clicked = True
+            except:
+                pass
 
-        # Find row
-        target_row = None
-        rows = _get_cargo_rows()
-        if cno and not is_empty_value(cno):
-            for r in rows:
+            if not left_panel_clicked:
                 try:
-                    if cno in (r.inner_text(timeout=1000) or ""):
-                        target_row = r; break
-                except: continue
-        if not target_row and ci < len(rows):
-            target_row = rows[ci]
+                    page.locator(".el-tabs__item", has_text="Cargo").first.click()
+                    page.wait_for_timeout(1000)
+                    apply_zoom(page)
+                    try: page.locator(".el-table__body").first.wait_for(state="visible", timeout=3000)
+                    except: pass
+                except: pass
 
-        if not target_row:
-            log.warning("    No row for [%s]", cno); continue
+        target_row = None
+        if not left_panel_clicked:
+            rows = _get_cargo_rows()
+            if cno and not is_empty_value(cno):
+                for r in rows:
+                    try:
+                        if cno in (r.inner_text(timeout=1000) or ""):
+                            target_row = r; break
+                    except: continue
+            if not target_row and ci < len(rows):
+                target_row = rows[ci]
+
+            if not target_row:
+                log.warning("    No row for [%s]", cno); continue
 
         # Click row
-        try:
-            target_row.scroll_into_view_if_needed(timeout=3000)
-            target_row.click(timeout=8000); page.wait_for_timeout(3000)
-        except:
-            try: target_row.evaluate("el => el.click()"); page.wait_for_timeout(3000)
-            except: continue
+        # Click row if we haven't already switched via left panel
+        if not left_panel_clicked and target_row:
+            try:
+                target_row.scroll_into_view_if_needed(timeout=2000)
+                target_row.click(timeout=3000)
+                page.wait_for_timeout(1000)
+                apply_zoom(page)
+            except:
+                try:
+                    target_row.evaluate("el => el.click()")
+                    page.wait_for_timeout(1000)
+                except: continue
 
-        try: page.wait_for_selector(".el-form-item__label", timeout=8000)
+        try: page.wait_for_selector(".el-form-item__label", timeout=3000)  # was 8000
         except: pass
 
         # Container No
@@ -496,6 +547,7 @@ def update_cargo(page: Page, folder_name: str, cargo_containers: dict, mbl_numbe
             fields.update(pkg_fields.keys())
 
         # Goods Description
+        # Goods Description — OVERWRITE even if existing (mismatch means replace)
         goods_val = updates.get("Goods_Description", "")
         if goods_val and not is_empty_value(goods_val):
             try:
@@ -503,23 +555,61 @@ def update_cargo(page: Page, folder_name: str, cargo_containers: dict, mbl_numbe
                 if not goods_tab.is_visible(timeout=2000):
                     goods_tab = page.get_by_role("tab", name="Goods").first
                 if goods_tab.is_visible(timeout=2000):
-                    goods_tab.click(); page.wait_for_timeout(1500)
+                    goods_tab.click(); page.wait_for_timeout(1000)
                     ta = page.locator("textarea:visible").first
                     if ta.is_visible(timeout=2000):
-                        existing = (ta.input_value(timeout=1000) or "").strip()
-                        if not existing or existing in ("--", "-", ""):
-                            ta.click(); ta.fill(goods_val); page.wait_for_timeout(300)
-                            updated = True; fields.add("Goods_Description")
+                        ta.click()
+                        ta.fill("")  # clear existing
+                        ta.fill(goods_val)
+                        page.wait_for_timeout(300)
+                        updated = True; fields.add("Goods_Description")
+                        log.info("    Goods = '%s'", goods_val[:50])
             except Exception as e:
                 log.warning("    Goods fill error: %s", e)
 
         # Customs Reference
+        # Customs Reference — remove old + add new if mismatch
         customs_ref_val = updates.get("Customs_Reference", "")
         fill_ref = customs_ref_val if (customs_ref_val and not is_empty_value(customs_ref_val)) else mbl_number
         if fill_ref:
+            # Ensure Goods sub-tab
+            try:
+                goods_tab = page.locator("#tab-goods, [id*='tab-goods']").first
+                if not goods_tab.is_visible(timeout=2000):
+                    goods_tab = page.get_by_role("tab", name="Goods").first
+                if goods_tab.is_visible(timeout=2000):
+                    goods_tab.click(); page.wait_for_timeout(1000)
+            except: pass
+
+            # Remove existing tags that don't match
+            removed = page.evaluate("""(newRef) => {
+                const section = [...document.querySelectorAll('*')]
+                    .find(el => el.childElementCount === 0
+                             && el.innerText?.trim() === 'Customs reference');
+                if (!section) return 0;
+                const container = section.closest('div')?.parentElement;
+                if (!container) return 0;
+                const closeIcons = container.querySelectorAll('.el-tag__close, .el-icon-close');
+                let count = 0;
+                // Remove ALL existing tags (we'll add the correct one)
+                closeIcons.forEach(icon => {
+                    const tag = icon.closest('.el-tag');
+                    const tagText = tag?.innerText?.trim() || '';
+                    if (tagText !== newRef) {
+                        icon.click(); count++;
+                    }
+                });
+                return count;
+            }""", fill_ref)
+
+            if removed:
+                log.info("    Removed %d old customs ref tag(s)", removed)
+                page.wait_for_timeout(800)
+
+            # Now add the correct ref
             if _fill_customs_reference(page, fill_ref):
                 updated = True; fields.add("Customs_Reference")
-                log.info("    Customs ref added: '%s'", fill_ref)
+                log.info("    Customs ref set: '%s'", fill_ref)
 
         # Save this container
         click_save(page); page.wait_for_timeout(2000)
