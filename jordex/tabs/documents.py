@@ -157,8 +157,8 @@ def process_documents_tab(page: Page, oi: str, folder: str, hbl_list: list, mbl:
         # Pick dropdown type — fallback to Additional Files if not in known list
         type_label = raw_doc_type if raw_doc_type.lower() in KNOWN_DOC_TYPES else "Additional Files"
 
-        # comment = display_name (always, for all non-HBL/MBL)
-        comment_text = display_name
+        # comment = doc_type from file_map.json (for non-HBL/MBL), fallback to display_name
+        comment_text = raw_doc_type if raw_doc_type else display_name
 
         if any(display_name.upper() in ed.get("name", "").upper() for ed in existing_docs):
             log.info("  '%s' already exists — skipping", display_name)

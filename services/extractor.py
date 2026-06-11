@@ -125,10 +125,10 @@ MANDATORY document_title values (pick the BEST match):
   - Header contains "BOOKING CONFIRMATION" → "BOOKING CONFIRMATION"
   - INVOICE CLASSIFICATION RULES:
       CRITICAL: If the document contains the word "INVOICE" or "INVOICE NO." prominently in the header/top right, it is ALWAYS an Invoice. Even if it lists House B/L numbers or shipment references in the body, DO NOT extract it as a Bill of Lading. It is an Invoice!
-      Step A: Find the BILL TO / CONSIGNEE / CLIENT / ADDRESSED TO section of the invoice.
+      Step A: Find the BILL TO / CONSIGNEE / CLIENT / ADDRESSED TO / To: / TO section of the invoice.
              This is the party being BILLED (not the shipper, not the consignee of the shipment).
       Step B: If that party contains "JORDEX" (any variation like JORDEX SHIPPING, JORDEX BV,
-             JORDEX FORWARDING) → document_title = "AGENT INVOICE"
+             JORDEX FORWARDING) → document_title = "AGENT INVOICE". CRITICAL: If Jordex is listed in the "To:" or "Bill To" section, it is STRICTLY an AGENT INVOICE.
       Step C: If that party is any OTHER company (exporter, manufacturer, etc.) →
              document_title = "COMMERCIAL INVOICE"
       Step D: If unclear or no bill-to party found → document_title = "COMMERCIAL INVOICE" (default)

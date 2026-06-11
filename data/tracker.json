@@ -195,5 +195,42 @@
     ],
     "timestamp": "2026-06-10T19:22:30.412781",
     "extracted": true
+  },
+  "19eb586699cd72d7": {
+    "status": "files_saved",
+    "folder": "OI2619646",
+    "subject": "NEW // SI SZ260700050\t271649730 OI2619646 // booking Foothold Europe//JDX-SH-260602A//shanghai-rotterdam 2*20GP//MSK ETD13-Jun//SO:271649730",
+    "from": "Damian van Hagen",
+    "files": [
+      "271649730-MBL.docx",
+      "SZ260700050-HBL.pdf"
+    ],
+    "timestamp": "2026-06-11T12:47:16.608114",
+    "extracted": false
+  },
+  "19eb580ec9601c6e": {
+    "status": "files_saved",
+    "folder": "OI2620588",
+    "subject": "NEW // OI2620588",
+    "from": "Floris van der Velden",
+    "files": [
+      "PRE_ALERT__CSKF26050026.PDF",
+      "KINGFU_HBL_COPY_CSKF26050026.pdf",
+      "9507496500-20260604004656.PDF"
+    ],
+    "timestamp": "2026-06-11T12:47:22.707972",
+    "extracted": false
+  },
+  "19eb57225f686a8d": {
+    "status": "files_saved",
+    "folder": "OI2618172",
+    "subject": "NIEUW / FW: PRE-ALERT / 271244258 / GH0126061273 DH0126056130 / JAC729 NEW BOOKING FROM YANTIAN TO LONDON GATEWAY 1*40HQ S: WOQI TRADING  /C: JACARANDA B.V / OI2618172",
+    "from": "Jordi Groene",
+    "files": [
+      "GH0126061273 SI.PDF",
+      "DH0126056130 COPY.PDF"
+    ],
+    "timestamp": "2026-06-11T12:47:26.843698",
+    "extracted": false
   }
 }

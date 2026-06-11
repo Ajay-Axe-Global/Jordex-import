@@ -1,5 +1,75 @@
 [
   {
+    "timestamp": "2026-06-11T12:47:26.867054",
+    "action": "WORKER",
+    "detail": "Processed OI2618172: 2 PDFs"
+  },
+  {
+    "timestamp": "2026-06-11T12:47:26.830666",
+    "action": "ERROR",
+    "detail": "Extraction failed for DH0126056130 COPY.PDF: Gemini API error 403: {\n  \"error\": {\n    \"code\": 403,\n    \"message\": \"Your API key was reported as leaked. Please use another API key.\",\n    \"status\": \"PERMISSION_DENIED\"\n  }\n}\n"
+  },
+  {
+    "timestamp": "2026-06-11T12:47:26.801665",
+    "action": "ERROR",
+    "detail": "Extraction failed for GH0126061273 SI.PDF: Gemini API error 403: {\n  \"error\": {\n    \"code\": 403,\n    \"message\": \"Your API key was reported as leaked. Please use another API key.\",\n    \"status\": \"PERMISSION_DENIED\"\n  }\n}\n"
+  },
+  {
+    "timestamp": "2026-06-11T12:47:25.375330",
+    "action": "FILES",
+    "detail": "2 documents saved to OI2618172"
+  },
+  {
+    "timestamp": "2026-06-11T12:47:22.734317",
+    "action": "WORKER",
+    "detail": "Processed OI2620588: 3 PDFs"
+  },
+  {
+    "timestamp": "2026-06-11T12:47:22.698726",
+    "action": "ERROR",
+    "detail": "Extraction failed for 9507496500-20260604004656.PDF: Gemini API error 403: {\n  \"error\": {\n    \"code\": 403,\n    \"message\": \"Your API key was reported as leaked. Please use another API key.\",\n    \"status\": \"PERMISSION_DENIED\"\n  }\n}\n"
+  },
+  {
+    "timestamp": "2026-06-11T12:47:22.675800",
+    "action": "ERROR",
+    "detail": "Extraction failed for KINGFU_HBL_COPY_CSKF26050026.pdf: Gemini API error 403: {\n  \"error\": {\n    \"code\": 403,\n    \"message\": \"Your API key was reported as leaked. Please use another API key.\",\n    \"status\": \"PERMISSION_DENIED\"\n  }\n}\n"
+  },
+  {
+    "timestamp": "2026-06-11T12:47:22.624958",
+    "action": "ERROR",
+    "detail": "Extraction failed for PRE_ALERT__CSKF26050026.PDF: Gemini API error 403: {\n  \"error\": {\n    \"code\": 403,\n    \"message\": \"Your API key was reported as leaked. Please use another API key.\",\n    \"status\": \"PERMISSION_DENIED\"\n  }\n}\n"
+  },
+  {
+    "timestamp": "2026-06-11T12:47:20.453328",
+    "action": "FILES",
+    "detail": "3 documents saved to OI2620588"
+  },
+  {
+    "timestamp": "2026-06-11T12:47:16.636248",
+    "action": "WORKER",
+    "detail": "Processed OI2619646: 2 PDFs"
+  },
+  {
+    "timestamp": "2026-06-11T12:47:16.590526",
+    "action": "ERROR",
+    "detail": "Extraction failed for SZ260700050-HBL.pdf: Gemini API error 403: {\n  \"error\": {\n    \"code\": 403,\n    \"message\": \"Your API key was reported as leaked. Please use another API key.\",\n    \"status\": \"PERMISSION_DENIED\"\n  }\n}\n"
+  },
+  {
+    "timestamp": "2026-06-11T12:47:16.570557",
+    "action": "ERROR",
+    "detail": "Extraction failed for 271649730-MBL.pdf: Gemini API error 403: {\n  \"error\": {\n    \"code\": 403,\n    \"message\": \"Your API key was reported as leaked. Please use another API key.\",\n    \"status\": \"PERMISSION_DENIED\"\n  }\n}\n"
+  },
+  {
+    "timestamp": "2026-06-11T12:47:06.005817",
+    "action": "FILES",
+    "detail": "2 documents saved to OI2619646"
+  },
+  {
+    "timestamp": "2026-06-11T12:46:59.305115",
+    "action": "WORKER",
+    "detail": "Auto-extraction started"
+  },
+  {
     "timestamp": "2026-06-10T19:26:50.855568",
     "action": "STAR",
     "detail": "Email 19eb1bea7fbf starred"
@@ -2428,75 +2498,5 @@
     "timestamp": "2026-06-08T18:04:33.073176",
     "action": "WORKER",
     "detail": "Processed OI2615340: 4 PDFs"
-  },
-  {
-    "timestamp": "2026-06-08T18:04:33.044397",
-    "action": "EXTRACTED",
-    "detail": "HBL2.json saved (HOUSE BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-06-08T18:04:33.016659",
-    "action": "EXTRACTED",
-    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-06-08T18:04:32.986316",
-    "action": "EXTRACTED",
-    "detail": "MBL.json saved (MASTER BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-06-08T18:04:32.959198",
-    "action": "DOC",
-    "detail": "DNSE26050107.pdf is 'DEBIT NOTE' (non-BL)"
-  },
-  {
-    "timestamp": "2026-06-08T18:04:16.900734",
-    "action": "FILES",
-    "detail": "4 PDFs saved to OI2615340"
-  },
-  {
-    "timestamp": "2026-06-08T18:04:10.193526",
-    "action": "WORKER",
-    "detail": "OI2617337: unsupported carrier 'HAMBURG EXPRESS' \u2014 queued"
-  },
-  {
-    "timestamp": "2026-06-08T18:04:10.147590",
-    "action": "WORKER",
-    "detail": "Processed OI2617337: 2 PDFs"
-  },
-  {
-    "timestamp": "2026-06-08T18:04:10.102648",
-    "action": "EXTRACTED",
-    "detail": "MBL.json saved (MASTER BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-06-08T18:04:10.060859",
-    "action": "EXTRACTED",
-    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-06-08T18:03:45.860164",
-    "action": "FILES",
-    "detail": "2 PDFs saved to OI2617337"
-  },
-  {
-    "timestamp": "2026-06-08T18:03:42.550271",
-    "action": "TRACKING",
-    "detail": "[TRACKING] Starting HAPAG / UACU3749350"
-  },
-  {
-    "timestamp": "2026-06-08T18:03:42.511698",
-    "action": "TRACKING",
-    "detail": "OI2617261: Tracking UACU3749350 (of 1 total)"
-  },
-  {
-    "timestamp": "2026-06-08T18:03:42.478578",
-    "action": "TRACKING",
-    "detail": "OI2617261: Carrier \u2192 'HAPAG' (from 'HAPAG-LLOYD')"
-  },
-  {
-    "timestamp": "2026-06-08T18:03:42.435328",
-    "action": "TRACKING",
-    "detail": "OI2617261: starting tracking (HAPAG-LLOYD)"
   }
 ]
