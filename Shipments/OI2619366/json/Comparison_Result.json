@@ -1,0 +1,223 @@
+{
+  "Parties": [
+    {
+      "field": "Shipper",
+      "jordex_value": "d&l premium foods corp, Lot 11 first industrial township-special ,economic zone purok 3, Tanauan, Philippines",
+      "document_value": "D&L PREMIUM FOODS CORP, LOT 11, FIRST INDUSTRIAL TOWNSHIP SPECIAL ECONOMIC ZONE (FIT-SEZ), PUROK 3, BARANGAY PAGASPAS, TANAUAN, BATANGAS, PHILIPPINES",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Consignee",
+      "jordex_value": "olvea vegetable oils, parc d'activites des hautes falaises rue jean paumier, 76400, saint leo, France",
+      "document_value": "OLVEA VEGETABLE OILS, PARC D'ACTIVIT\u00c9S DES HAUTES FALAISES RUE JEAN PAUMIER 76400 SAINT L\u00c9ONARD FRANCE",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Notify_party",
+      "jordex_value": "olvea vegetable oils, parc d'activites des hautes falaises rue jean paumier, 76400, saint leo, France",
+      "document_value": "OLVEA VEGETABLE OILS, PARC D'ACTIVIT\u00c9S DES HAUTES FALAISES RUE JEAN PAUMIER 76400 SAINT L\u00c9ONARD FRANCE",
+      "address_book_value": "",
+      "status": "MATCH"
+    }
+  ],
+  "Carrier": [
+    {
+      "field": "Carrier",
+      "jordex_value": "Ocean Network Express Pte Ltd",
+      "document_value": "ONEY",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "Vessel_Name",
+      "jordex_value": "ONE INSPIRATION (9939149)",
+      "document_value": "ONE INSPIRATION 008E",
+      "status": "MATCH",
+      "source": "tracking"
+    },
+    {
+      "field": "MBL_Type",
+      "jordex_value": "Original",
+      "document_value": "SEA WAYBILL",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "MBL_Number",
+      "jordex_value": "ONEYMNLG23818600",
+      "document_value": "ONEYMNLG23818600",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "HBL_Type",
+      "jordex_value": "Original",
+      "document_value": "ORIGINAL",
+      "status": "MATCH",
+      "source": "HBL"
+    },
+    {
+      "field": "HBL_Number",
+      "jordex_value": "CBPLEH26-2941",
+      "document_value": "CBPLEH26-2941",
+      "status": "MATCH",
+      "source": "HBL"
+    }
+  ],
+  "Cargo": [
+    {
+      "container": "ONEU2503551",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "ONEU2503551",
+          "document_value": "ONEU2503551",
+          "status": "MATCH"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "20' container - 22G0",
+          "document_value": null,
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "20",
+          "document_value": "20",
+          "status": "MATCH"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "Package",
+          "document_value": "TOTES",
+          "status": "MISMATCH"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "19,710.00 kg",
+          "document_value": "19,710.00 KGS",
+          "status": "MATCH"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "25.000 m3",
+          "document_value": "25.000 CBM",
+          "status": "MATCH"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "ORGANIC RBD COCONUT OIL LMM PACKING: 20 X 915 KGS PER PAPER IBC WITH 220V HEATING PAD",
+          "document_value": "organic rbd coconut oil lmm",
+          "status": "MATCH"
+        }
+      ]
+    }
+  ],
+  "Compliance": [
+    {
+      "field": "customs_agent",
+      "jordex_value": "Jordex Customs and Compliance B.V., Kleidijk 90D, 3161 EK, RHOON, Netherlands",
+      "document_value": "Jordex Customs and Compliance B.V.",
+      "status": "MATCH"
+    }
+  ],
+  "Routing": [
+    {
+      "container": "ONEU2503551",
+      "fields": [
+        {
+          "field": "Departure",
+          "jordex_value": "16-06-2026 12:59",
+          "document_value": "16-06-2026",
+          "status": "MATCH"
+        },
+        {
+          "field": "Arrival",
+          "jordex_value": "21-08-2026 17:30",
+          "document_value": "21-08-2026",
+          "status": "MATCH"
+        },
+        {
+          "field": "Port_of_Loading",
+          "jordex_value": "Manila",
+          "document_value": "Manila",
+          "status": "MATCH"
+        },
+        {
+          "field": "Port_of_Discharge",
+          "jordex_value": "Le Havre",
+          "document_value": "Le Havre",
+          "status": "MATCH"
+        },
+        {
+          "field": "Voyage",
+          "jordex_value": "0028S",
+          "document_value": "0028S",
+          "status": "MATCH"
+        },
+        {
+          "field": "Destination_Terminal",
+          "jordex_value": "",
+          "document_value": null,
+          "status": "MATCH"
+        }
+      ],
+      "transshipments": [
+        {
+          "field": "Transshipment_Port",
+          "jordex_value": "Singapore",
+          "document_value": "Singapore",
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_ETA",
+          "jordex_value": "22-06-2026 00:00",
+          "document_value": "22-06-2026",
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_ETD",
+          "jordex_value": "30-06-2026 00:00",
+          "document_value": "30-06-2026",
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_Voyage",
+          "jordex_value": "008E",
+          "document_value": "008E",
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_Port",
+          "jordex_value": "Rotterdam",
+          "document_value": "Rotterdam",
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_ETA",
+          "jordex_value": "30-07-2026 00:00",
+          "document_value": "30-07-2026",
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_ETD",
+          "jordex_value": "13-08-2026 00:00",
+          "document_value": "13-08-2026",
+          "status": "MATCH"
+        },
+        {
+          "field": "Transshipment_Voyage",
+          "jordex_value": "008E",
+          "document_value": "008E",
+          "status": "MATCH"
+        }
+      ]
+    }
+  ],
+  "mismatch_count": 1,
+  "scraped_at": "2026-07-06T17:36:18",
+  "is_oocl": false,
+  "is_direct": false
+}

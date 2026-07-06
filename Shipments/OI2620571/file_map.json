@@ -1,0 +1,14 @@
+{
+  "DEBIT_NOTE.pdf": {
+    "doc_type": "DEBIT NOTE",
+    "doc_name": "DL26070064HK-DEBIT NOTE.pdf"
+  },
+  "HBL.pdf": {
+    "doc_type": "HOUSE BILL OF LADING",
+    "doc_name": "HBL_FSGZS2602977.pdf"
+  },
+  "MBL.pdf": {
+    "doc_type": "MASTER BILL OF LADING",
+    "doc_name": "MBL_OOLU2170846940.pdf"
+  }
+}

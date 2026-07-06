@@ -1,0 +1,199 @@
+{
+  "Parties": [
+    {
+      "field": "Shipper",
+      "jordex_value": "CENTURY PACIFIC AGRICULTURAL VENTURES INC., MILLENNIUM INDUSTRIAL ECONOMIC ZONE, DAVAO, PHILIPPINES",
+      "document_value": "CENTURY PACIFIC AGRICULTURAL VENTURES INC., Millennium Industrial Economic Zone, PUROK LANSONG, BRGY.TAMBLER, GENERAL SANTOS, 9500 PHILIPPINES",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Consignee",
+      "jordex_value": "CATZ INTERNATIONAL B.V, Boompjes 40, 3011XB, ROTTERDAM, NETHERLANDS",
+      "document_value": "CATZ INTERNATIONAL B.V, BOOMPJES 40, 3011 XB, ROTTERDAM, THE NETHERLANDS",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Notify_party",
+      "jordex_value": "CATZ INTERNATIONAL B.V, Boompjes 40, 3011XB, ROTTERDAM, NETHERLANDS",
+      "document_value": "CATZ INTERNATIONAL B.V, BOOMPJES 40, 3011 XB, ROTTERDAM, THE NETHERLANDS",
+      "address_book_value": "",
+      "status": "MATCH"
+    }
+  ],
+  "Carrier": [
+    {
+      "field": "Carrier",
+      "jordex_value": "MAERSK",
+      "document_value": "MAEU",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "Vessel_Name",
+      "jordex_value": "DAMIETTA EXPRESS (9543108)",
+      "document_value": "DAMIETTA EXPRESS 626W",
+      "status": "MATCH",
+      "source": "tracking"
+    },
+    {
+      "field": "MBL_Type",
+      "jordex_value": "Sea Waybill",
+      "document_value": "SEA WAYBILL",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "MBL_Number",
+      "jordex_value": "MAEU271289556",
+      "document_value": "271289556",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "HBL_Type",
+      "jordex_value": "Original",
+      "document_value": "ORIGINAL",
+      "status": "MATCH",
+      "source": "HBL"
+    },
+    {
+      "field": "HBL_Number",
+      "jordex_value": "CBPRTM26-2918",
+      "document_value": "CBPRTM26-2918",
+      "status": "MATCH",
+      "source": "HBL"
+    }
+  ],
+  "Cargo": [
+    {
+      "container": "MRSU5465270",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "",
+          "document_value": "MRSU5465270",
+          "status": "ADDED"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "",
+          "document_value": "40GP",
+          "status": "ADDED"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "1000",
+          "status": "ADDED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "BAGS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "25500.000 KGS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "47.000 CBM",
+          "status": "ADDED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "philippine organic desiccated coconut medium",
+          "status": "ADDED"
+        }
+      ]
+    }
+  ],
+  "Compliance": [
+    {
+      "field": "customs_agent",
+      "jordex_value": "",
+      "document_value": "Jordex Customs and Compliance B.V.",
+      "status": "ADDED"
+    }
+  ],
+  "Routing": [
+    {
+      "container": "MRSU5465270",
+      "fields": [
+        {
+          "field": "Departure",
+          "jordex_value": null,
+          "document_value": "05-06-2026",
+          "status": "ADDED"
+        },
+        {
+          "field": "Arrival",
+          "jordex_value": null,
+          "document_value": "08-08-2026",
+          "status": "ADDED"
+        },
+        {
+          "field": "Port_of_Loading",
+          "jordex_value": null,
+          "document_value": "General Santos City Dadiangas",
+          "status": "ADDED"
+        },
+        {
+          "field": "Port_of_Discharge",
+          "jordex_value": null,
+          "document_value": "Rotterdam",
+          "status": "ADDED"
+        },
+        {
+          "field": "Voyage",
+          "jordex_value": "",
+          "document_value": "622N",
+          "status": "ADDED"
+        },
+        {
+          "field": "Destination_Terminal",
+          "jordex_value": null,
+          "document_value": "APM 2 TERMINAL MAASVLAKTE II",
+          "status": "ADDED"
+        }
+      ],
+      "transshipments": [
+        {
+          "field": "Transshipment_Port",
+          "jordex_value": null,
+          "document_value": "Shanghai pt",
+          "status": "ADDED"
+        },
+        {
+          "field": "Transshipment_ETA",
+          "jordex_value": null,
+          "document_value": "17-06-2026",
+          "status": "ADDED"
+        },
+        {
+          "field": "Transshipment_ETD",
+          "jordex_value": null,
+          "document_value": "29-06-2026",
+          "status": "ADDED"
+        },
+        {
+          "field": "Transshipment_Voyage",
+          "jordex_value": "",
+          "document_value": "626W",
+          "status": "ADDED"
+        }
+      ]
+    }
+  ],
+  "mismatch_count": 14,
+  "scraped_at": "2026-07-06T16:16:58",
+  "is_oocl": false,
+  "is_direct": false
+}

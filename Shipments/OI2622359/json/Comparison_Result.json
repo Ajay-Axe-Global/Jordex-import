@@ -1,0 +1,131 @@
+{
+  "Parties": [
+    {
+      "field": "Shipper",
+      "jordex_value": "Xiamen Newsun CO., LTD *S34*, ROOM 602-1, 14# WANGHAI ROAD, SOFTWARE PARK PHASE II, 361008, XIAMEN, China, Shipper ref:",
+      "document_value": "HIPRO TRADE LIMITED, ROOM 1911, LEE GARDEN ONE, 33 HYSAN AVENUE, CAUSEWAY BAY, HONG KONG.",
+      "address_book_value": "",
+      "status": "MISMATCH"
+    },
+    {
+      "field": "Consignee",
+      "jordex_value": "Koopman International B.V., Distelweg 88, 1031 HH, AMSTERDAM, Netherlands, Consignee ref:, HK561159",
+      "document_value": "KOOPMAN INTERNATIONAL B.V, DISTELWEG 88 1031 HH AMSTERDAM THE NETHERLANDS",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Notify_party",
+      "jordex_value": "",
+      "document_value": "KOOPMAN INTERNATIONAL B.V, DISTELWEG 88 1031 HH AMSTERDAM THE NETHERLANDS",
+      "address_book_value": "Bager dis ticaret ve pazarlama limited sirketi, Istoc 6. Yol sk (5.ada) no.61/1, TR",
+      "status": "ADDED"
+    }
+  ],
+  "Carrier": [
+    {
+      "field": "Carrier",
+      "jordex_value": "OOCL",
+      "document_value": "OOLU",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "Vessel_Name",
+      "jordex_value": "CMA CGM PALAIS ROYAL (9839181)",
+      "document_value": "(No tracking data)",
+      "status": "MATCH",
+      "source": "tracking"
+    },
+    {
+      "field": "MBL_Type",
+      "jordex_value": "Original",
+      "document_value": "ORIGINAL",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "MBL_Number",
+      "jordex_value": "",
+      "document_value": "OOLU2329699210",
+      "status": "ADDED",
+      "source": "MBL"
+    },
+    {
+      "field": "HBL_Type",
+      "jordex_value": "Original",
+      "document_value": "ORIGINAL",
+      "status": "MATCH",
+      "source": "HBL"
+    },
+    {
+      "field": "HBL_Number",
+      "jordex_value": "",
+      "document_value": "FSGZS2602973",
+      "status": "ADDED",
+      "source": "HBL"
+    }
+  ],
+  "Cargo": [
+    {
+      "container": "TGBU4370312",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "",
+          "document_value": "TGBU4370312",
+          "status": "ADDED"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "",
+          "document_value": "40HC",
+          "status": "ADDED"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "947",
+          "status": "ADDED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "CARTONS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "6439.600 KGS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "67.660 CBM",
+          "status": "ADDED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "plastic toys\n(truck with trailer and sliding\nfunction)",
+          "status": "ADDED"
+        }
+      ]
+    }
+  ],
+  "Compliance": [
+    {
+      "field": "customs_agent",
+      "jordex_value": "",
+      "document_value": "Jordex Customs and Compliance B.V.",
+      "status": "ADDED"
+    }
+  ],
+  "Routing": [],
+  "mismatch_count": 12,
+  "scraped_at": "2026-07-06T16:11:47",
+  "is_oocl": true,
+  "is_direct": false
+}

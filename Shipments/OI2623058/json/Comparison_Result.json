@@ -1,0 +1,174 @@
+{
+  "Parties": [
+    {
+      "field": "Shipper",
+      "jordex_value": "",
+      "document_value": "ESRA TEKSTIL SANAYI VE TICARET AS.\nKARPUZSEKISI MAH. 37. CAD. NO:9\nHACILAR / KAYSERI",
+      "address_book_value": "Esra tekstil sanayi ve ticaret as, Karpuzsekisi mah. 37. Cad. No:9, TR",
+      "status": "ADDED"
+    },
+    {
+      "field": "Consignee",
+      "jordex_value": "Zeeman Textiel Supers B.V., De Schans 15, 2405 XX, Alphen a/d Rijn, Netherlands",
+      "document_value": "ZEEMAN TEXTIEL SUPERS B.V.\nATTN LOGISTIC DEPARTMENT MR.L. SOHAASBERG DE SCHANS 15\n2405 XX ALPHEN AAN DEN RIJN\nTHE NETHERLANDS",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Notify_party",
+      "jordex_value": "",
+      "document_value": "ZEEMAN TEXTIEL SUPERS B.V.\nATTN LOGISTIC DEPARTMENT MR.L. SOHAASBERG DE SCHANS 15\n2405 XX ALPHEN AAN DEN RIJN\nTHE NETHERLANDS",
+      "address_book_value": "ZEEMAN TEXTIEL SUPERS B.V., POSTBUS 30, NL",
+      "status": "ADDED"
+    }
+  ],
+  "Carrier": [
+    {
+      "field": "Carrier",
+      "jordex_value": "MSC",
+      "document_value": "MSCU",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "Vessel_Name",
+      "jordex_value": "MSC BRITTANY (9724049)",
+      "document_value": "MSC BRITTANY NL625R",
+      "status": "MATCH",
+      "source": "tracking"
+    },
+    {
+      "field": "MBL_Type",
+      "jordex_value": "Original",
+      "document_value": "SEA WAYBILL",
+      "status": "MISMATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "MBL_Number",
+      "jordex_value": "",
+      "document_value": "MEDUXK913473",
+      "status": "ADDED",
+      "source": "MBL"
+    },
+    {
+      "field": "HBL_Type",
+      "jordex_value": "Original",
+      "document_value": "ORIGINAL",
+      "status": "MATCH",
+      "source": "HBL"
+    },
+    {
+      "field": "HBL_Number",
+      "jordex_value": "",
+      "document_value": "MERRTMS261044EX",
+      "status": "ADDED",
+      "source": "HBL"
+    }
+  ],
+  "Cargo": [
+    {
+      "container": "MSDU6069236",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "",
+          "document_value": "MSDU6069236",
+          "status": "ADDED"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "2443",
+          "status": "ADDED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "PACKAGES",
+          "status": "ADDED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "5737.200 KGS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": null,
+          "status": "MATCH"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "80% ACRYLIC 20% POLYAMID YARN\n100% ACRYLIC YARN",
+          "status": "ADDED"
+        }
+      ]
+    }
+  ],
+  "Compliance": [
+    {
+      "field": "customs_agent",
+      "jordex_value": "",
+      "document_value": "Jordex Customs and Compliance B.V.",
+      "status": "ADDED"
+    }
+  ],
+  "Routing": [
+    {
+      "container": "UNKNOWN",
+      "fields": [
+        {
+          "field": "Departure",
+          "jordex_value": "09-07-2026 00:00",
+          "document_value": "09-07-2026",
+          "status": "MATCH"
+        },
+        {
+          "field": "Arrival",
+          "jordex_value": "30-07-2026 00:00",
+          "document_value": "28-07-2026",
+          "status": "MISMATCH"
+        },
+        {
+          "field": "Port_of_Loading",
+          "jordex_value": "Mersin, Turkey (TRMER)",
+          "document_value": "Mersin",
+          "status": "MATCH"
+        },
+        {
+          "field": "Port_of_Discharge",
+          "jordex_value": "Rotterdam, Netherlands (NLRTM)",
+          "document_value": "Rotterdam",
+          "status": "MATCH"
+        },
+        {
+          "field": "Voyage",
+          "jordex_value": "NL625R",
+          "document_value": "NL625R",
+          "status": "MATCH"
+        },
+        {
+          "field": "Destination_Terminal",
+          "jordex_value": "",
+          "document_value": "Ect Delta Marine Terminal (Dmt)",
+          "status": "ADDED"
+        }
+      ],
+      "transshipments": []
+    }
+  ],
+  "mismatch_count": 13,
+  "scraped_at": "2026-07-06T17:33:28",
+  "is_oocl": false,
+  "is_direct": false
+}

@@ -1,0 +1,109 @@
+{
+  "Parties": {
+    "shipper": {
+      "name": "Antesco Frozen Factory",
+      "lines": [
+        "Antesco Frozen Factory",
+        "x",
+        "Ho Chi Minh",
+        "Viet Nam",
+        "Shipper ref:"
+      ],
+      "full": "Antesco Frozen Factory, x, Ho Chi Minh, Viet Nam, Shipper ref:",
+      "empty": false
+    },
+    "consignee": {
+      "name": "Frosinn",
+      "lines": [
+        "Frosinn",
+        "Handelsweg 190",
+        "2988DC, Ridderkerk",
+        "Netherlands",
+        "Consignee ref:",
+        "PO# 210.06 + 210.07"
+      ],
+      "full": "Frosinn, Handelsweg 190, 2988DC, Ridderkerk, Netherlands, Consignee ref:, PO# 210.06 + 210.07",
+      "empty": false
+    },
+    "notify_party": {
+      "name": "Frosinn",
+      "lines": [
+        "Frosinn",
+        "Handelsweg 190",
+        "2988DC, Ridderkerk",
+        "Netherlands"
+      ],
+      "full": "Frosinn, Handelsweg 190, 2988DC, Ridderkerk, Netherlands",
+      "empty": false
+    }
+  },
+  "Carrier": {
+    "carrier": "YANG MING",
+    "masterBLNumber": "",
+    "houseBLNumber": "",
+    "vesselName": "ONE OLYMPUS (9312987)",
+    "mblType": "Original",
+    "hblType": "Original"
+  },
+  "Cargo": [
+    {
+      "container_no": "",
+      "container_type": "",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    }
+  ],
+  "Compliance": {
+    "customs_agent": ""
+  },
+  "Routing": {
+    "containers": [
+      {
+        "container_index": 0,
+        "sidebar_text": "40' high cube reefer\n\n-",
+        "container_no": "",
+        "container_type": "40' high cube reefer",
+        "lane": {
+          "departure_original": "",
+          "departure_update": "",
+          "arrival_original": "",
+          "arrival_update": "",
+          "port_of_loading": "",
+          "port_of_discharge": "",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": "",
+          "pre_carriage": {
+            "date": "",
+            "place": ""
+          }
+        }
+      },
+      {
+        "container_index": 1,
+        "sidebar_text": "40' high cube reefer\n\n-",
+        "container_no": "",
+        "container_type": "40' high cube reefer",
+        "lane": {
+          "departure_original": "",
+          "departure_update": "",
+          "arrival_original": "",
+          "arrival_update": "",
+          "port_of_loading": "",
+          "port_of_discharge": "",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": "",
+          "pre_carriage": {
+            "date": "",
+            "place": ""
+          }
+        }
+      }
+    ]
+  }
+}

@@ -19,6 +19,7 @@ from playwright.sync_api import Page
 from config import get_logger
 from jordex.helpers import is_empty_value, norm_name
 from jordex.browser import click_save, dismiss_all_popups, apply_zoom
+from jordex.scraper import _load_extraction
 
 log = get_logger(__name__)
 
@@ -54,8 +55,10 @@ def _is_party_empty(card: dict) -> bool:
     name = card.get("name", "").strip()
     if not name:
         return True
-    return name.lower() in ("--", "-", "", "no address", "n/a", "none", "no data",
-                            "no address found", "not available", "na")
+    lower = name.lower()
+    if "no address" in lower or "no data" in lower:
+        return True
+    return lower in ("--", "-", "", "n/a", "none", "not available", "na")
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -484,30 +487,62 @@ def update_parties(page: Page, folder_name: str, parties_fields: dict) -> dict:
 
         # ── Notify Party shortcut: Home button if same as Consignee ──
         if label == "Notify party":
-            consignee_card = _read_party_card(page, "Consignee")
-            consignee_name = consignee_card.get("name", "")
-            if consignee_name:
-                cn = norm_name(consignee_name)
-                sn = norm_name(search_name)
-                if cn and sn and (cn in sn or sn in cn):
-                    # Console-proven: icon-house (NOT 'home')
-                    home_clicked = page.evaluate("""() => {
-                        const card = document.getElementById('notifyPartyAddress');
-                        if (!card) return false;
-                        const btns = [...card.querySelectorAll('button')];
-                        const homeBtn = btns.find(b => b.innerHTML.includes('icon-house'));
-                        if (homeBtn) { homeBtn.click(); return true; }
-                        return false;
-                    }""")
+            is_same = False
 
-                    if home_clicked:
-                        page.wait_for_timeout(1500)
-                        updated = True
-                        fields.add(field_name)
-                        log.info("  %s → Home button clicked (same as consignee)", label)
-                        continue
-                    else:
-                        log.warning("  %s → Home button (icon-house) not found", label)
+            # Check 1: extraction flag (most reliable)
+            try:
+                ext = _load_extraction(folder_name)
+                hbl_list = ext.get("hbl") or []
+                hbl = hbl_list[0] if hbl_list else (ext.get("mbl") or {})
+                if hbl.get("notify_same_as_consignee") is True:
+                    is_same = True
+                    log.info("  Notify same as Consignee (extraction flag)")
+            except Exception:
+                pass
+
+            # Check 2: name comparison fallback (if flag missing)
+            if not is_same:
+                consignee_card = _read_party_card(page, "Consignee")
+                consignee_name = consignee_card.get("name", "")
+                if consignee_name:
+                    cn = norm_name(consignee_name)
+                    sn = norm_name(search_name)
+                    if cn and sn and (cn in sn or sn in cn):
+                        is_same = True
+                        log.info("  Notify same as Consignee (name match)")
+
+            if is_same:
+                home_clicked = page.evaluate("""() => {
+                    const card = document.getElementById('notifyPartyAddress');
+                    if (!card) return 'no_card';
+                    const btns = [...card.querySelectorAll('button')];
+                    if (btns.length < 2) return 'not_found'; // No home button present
+
+                    // Home button is usually present alongside the address book button
+                    const iconSelectors = ['icon-house', 'el-icon-house', 'icon-home', 'el-icon-home'];
+                    for (const sel of iconSelectors) {
+                        const homeBtn = btns.find(b => b.innerHTML.includes(sel));
+                        if (homeBtn) { homeBtn.click(); return 'clicked_' + sel; }
+                    }
+                    
+                    // Fallback: find the button that is NOT the address book
+                    const homeBtn = btns.find(b => !b.innerHTML.includes('address'));
+                    if (homeBtn) { homeBtn.click(); return 'clicked_non_address_btn'; }
+                    
+                    // Final fallback: just click the first of the two
+                    btns[0].click();
+                    return 'clicked_first_of_two';
+                }""")
+
+                if home_clicked and home_clicked.startswith('clicked'):
+                    page.wait_for_timeout(1500)
+                    updated = True
+                    fields.add(field_name)
+                    log.info("  %s → Home button: %s", label, home_clicked)
+                    continue
+                else:
+                    log.warning("  %s → Home button failed (%s), falling back to address book", label, home_clicked)
+
 
         # ── Standard address book flow ──
         try:

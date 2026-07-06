@@ -203,8 +203,69 @@ def _compare_main_with_ai(system_data: dict, hbl_data: dict | list, mbl_data: di
     compliance_safe = _truncate_deep(system_data.get("Compliance", {}))
     hbl_safe        = _truncate_deep(hbl_data)
     mbl_safe        = _truncate_deep(mbl_data)
+    parties_rules = """
+═══ PARTY MATCHING PROCEDURE (FOLLOW THIS EXACTLY, STEP BY STEP) ═══
 
-    prompt = f"""You are a logistics data comparator. Compare Jordex system data against extracted document data.
+For EACH party (Shipper, Consignee, Notify_party), follow these steps IN ORDER:
+
+STEP 1 — EMPTY CHECK:
+  If Jordex party name is empty/null/"--"/"-" → status = "ADDED". STOP.
+
+STEP 2 — NORMALIZE BOTH NAMES:
+  - Strip these suffixes: B.V., BV, B.V, NV, N.V., LTD, LTD., PVT, PVT., LLC, INC, GMBH, SRL, S.A., CO., .nl, .com
+  - Strip reference prefixes: "Consignee ref:", "Shipper ref:", any account codes like "P216342"
+  - Strip content inside *asterisks* (e.g., "*027*" → removed) and "x," placeholders
+  - Convert to UPPERCASE
+  - Trim whitespace
+
+STEP 3 — NAME MATCH TEST:
+  Compare the normalized names. A name MATCHES if ANY of these are true:
+  a) Exact match after normalization
+  b) One name CONTAINS the other (e.g., "TUINMEUBELWERELD" matches "TUINMEUBELWERELD B.V.")
+  c) The FIRST WORD matches AND the country matches (e.g., "ARASH" vs "ARASH RESHAD RASHID")
+  d) Core company name matches ignoring legal suffixes (e.g., "CORNHOLE EUROPE WAREHOUSING" = "CORNHOLE EUROPE WAREHOUSING")
+
+STEP 4 — COUNTRY CHECK:
+  Extract country from both addresses. Treat "Netherlands" = "THE NETHERLANDS" = "NL".
+  Treat "Turkey" = "TURKEY" = "TR". Allow all standard country abbreviations.
+
+STEP 5 — FINAL DECISION:
+  ✅ MATCH if: Name matches (Step 3) AND Country matches (Step 4).
+     → Different street addresses, different cities WITHIN same country = still MATCH.
+  ❌ MISMATCH ONLY if: Companies are fundamentally different entities
+     (e.g., "ABC Logistics" vs "XYZ Transport").
+
+═══ EXAMPLES ═══
+Jordex: "Cornhole Europe Warehousing B.V., Sikkel 34B, Heinenoord, Netherlands"
+Document: "CORNHOLE EUROPE WAREHOUSING BV, DRIEBERGSESTRAATWEG 20, DOORN, THE NETHERLANDS"
+→ Name: CORNHOLE EUROPE WAREHOUSING = CORNHOLE EUROPE WAREHOUSING ✅
+→ Country: Netherlands = THE NETHERLANDS ✅
+→ STATUS: MATCH (different street/city is irrelevant)
+
+Jordex: "Tuinmeubelwereld.nl, Aston Martinlaan 36, Oud-Beijerland, Netherlands"
+Document: "TUINMEUBELWERELD B.V., ASTON MARTINLAAN 36, OUD-BEIJERLAND, THE NETHERLANDS"
+→ Name: TUINMEUBELWERELD = TUINMEUBELWERELD ✅ (strip .nl and B.V.)
+→ Country: Netherlands = THE NETHERLANDS ✅
+→ STATUS: MATCH
+
+Jordex: "Ravi Foods *RAV*, x, Hyderabad, India"
+Document: "RAVI FOODS PVT LTD, 7-4-112/1, MADHUBAN COLONY ROAD, HYDERABAD -500 077"
+→ Name: RAVI FOODS = RAVI FOODS ✅ (strip *RAV* and PVT LTD)
+→ Country: India = India ✅
+→ STATUS: MATCH
+
+Jordex: "CENTURY PACIFIC AGRICULTURAL VENTURES INC., MILLENNIUM INDUSTRIAL ECONOMIC ZONE, DAVAO, PHILIPPINES"
+Document: "CENTURY PACIFIC AGRICULTURAL VENTURES INC., MILLENNIUM INDUSTRIAL ECONOMIC ZONE, PUROK LANSONG, BRGY.TAMBLER, GENERAL SANTOS, PHILIPPINES"
+→ Name: CENTURY PACIFIC AGRICULTURAL VENTURES = CENTURY PACIFIC AGRICULTURAL VENTURES ✅
+→ Country: PHILIPPINES = PHILIPPINES ✅
+→ STATUS: MATCH (different city/region within same country is irrelevant)
+
+Jordex: "ABC Logistics B.V., Rotterdam, Netherlands"
+Document: "XYZ TRANSPORT LTD, ROTTERDAM, NETHERLANDS"
+→ Name: ABC LOGISTICS ≠ XYZ TRANSPORT ❌
+→ STATUS: MISMATCH (completely different companies)
+"""
+    prompt = f"""You are a logistics data comparator. Compare Jordex system data against extracted document data{parties_rules}.
 
 JORDEX PARTIES:
 {json.dumps(parties_safe, indent=2, ensure_ascii=True)}
@@ -229,23 +290,30 @@ TRACKING ARRIVAL VOYAGE: {doc_voyage}
 
 RULES:
 - STATUSES: "MATCH", "MISMATCH", "ADDED"
-- EMPTY VALUES: "", null, "--", "-" all mean EMPTY. If jordex_value is empty and document has data, status = "ADDED".
-- PARTIES:
-  - ALWAYS show the FULL address (including name, street, city, country) for both jordex_value and document_value. Do not abbreviate it.
-  - If jordex party name is empty BUT address_book_full exists, use address_book_full as jordex_value and append "(from Address Book)" to it.
-  - CRITICAL: Even if address_book matches document, status is still "ADDED" because the Jordex field itself is empty and needs filling.
-  - MATCH only when the actual Jordex party field (not address_book) has data matching document.
-  - MATCH if company name + country match (allow abbreviations).
-  - MISMATCH only if entities are factually different companies or different cities/countries.
+- EMPTY VALUES: "", null, "--", "-", "N.A", "N/A", "N.A." all mean EMPTY.
+  - If BOTH jordex_value and document_value are EMPTY, status MUST be "MATCH".
+  - If jordex_value is EMPTY but document_value HAS DATA (not empty), status MUST be "ADDED".
 - CRITICAL DOCUMENT SELECTION RULE (HBL vs MBL):
-  - If "HBL EXTRACTED" contains data (i.e. it is not empty {{}} or []), you MUST use the HBL data for ALL comparisons (Parties, Cargo, Compliance, Weights, Volumes). You may ONLY use MBL EXTRACTED to validate the MBL_Number or Carrier.
-  - If "HBL EXTRACTED" is completely empty (i.e. it IS a Direct Shipment), then you MUST use the MBL EXTRACTED data for all comparisons.
+  - CARRIER, MBL_Number, MBL_Type: Extract ONLY from "MBL EXTRACTED" section below. 
+    The MBL carrier is "{mbl_safe.get('carrier_name', '') if isinstance(mbl_safe, dict) else ''}" with code "{mbl_safe.get('carrier_code', '') if isinstance(mbl_safe, dict) else ''}".
+    The MBL reference is "{mbl_safe.get('reference_number', '') if isinstance(mbl_safe, dict) else ''}".
+    The MBL bl_type is "{mbl_safe.get('bl_type', '') if isinstance(mbl_safe, dict) else ''}".
+    DO NOT use HBL carrier (e.g. forwarder names like GREENX, SHIKHAR, FS CONTAINER LINE) for these fields.
+  - HBL_Number, HBL_Type: ONLY from HBL EXTRACTED.
+  - ALL OTHER FIELDS: HBL if available, else MBL.
+  
+  - TO BE CLEAR: Even when HBL exists, Carrier name and MBL number come from MBL. No exceptions.
 - MULTIPLE HBLs RULE:
   - If "HBL EXTRACTED" contains multiple HBL documents (a list of objects), you MUST combine their reference numbers for the HBL_Number field.
   - If they share a prefix and only the last digits differ (e.g., HCMRTM85708-1, 85708-2, HCMRTM85708-3), abbreviate them using slashes: "HCMRTM85708-1/2/3/4".
   - Do this formatting precisely to keep the document_value short and readable.
-- CARRIER: Alias mapping (OOCL=OOLU, CMA=CMA CGM, HAPAG-LLOYD=HAPAG LLOYD). MBL_Number: suffix match = MATCH. BL types: ORIGINAL or SEA WAYBILL.
+- CARRIER MATCHING RULES:
+  - You MUST match abbreviations to their full forms. Consider them a MATCH if they represent the same company.
+  - Examples of MATCHES: "MSC" = "MEDITERRANEAN SHIPPING COMPANY", "CMA" = "CMA CGM", "OOCL" = "OOLU", "HAPAG" = "HAPAG-LLOYD", "COSCO" = "COSCO SHIPPING", "HMM" = "HYUNDAI MERCHANT MARINE", "ZIM" = "ZIM INTEGRATED SHIPPING".
+  - Ignore suffixes like "S.A.", "B.V.", "LTD", "LLC".
+  - MBL_Number: suffix match = MATCH. BL types: ORIGINAL or SEA WAYBILL.
   - If MBL EXTRACTED indicates is_direct is true, then for HBL_Number and HBL_Type, set status to "MATCH" and document_value to "(Direct Shipment)".
+
 - VESSEL_NAME CRITICAL RULE:
   - Compare Jordex vesselName ONLY against TRACKING ARRIVAL VESSEL provided above.
   - Do NOT use loaded_vessel, loaded_voyage, or any vessel from HBL/MBL documents.
@@ -254,6 +322,7 @@ RULES:
   - If TRACKING ARRIVAL VESSEL is empty, set document_value to "(No tracking data)" and status to "MATCH".
   - source must be "tracking" for Vessel_Name.
 - CARGO: Match by Container_No. Qty/Weight/Volume: 1% tolerance. Normalize package types (CTN=Carton, PKG=Package).
+  - CONTAINER TYPE MATCHING: Be lenient. "40HQ" matches "40' high cube", "40GP" matches "40' container", "20GP" matches "20' container". As long as the base size (20/40/45) matches, consider it a MATCH. Do NOT output MISMATCH for standard vs high cube abbreviations.
 - COMPLIANCE: Compare customs_agent. ALWAYS set document_value to "Jordex Customs and Compliance B.V." (even if it's not present in the document). If the jordex_value is empty or does not contain "JORDEX", set status to "ADDED".
 - Keep jordex_value and document_value SHORT (max 80 chars) ONLY for non-party fields. Parties must show full address.
 
@@ -264,13 +333,13 @@ RULES:
     {{"field": "Notify_party", "jordex_value": "SHORT", "document_value": "SHORT", "address_book_value": "", "status": "..."}}
   ],
   "Carrier": [
-    {{"field": "Carrier", "jordex_value": "...", "document_value": "...", "status": "...", "source": "document"}},
-    {{"field": "Vessel_Name", "jordex_value": "...", "document_value": "{doc_vessel or '(No tracking data)'}", "status": "...", "source": "tracking"}},
-    {{"field": "MBL_Type", "jordex_value": "...", "document_value": "...", "status": "...", "source": "document"}},
-    {{"field": "MBL_Number", "jordex_value": "...", "document_value": "...", "status": "...", "source": "document"}},
-    {{"field": "HBL_Type", "jordex_value": "...", "document_value": "...", "status": "...", "source": "document"}},
-    {{"field": "HBL_Number", "jordex_value": "...", "document_value": "...", "status": "...", "source": "document"}}
-  ],
+    {{"field": "Carrier", "jordex_value": "...", "document_value": "...", "status": "...", "source": "MBL"}},
+    {{"field": "Vessel_Name", "jordex_value": "...", "document_value": "...", "status": "...", "source": "tracking"}},
+    {{"field": "MBL_Type", "jordex_value": "...", "document_value": "...", "status": "...", "source": "MBL"}},
+    {{"field": "MBL_Number", "jordex_value": "...", "document_value": "...", "status": "...", "source": "MBL"}},
+    {{"field": "HBL_Type", "jordex_value": "...", "document_value": "...", "status": "...", "source": "HBL"}},
+    {{"field": "HBL_Number", "jordex_value": "...", "document_value": "...", "status": "...", "source": "HBL"}}
+],
   "Cargo": [
     {{
       "container": "ABCD1234567",
@@ -291,7 +360,7 @@ RULES:
 }}"""
 
     res = None
-    for attempt in range(3):
+    for attempt in range(5):
         try:
             response = client.models.generate_content(
                 model=model_name,
@@ -303,13 +372,34 @@ RULES:
                 ),
             )
             raw = response.text.strip() if response else ""
+            # ── Log LLM call to DB (non-critical) ──────────────────
+            try:
+                from services.db import log_llm_call
+                um = getattr(response, 'usage_metadata', None)
+                log_llm_call(
+                    oi_number="",
+                    model=model_name,
+                    call_type='comparison_main',
+                    input_tokens=getattr(um, 'prompt_token_count', 0) or 0,
+                    output_tokens=getattr(um, 'candidates_token_count', 0) or 0,
+                    is_error=0,
+                )
+            except Exception:
+                pass
             res = _safe_parse_json(raw)
             break
         except Exception as e:
+            try:
+                from services.db import log_llm_call
+                log_llm_call(oi_number="", model=model_name,
+                             call_type='comparison_main', is_error=1, error_msg=str(e)[:200])
+            except Exception:
+                pass
             log.warning("AI main comparison attempt %d failed: %s", attempt + 1, e)
-            if attempt == 2:
+            if attempt == 4:
                 raise
-            time.sleep(2)
+            # Exponential backoff: 3s, 5s, 9s, 17s
+            time.sleep(2 ** attempt + 2)
 
     if not res:
         res = {}
@@ -343,6 +433,121 @@ RULES:
         })
     res["Compliance"] = compliance_list
 
+
+    # ── POST-PROCESS: Force Carrier fields from MBL (AI sometimes uses HBL) ──
+    carrier_list = res.get("Carrier", [])
+    
+    # Build MBL carrier values from actual MBL data
+    mbl_carrier_name = (mbl_safe.get("carrier_name") or "").strip() if isinstance(mbl_safe, dict) else ""
+    mbl_carrier_code = (mbl_safe.get("carrier_code") or "").strip() if isinstance(mbl_safe, dict) else ""
+    mbl_ref = (mbl_safe.get("reference_number") or "").strip() if isinstance(mbl_safe, dict) else ""
+    mbl_bl_type = (mbl_safe.get("bl_type") or "").strip() if isinstance(mbl_safe, dict) else ""
+    
+    # Map carrier name to Jordex dropdown code
+    from services.extractor import CARRIER_NAME_TO_CODE
+    mapped_code = None
+    if mbl_carrier_name:
+        for key, val in CARRIER_NAME_TO_CODE.items():
+            if key.upper() in mbl_carrier_name.upper() or mbl_carrier_name.upper() in key.upper():
+                mapped_code = val
+                break
+    
+    for item in carrier_list:
+        field = item.get("field", "")
+        
+        if field == "Carrier":
+            # Force document_value from MBL carrier, with Jordex code
+            doc_val = mapped_code or mbl_carrier_code or mbl_carrier_name
+            if doc_val:
+                item["document_value"] = doc_val
+                item["source"] = "MBL"
+                # Re-evaluate status
+                jv = (item.get("jordex_value") or "").upper().strip()
+                if not jv or jv in ("--", "-", ""):
+                    item["status"] = "ADDED"
+                else:
+                    # Normalize both for comparison
+                    jv_norm = re.sub(r'[^A-Z0-9]', '', jv)
+                    dv_norm = re.sub(r'[^A-Z0-9]', '', doc_val.upper())
+                    # Check if same carrier (abbreviation or full name match)
+                    if jv_norm == dv_norm or jv_norm in dv_norm or dv_norm in jv_norm:
+                        item["status"] = "MATCH"
+                    else:
+                        # Also check against all known aliases
+                        jv_code = None
+                        for key, val in CARRIER_NAME_TO_CODE.items():
+                            if key.upper() in jv or jv in key.upper():
+                                jv_code = val
+                                break
+                        if jv_code and jv_code == mapped_code:
+                            item["status"] = "MATCH"
+        
+        elif field == "MBL_Number":
+            if mbl_ref:
+                item["document_value"] = mbl_ref
+                item["source"] = "MBL"
+                jv = (item.get("jordex_value") or "").upper().strip()
+                if not jv or jv in ("--", "-", ""):
+                    item["status"] = "ADDED"
+                elif mbl_ref.upper().endswith(jv) or jv.endswith(mbl_ref.upper()) or jv == mbl_ref.upper():
+                    item["status"] = "MATCH"
+        
+        elif field == "MBL_Type":
+            if mbl_bl_type:
+                item["document_value"] = mbl_bl_type
+                item["source"] = "MBL"
+                jv = (item.get("jordex_value") or "").upper().strip()
+                if not jv or jv in ("--", "-", ""):
+                    item["status"] = "ADDED"
+                elif jv == mbl_bl_type.upper():
+                    item["status"] = "MATCH"
+
+        elif field == "Vessel_Name":
+            # ALWAYS derive document_value from tracking arrival_vessel, NOT from HBL/MBL.
+            # On MBLs the vessel in the document is the loaded vessel (departure port),
+            # not necessarily the arrival vessel at POD (different in transshipment).
+            if tracking_results:
+                first_track = next(iter(tracking_results.values()), {})
+                arr_vessel = (first_track.get("arrival_vessel") or "").strip()
+                arr_voyage = (first_track.get("arrival_voyage") or "").strip()
+                if arr_vessel:
+                    dv = arr_vessel
+                    if arr_voyage:
+                        dv = f"{arr_vessel} {arr_voyage}"
+                    item["document_value"] = dv
+                    item["source"] = "tracking"
+                    jv = re.sub(r'[^A-Z0-9]', '', (item.get("jordex_value") or "").upper())
+                    dv_norm = re.sub(r'[^A-Z0-9]', '', arr_vessel.upper())
+                    if not jv or jv in ("", "--", "-"):
+                        item["status"] = "ADDED"
+                    elif jv == dv_norm or jv in dv_norm or dv_norm in jv:
+                        item["status"] = "MATCH"
+                    else:
+                        item["status"] = "MISMATCH"
+                else:
+                    item["document_value"] = "(No tracking data)"
+                    item["status"] = "MATCH"
+                    item["source"] = "tracking"
+            else:
+                item["document_value"] = "(No tracking data)"
+                item["status"] = "MATCH"
+                item["source"] = "tracking"
+                    
+    # Generic safeguard for all Carrier fields (like HBL_Number, HBL_Type)
+    # If jordex_value is empty but we have a valid document_value, it must be "ADDED"
+    for item in carrier_list:
+        jv = (item.get("jordex_value") or "")
+        jv_str = str(jv).upper().strip()
+        dv = (item.get("document_value") or "")
+        dv_str = str(dv).upper().strip()
+        
+        if not jv_str or jv_str in ("--", "-", "NULL", "NONE"):
+            if dv_str and dv_str not in ("--", "-", "NULL", "NONE", "(DIRECT SHIPMENT)"):
+                # Always enforce "ADDED" for newly found data
+                item["status"] = "ADDED"
+    
+    res["Carrier"] = carrier_list
+
     log.info("Main comparison completed (Parties/Carrier/Cargo/Compliance)")
     return res
 
@@ -351,14 +556,132 @@ RULES:
 #  THREAD 2: ROUTING COMPARISON (per container)
 # ══════════════════════════════════════════════════════════════════════
 
-def _compare_routing_with_ai(system_data: dict, tracking_results: dict) -> list:
+def _postprocess_routing_voyages(parsed: dict, track: dict, lane: dict) -> dict:
+    """
+    Deterministic post-processing: enforce voyage fields from tracking data.
+    Called after AI comparison returns, fixes any AI mistakes on voyage fields.
+    
+    Args:
+        parsed: AI comparison result for one container
+        track: tracking result dict (from carrier tracking)
+        lane: Jordex scraped routing lane dict
+    
+    Returns:
+        parsed dict with corrected voyage fields
+    """
+    if not parsed or not track:
+        return parsed
+
+    fields = parsed.get("fields", [])
+    transshipments_ai = parsed.get("transshipments", [])
+    
+    is_direct = track.get("direct", True)
+    loaded_voyage = (track.get("loaded_voyage") or "").strip()
+    arrival_voyage = (track.get("arrival_voyage") or "").strip()
+    
+    # Jordex scraped values
+    jdx_voyage = (lane.get("voyage") or "").strip()
+    jdx_arrival_voyage = (lane.get("arrival_voyage") or "").strip()
+
+    def _norm(v):
+        return (v or "").strip().upper()
+
+    def _status(jv, dv):
+        j = _norm(jv)
+        d = _norm(dv)
+        empty_vals = ("", "--", "-", "N.A", "N/A", "N.A.")
+        if j in empty_vals and d in empty_vals:
+            return "MATCH"
+        if j in empty_vals:
+            return "ADDED" if d not in empty_vals else "MATCH"
+        if d in empty_vals:
+            return "MATCH"
+        if j == d:
+            return "MATCH"
+        return "MISMATCH"
+
+    # ── Fix Voyage field ──
+    # For direct: compare against arrival_voyage (single voyage on the route)
+    # For transshipment: compare against loaded_voyage (first vessel's voyage)
+    voyage_doc = arrival_voyage if is_direct else loaded_voyage
+    
+    voyage_found = False
+    for f in fields:
+        if f.get("field") == "Voyage":
+            f["jordex_value"] = jdx_voyage
+            f["document_value"] = voyage_doc
+            f["status"] = _status(jdx_voyage, voyage_doc)
+            voyage_found = True
+            break
+    
+    if not voyage_found and voyage_doc:
+        fields.append({
+            "field": "Voyage",
+            "jordex_value": jdx_voyage,
+            "document_value": voyage_doc,
+            "status": _status(jdx_voyage, voyage_doc),
+        })
+
+
+    # ── Fix Transshipment_Voyage fields ──
+    tracking_ts = track.get("transshipments") or []
+    jdx_ts = lane.get("transshipments") or []
+    
+    if tracking_ts:
+        # Ensure we have enough transshipment entries in the AI output
+        # Group AI transshipment fields by sets of 3-4 (Port/ETA/ETD/Voyage per TS)
+        ts_field_names = {"Transshipment_Port", "Transshipment_ETA", 
+                          "Transshipment_ETD", "Transshipment_Voyage"}
+        
+        for i, t_ts in enumerate(tracking_ts):
+            voyage_out = (t_ts.get("voyage_out") or "").strip()
+            
+            # Get Jordex transit voyage (if scraped)
+            jdx_ts_voyage = ""
+            if i < len(jdx_ts):
+                jdx_ts_voyage = (jdx_ts[i].get("voyage") or "").strip()
+            
+            if not voyage_out:
+                continue
+            
+            # Check if Transshipment_Voyage already exists in AI output
+            # For single transshipment, field name is just "Transshipment_Voyage"
+            # For multi, could be "Transshipment_Voyage_1", etc.
+            ts_voy_exists = False
+            for ts_f in transshipments_ai:
+                if ts_f.get("field") in ("Transshipment_Voyage", f"Transshipment_Voyage_{i+1}"):
+                    ts_f["jordex_value"] = jdx_ts_voyage
+                    ts_f["document_value"] = voyage_out
+                    ts_f["status"] = _status(jdx_ts_voyage, voyage_out)
+                    ts_voy_exists = True
+                    break
+            
+            if not ts_voy_exists:
+                transshipments_ai.append({
+                    "field": "Transshipment_Voyage",
+                    "jordex_value": jdx_ts_voyage,
+                    "document_value": voyage_out,
+                    "status": _status(jdx_ts_voyage, voyage_out),
+                })
+    
+    parsed["fields"] = fields
+    parsed["transshipments"] = transshipments_ai
+    return parsed
+
+def _compare_routing_with_ai(system_data: dict, tracking_results: dict, hbl_data: dict | list) -> list:
     """AI routing comparison per container with transits/on-carriage support."""
     routing_system = system_data.get("Routing", {})
     routing_containers = routing_system.get("containers", []) if isinstance(routing_system, dict) else []
 
-    if not routing_containers or not tracking_results:
-        log.warning("Routing comparison skipped: tracking_results empty or no routing containers.")
+    if not tracking_results:
+        log.warning("Routing comparison skipped: tracking_results empty.")
         return []
+
+
+    # If Jordex has no routing containers, create dummy containers based on tracking results
+    # so that the AI can output "ADDED" for all fields.
+    if not routing_containers:
+        routing_containers = [{"container_no": cno, "lane": {}} for cno in tracking_results.keys()]
 
     try:
         from google import genai
@@ -388,6 +711,10 @@ def _compare_routing_with_ai(system_data: dict, tracking_results: dict) -> list:
                 "Compare Jordex terminal vs tracking pod_terminal."
             )
 
+            # Get place of receipt/loading to conditionally ignore pre-carriage
+            pre_carriage_rule = "If tracking has pre_carriage, output inside fields (Pre_Carriage_Place and Pre_Carriage_Date). The jordex_value is the Pre-Carriage location/date in Jordex if any, else empty."
+
+
             prompt = f"""Compare Jordex routing for container {cno or 'UNKNOWN'} against carrier tracking.
 
 JORDEX ROUTING:
@@ -398,27 +725,34 @@ TRACKING:
 
 RULES:
 - STATUSES: "MATCH", "MISMATCH", "ADDED"
-- EMPTY: "", null, "--" all mean empty. Empty jordex + tracking has data = "ADDED".
+- EMPTY VALUES: "", null, "--", "-", "N.A", "N/A", "N.A." all mean EMPTY.
+  - If BOTH jordex_value and document_value are EMPTY, status MUST be "MATCH".
+  - If jordex_value is EMPTY but tracking HAS DATA (not empty), status MUST be "ADDED".
+  - If jordex_value HAS DATA but tracking is EMPTY, status MUST be "MATCH".
 - Dates must match exactly. Port names: same city = MATCH even if format differs.
 - Departure: departure_update or departure_original vs tracking etd
 - Arrival: arrival_update or arrival_original vs tracking eta
 - Port_of_Loading vs tracking pol
 - Port_of_Discharge vs tracking pod
+- PORT OVERRIDE: If you see "Antwrep" or "Antwerp" in Jordex routing or tracking, explicitly output "Antwerpen" for Port of Loading / Discharge.
 - VOYAGE RULE:
-  - If tracking has NO transshipments (direct=true): Output ONLY ONE voyage field. Compare Jordex Origin voyage against tracking arrival_voyage (field: "Voyage"). Do NOT output "Arrival_Voyage".
-  - If tracking HAS transshipments (direct=false): Output TWO separate fields for voyage:
-    1. Compare Jordex Origin voyage against tracking loaded_voyage (field: "Voyage").
-    2. Compare Jordex Arrival/Transit voyage against tracking arrival_voyage (field: "Arrival_Voyage").
+  - If tracking has NO transshipments (direct=true): Compare Jordex Origin voyage against tracking arrival_voyage (field: "Voyage").
+  - If tracking HAS transshipments (direct=false): Compare Jordex Origin voyage against tracking loaded_voyage (field: "Voyage").
 - Terminal: {terminal_rule}
 
-TRANSITS: If tracking has transshipments, output per transshipment:
-  {{"field": "Transshipment_Port (<port>)", "jordex_value": "...", "document_value": "...", "status": "..."}},
-  {{"field": "Transshipment_ETA (<port>)", "jordex_value": "...", "document_value": "...", "status": "..."}},
-  {{"field": "Transshipment_ETD (<port>)", "jordex_value": "...", "document_value": "...", "status": "..."}}
+TRANSITS: If tracking has transshipments, you MUST output them inside a separate "transshipments" array (NOT inside "fields" and NOT inside "transits"). Use this exact format per transshipment WITHOUT any port name suffix:
+  {{"field": "Transshipment_Port", "jordex_value": "...", "document_value": "...", "status": "..."}}
+  {{"field": "Transshipment_ETA", "jordex_value": "...", "document_value": "...", "status": "..."}}
+  {{"field": "Transshipment_ETD", "jordex_value": "...", "document_value": "...", "status": "..."}}
+  {{"field": "Transshipment_Voyage", "jordex_value": "...", "document_value": "...", "status": "..."}}
+  The Transshipment_Voyage document_value = tracking transshipments[i].voyage_out (the departing vessel's voyage code at the transshipment port).
+  The jordex_value = the transit row's voyage value from Jordex routing (if any).
 
-ON-CARRIAGE: If tracking has carrier_on_carriage, output:
-  {{"field": "Carrier_On_Carriage_Place (<place>)", "jordex_value": "...", "document_value": "...", "status": "..."}},
-  {{"field": "Carrier_On_Carriage_Date (<place>)", "jordex_value": "...", "document_value": "...", "status": "..."}}
+ON-CARRIAGE: If tracking has carrier_on_carriage, output inside "fields":
+  {{"field": "Carrier_On_Carriage_Place", "jordex_value": "...", "document_value": "...", "status": "..."}}
+  {{"field": "Carrier_On_Carriage_Date", "jordex_value": "...", "document_value": "...", "status": "..."}}
+
+PRE-CARRIAGE: {pre_carriage_rule}
 
 Return ONLY valid JSON object. Keep values short.
 
@@ -430,26 +764,64 @@ Return ONLY valid JSON object. Keep values short.
     {{"field": "Port_of_Loading", "jordex_value": "...", "document_value": "...", "status": "..."}},
     {{"field": "Port_of_Discharge", "jordex_value": "...", "document_value": "...", "status": "..."}},
     {{"field": "Voyage", "jordex_value": "...", "document_value": "...", "status": "..."}},
-    {{"field": "Arrival_Voyage", "jordex_value": "...", "document_value": "...", "status": "..."}} (ONLY IF TRANSIT),
     {{"field": "Destination_Terminal", "jordex_value": "...", "document_value": "...", "status": "..."}}
+  ],
+  "transshipments": [
+    {{"field": "Transshipment_Port", "jordex_value": "...", "document_value": "...", "status": "..."}},
+    {{"field": "Transshipment_ETA", "jordex_value": "...", "document_value": "...", "status": "..."}},
+    {{"field": "Transshipment_ETD", "jordex_value": "...", "document_value": "...", "status": "..."}},
+    {{"field": "Transshipment_Voyage", "jordex_value": "...", "document_value": "...", "status": "..."}}
   ]
 }}"""
 
-            try:
-                resp = client.models.generate_content(
-                    model=model_name,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        temperature=0.1,
-                        max_output_tokens=cfg.GEMINI_MAX_COMPARISON_TOKENS,
-                        response_mime_type="application/json",
-                    ),
-                )
-                raw = resp.text.strip() if resp else ""
-                parsed = _safe_parse_json(raw)
+            parsed = None
+            for attempt in range(5):
+                try:
+                    resp = client.models.generate_content(
+                        model=model_name,
+                        contents=prompt,
+                        config=types.GenerateContentConfig(
+                            temperature=0.1,
+                            max_output_tokens=cfg.GEMINI_MAX_COMPARISON_TOKENS,
+                            response_mime_type="application/json",
+                        ),
+                    )
+                    raw = resp.text.strip() if resp else ""
+                    # ── Log LLM call to DB (non-critical) ──────────────────
+                    try:
+                        from services.db import log_llm_call as _log_llm
+                        _um = getattr(resp, 'usage_metadata', None)
+                        _log_llm(
+                            oi_number="",
+                            model=model_name,
+                            call_type='comparison_routing',
+                            input_tokens=getattr(_um, 'prompt_token_count', 0) or 0,
+                            output_tokens=getattr(_um, 'candidates_token_count', 0) or 0,
+                            is_error=0,
+                        )
+                    except Exception:
+                        pass
+                    parsed = _safe_parse_json(raw)
+                    break
+                except Exception as e:
+                    try:
+                        from services.db import log_llm_call as _log_llm
+                        _log_llm(oi_number="", model=model_name,
+                                 call_type='comparison_routing', is_error=1, error_msg=str(e)[:200])
+                    except Exception:
+                        pass
+                    log.warning("AI routing attempt %d failed for %s: %s", attempt + 1, cno, e)
+                    if attempt == 4:
+                        break
+                    # Exponential backoff: 3s, 5s, 9s, 17s
+                    time.sleep(2 ** attempt + 2)
+            
+            if parsed:
+                # Deterministic post-processing: fix voyage fields
+                parsed = _postprocess_routing_voyages(parsed, track, lane)
                 all_routing.append(parsed)
-            except Exception as e:
-                log.warning("AI routing failed for %s: %s", cno, e)
+            else:
+                log.warning("AI routing completely failed for %s after 3 attempts.", cno)
                 all_routing.append({"container": cno or "UNKNOWN", "fields": []})
 
             time.sleep(1)
@@ -489,7 +861,7 @@ def compare_with_ai(system_data: dict, hbl_data: dict | list, mbl_data: dict,
                 _compare_main_with_ai, system_data, hbl_data, mbl_data, tracking_results
             )
             future_routing = executor.submit(
-                _compare_routing_with_ai, system_data, tracking_results
+                _compare_routing_with_ai, system_data, tracking_results, hbl_data
             )
 
             try:
@@ -507,6 +879,45 @@ def compare_with_ai(system_data: dict, hbl_data: dict | list, mbl_data: dict,
         # Merge
         result = main_result
         result["Routing"] = routing_result
+
+        # ── ROUTING RETRY: if routing came back empty but tracking IS available,
+        # it means routing failed with a transient error (e.g. 503) while main
+        # was retrying. Re-run routing now that main has finished.
+        if not routing_result and tracking_results:
+            log.info("Routing returned empty despite tracking data — retrying routing now...")
+            time.sleep(3)  # brief back-off before retry
+            try:
+                routing_retry = _compare_routing_with_ai(system_data, tracking_results, hbl_data)
+                if routing_retry:
+                    log.info("Routing RETRY succeeded: %d container(s)", len(routing_retry))
+                    result["Routing"] = routing_retry
+                else:
+                    log.warning("Routing retry also returned empty.")
+            except Exception as re_err:
+                log.error("Routing retry failed: %s", re_err)
+
+        # Generic Post-Processing: Force "ADDED" if jordex is empty and document has data
+        for section in ["Parties", "Carrier", "Cargo", "Compliance", "Routing"]:
+            for item in result.get(section, []):
+                if isinstance(item, dict) and "fields" in item:
+                    for f in item["fields"]:
+                        jv = str(f.get("jordex_value") or "").upper().strip()
+                        dv = str(f.get("document_value") or "").upper().strip()
+                        if not jv or jv in ("--", "-", "NULL", "NONE"):
+                            if dv and dv not in ("--", "-", "NULL", "NONE", "(DIRECT SHIPMENT)", "(NO TRACKING DATA)"):
+                                f["status"] = "ADDED"
+                        elif jv and jv not in ("--", "-", "NULL", "NONE"):
+                            if not dv or dv in ("--", "-", "NULL", "NONE", "(DIRECT SHIPMENT)", "(NO TRACKING DATA)"):
+                                f["status"] = "MATCH"
+                elif isinstance(item, dict):
+                    jv = str(item.get("jordex_value") or "").upper().strip()
+                    dv = str(item.get("document_value") or "").upper().strip()
+                    if not jv or jv in ("--", "-", "NULL", "NONE"):
+                        if dv and dv not in ("--", "-", "NULL", "NONE", "(DIRECT SHIPMENT)", "(NO TRACKING DATA)"):
+                            item["status"] = "ADDED"
+                    elif jv and jv not in ("--", "-", "NULL", "NONE"):
+                        if not dv or dv in ("--", "-", "NULL", "NONE", "(DIRECT SHIPMENT)", "(NO TRACKING DATA)"):
+                            item["status"] = "MATCH"
 
         # Count mismatches
         mismatch_count = 0

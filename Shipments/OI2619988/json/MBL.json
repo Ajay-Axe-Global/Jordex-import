@@ -1,0 +1,46 @@
+{
+  "document_type": "MASTER BILL OF LADING",
+  "bl_type": "ORIGINAL",
+  "reference_number": "YMJAN490415127",
+  "shipper": "GREENX LOGISTICS CO., LTD\n122 STREET B2, AN KHANH WARD,\nHO CHI MINH CITY, VIETNAM",
+  "consignee": "JORDEX SHIPPING & FORWARDING B.V.\nAMBACHTSWEG 6\n3161 GL RHOON P.O. BOX 55640\n3008 DC ROTTERDAM THE NETHERLANDS\nEORI-NUMBER: NL815340011",
+  "notify": "JORDEX SHIPPING & FORWARDING B.V.\nAMBACHTSWEG 6\n3161 GL RHOON P.O. BOX 55640\n3008 DC ROTTERDAM THE NETHERLANDS\nEORI-NUMBER: NL815340011",
+  "carrier_name": "YANG MING MARINE TRANSPORT CORP.",
+  "carrier_code": "YMJA",
+  "vessel": "ONE OLYMPUS",
+  "voyage": "081W",
+  "port_of_loading": "CAI MEP",
+  "port_of_discharge": "ROTTERDAM",
+  "place_of_delivery": "ROTTERDAM",
+  "marks_and_numbers": "N/M",
+  "number_and_type_of_packages": "4400 CARTONS",
+  "description": "iqf mango chunks",
+  "shipped_on_board_date": "2026-06-26",
+  "containers": [
+    {
+      "container_no": "SEKU9338100",
+      "container_type": null,
+      "seal_no": null,
+      "package_qty": null,
+      "package_type": null,
+      "gross_weight": null,
+      "measurement": null,
+      "goods_description": null
+    },
+    {
+      "container_no": "YMLU5468641",
+      "container_type": null,
+      "seal_no": null,
+      "package_qty": null,
+      "package_type": null,
+      "gross_weight": null,
+      "measurement": null,
+      "goods_description": null
+    }
+  ],
+  "total_gross_weight": "92.0000CBM",
+  "total_measurement": "47960.000KGS",
+  "freight_charges": "PREPAID",
+  "issue_place_and_date": "HO CHI MINH 26/06/2026",
+  "notify_same_as_consignee": true
+}

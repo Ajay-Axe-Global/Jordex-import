@@ -1,0 +1,36 @@
+{
+  "document_type": "MASTER BILL OF LADING",
+  "bl_type": "SEA WAYBILL",
+  "reference_number": "MEDUXK913473",
+  "shipper": "ES ULUSLARARASI TASIMACILIK VE DENIZCILIK TICARET A.S\nKOZYATAGI MAHALLESI, SARIKANARYA SOKAGI NO:14\nBYOFFICE PLAZA K:12 GOZTEPE ISTANBUL 34742\nTURKEY TR",
+  "consignee": "JORDEX SHIPPING & FORWARDING B.V.\nAMBACHTSWEG 6 3161 GL RHOON P.O. BOX 55640\n3008 DC ROTTERDAM - THE NETHERLANDS",
+  "notify": "JORDEX SHIPPING & FORWARDING B.V.\nAMBACHTSWEG 63161 GL RHOON P.O. BOX 55640\n3008 DC ROTTERDAM - THE NETHERLANDS",
+  "carrier_name": "MSC",
+  "carrier_code": "MSCU",
+  "vessel": "MSC BRITTANY",
+  "voyage": "NL625R",
+  "port_of_loading": "Mersin",
+  "port_of_discharge": "Rotterdam, NETHERLANDS",
+  "place_of_delivery": "Alphen aan den Rijn, NETHERLANDS",
+  "marks_and_numbers": "MSDU6069236\n40' HIGH CUBE",
+  "number_and_type_of_packages": "2443 PACKAGE(S)",
+  "description": "80% ACRYLIC 20% POLYAMID YARN\n100% ACRYLIC YARN",
+  "shipped_on_board_date": null,
+  "containers": [
+    {
+      "container_no": "MSDU6069236",
+      "container_type": null,
+      "seal_no": null,
+      "package_qty": "2443",
+      "package_type": "PACKAGE(S)",
+      "gross_weight": "5,737.200 kgs.",
+      "measurement": null,
+      "goods_description": "80% ACRYLIC 20% POLYAMID YARN\n100% ACRYLIC YARN"
+    }
+  ],
+  "total_gross_weight": "5,737.200 kgs.",
+  "total_measurement": null,
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "MSC Mersin",
+  "notify_same_as_consignee": true
+}

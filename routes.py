@@ -463,7 +463,7 @@ def get_shipment_file(folder_name, sub_dir, filename):
     if not file_path.exists():
         return jsonify({"ok": False, "error": "File not found"}), 404
     if filename.lower().endswith(".json"):
-        with open(file_path, "r") as f:
+        with open(file_path, "r", encoding="utf-8") as f:
             return jsonify({"ok": True, "data": json.load(f)})
     return send_file(str(file_path))
 
@@ -640,7 +640,7 @@ def api_import_comparison(folder_name):
     comp_path = cfg.SHIPMENTS_DIR / folder_name / "json" / "Comparison_Result.json"
     if not comp_path.exists():
         return jsonify({"ok": False, "error": "No comparison found"}), 404
-    with open(comp_path, "r") as f:
+    with open(comp_path, "r", encoding="utf-8") as f:
         return jsonify({"ok": True, **json.load(f)})
 
 
@@ -649,7 +649,7 @@ def api_import_system_data(folder_name):
     path = cfg.SHIPMENTS_DIR / folder_name / "json" / "system_data.json"
     if not path.exists():
         return jsonify({"ok": False, "error": "No system data found"}), 404
-    with open(path, "r") as f:
+    with open(path, "r", encoding="utf-8") as f:
         return jsonify({"ok": True, **json.load(f)})
 
 
@@ -947,7 +947,7 @@ def dashboard_full_stats():
             if comp_path.exists():
                 compared_count += 1
                 try:
-                    with open(comp_path, "r") as f:
+                    with open(comp_path, "r", encoding="utf-8") as f:
                         comp = json.load(f)
                     # Check if any field has status UPDATED
                     has_updated = False
@@ -983,7 +983,7 @@ def dashboard_full_stats():
                     tracked_oi_count += 1
                     for jf in json_files:
                         try:
-                            with open(jf, "r") as f:
+                            with open(jf, "r", encoding="utf-8") as f:
                                 td = json.load(f)
                             if isinstance(td, dict):
                                 tracked_containers += len(td)
@@ -1044,7 +1044,7 @@ def dashboard_llm_usage():
                 if comp_path.exists():
                     comparison_calls += 1
                     try:
-                        with open(comp_path, "r") as f:
+                        with open(comp_path, "r", encoding="utf-8") as f:
                             comp = json.load(f)
                         # Count routing containers = routing comparison calls
                         routing_items = comp.get("Routing", [])
@@ -1153,7 +1153,7 @@ def dashboard_tracking_stats():
             container_count = 0
             for jf in json_files:
                 try:
-                    with open(jf, "r") as f:
+                    with open(jf, "r", encoding="utf-8") as f:
                         td = json.load(f)
                     if isinstance(td, dict):
                         container_count += len(td)
@@ -1190,14 +1190,14 @@ def get_extracted_json(folder_name, doc_type):
         if f.is_file() and f.suffix.lower() == ".json":
             stem_upper = f.stem.upper()
             if stem_upper == target:
-                with open(f, "r") as fh:
+                with open(f, "r", encoding="utf-8") as fh:
                     return jsonify({"ok": True, "filename": f.name, "data": json.load(fh)})
 
     # Fallback: partial match
     for f in json_dir.iterdir():
         if f.is_file() and f.suffix.lower() == ".json":
             if target in f.stem.upper() and f.stem.upper() not in ("COMPARISON_RESULT", "SYSTEM_DATA"):
-                with open(f, "r") as fh:
+                with open(f, "r", encoding="utf-8") as fh:
                     return jsonify({"ok": True, "filename": f.name, "data": json.load(fh)})
 
     return jsonify({"ok": False, "error": f"No JSON found for {doc_type}"}), 404
@@ -1238,20 +1238,539 @@ def update_queue_status():
 
 @api.route("/api/dashboard/chart-data")
 def dashboard_chart_data():
-    """Return live data for dashboard charts (extracted vs pending vs done)."""
+    """Return live data for dashboard charts. Uses queue.json for status counts."""
     try:
-        from workers.queue_manager import load_tracker
+        from workers.queue_manager import load_tracker, load_queue
         tracker = load_tracker()
-        counts = {"done": 0, "extracted": 0, "pending": 0, "total": len(tracker)}
-        for entry in tracker.values():
-            st = entry.get("status")
-            if st == "done":
-                counts["done"] += 1
-            elif entry.get("extracted"):
-                counts["extracted"] += 1
+        queue = load_queue()
+
+        # Email count: total from tracker.json (source of truth for email processing)
+        total_emails = len(tracker)
+
+        # Status counts from queue.json
+        pending_count   = sum(1 for q in queue if q.get("status") == "pending")
+        scraped_count   = sum(1 for q in queue if q.get("status") in ("scraped", "scrape_failed", "compared", "queued_update", "processing_update"))
+        completed_count = sum(1 for q in queue if q.get("status") in ("completed", "updated", "done"))
+
+        return jsonify({
+            "ok": True,
+            "counts": {
+                "total":     total_emails,
+                "pending":   pending_count,
+                "scraped":   scraped_count,
+                "completed": completed_count,
+            },
+            "tracker_size": len(tracker),
+        })
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/dashboard/completed-by-date")
+def dashboard_completed_by_date():
+    """Return completed OI counts grouped by date for the line chart.
+    Supports ?range=7 (days), 30, 0 (today), or ?from=YYYY-MM-DD&to=YYYY-MM-DD.
+    """
+    try:
+        from workers.queue_manager import load_queue
+        from datetime import datetime, timedelta
+
+        queue = load_queue()
+
+        # Parse date range params
+        range_days = request.args.get("range", "14")
+        from_str   = request.args.get("from", "")
+        to_str     = request.args.get("to", "")
+
+        today = datetime.now().date()
+
+        if from_str and to_str:
+            try:
+                from_date = datetime.strptime(from_str, "%Y-%m-%d").date()
+                to_date   = datetime.strptime(to_str,   "%Y-%m-%d").date()
+            except ValueError:
+                from_date = today - timedelta(days=13)
+                to_date   = today
+        else:
+            days = int(range_days)
+            if days == 0:
+                from_date = today
+                to_date   = today
             else:
-                counts["pending"] += 1
-        
-        return jsonify({"ok": True, "counts": counts, "tracker_size": len(tracker)})
+                from_date = today - timedelta(days=days - 1)
+                to_date   = today
+
+        # Build date → count map
+        counts = {}
+        d = from_date
+        while d <= to_date:
+            counts[str(d)] = 0
+            d += timedelta(days=1)
+
+        completed_statuses = {"completed", "updated", "done"}
+        for item in queue:
+            if item.get("status") not in completed_statuses:
+                continue
+            raw_ts = item.get("queued_at", "")
+            if not raw_ts:
+                continue
+            try:
+                item_date = datetime.fromisoformat(raw_ts).date()
+            except ValueError:
+                continue
+            date_str = str(item_date)
+            if date_str in counts:
+                counts[date_str] += 1
+
+        # Build sorted list for chart
+        data = []
+        for date_str in sorted(counts.keys()):
+            d_obj = datetime.strptime(date_str, "%Y-%m-%d")
+            data.append({
+                "full_date": date_str,
+                "date":  d_obj.strftime("%m-%d"),
+                "count": counts[date_str],
+            })
+
+        return jsonify({"ok": True, "data": data})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+# ══════════════════════════════════════════════════════════════════════
+#  AUTH HELPERS
+# ══════════════════════════════════════════════════════════════════════
+
+from functools import wraps
+
+
+def require_auth(f):
+    """Decorator: require valid Flask session (user_id set)."""
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        user_id = session.get("user_id")
+        if not user_id:
+            return jsonify({"ok": False, "error": "Unauthorized"}), 401
+        return f(*args, **kwargs)
+    return decorated
+
+
+def require_admin(f):
+    """Decorator: require admin role."""
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if session.get("role") != "admin":
+            return jsonify({"ok": False, "error": "Admin required"}), 403
+        return f(*args, **kwargs)
+    return decorated
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  8. AUTH ROUTES
+# ══════════════════════════════════════════════════════════════════════
+
+@api.route("/api/auth/login", methods=["POST"])
+def auth_login():
+    """Login: {username, password} → set session cookie."""
+    try:
+        from services.db import verify_user
+        data = request.get_json(force=True) or {}
+        username = (data.get("username") or "").strip()
+        password = data.get("password") or ""
+        if not username or not password:
+            return jsonify({"ok": False, "error": "Username and password required"}), 400
+        user = verify_user(username, password)
+        if not user:
+            return jsonify({"ok": False, "error": "Invalid credentials"}), 401
+        session["user_id"]      = user["id"]
+        session["username"]     = user["username"]
+        session["display_name"] = user.get("display_name") or user["username"]
+        session["role"]         = user["role"]
+        session.permanent       = True
+        return jsonify({
+            "ok": True,
+            "user": {
+                "id":           user["id"],
+                "username":     user["username"],
+                "display_name": user.get("display_name"),
+                "role":         user["role"],
+            }
+        })
+    except Exception as e:
+        log.error("Login error: %s", e)
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/auth/logout", methods=["POST"])
+def auth_logout():
+    """Clear session."""
+    session.clear()
+    return jsonify({"ok": True})
+
+
+@api.route("/api/auth/me")
+def auth_me():
+    """Return current session user info or 401."""
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify({"ok": False, "error": "Not authenticated"}), 401
+    return jsonify({
+        "ok": True,
+        "user": {
+            "id":           user_id,
+            "username":     session.get("username"),
+            "display_name": session.get("display_name"),
+            "role":         session.get("role"),
+        }
+    })
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  9. ANALYTICS — BILLING
+# ══════════════════════════════════════════════════════════════════════
+
+@api.route("/api/analytics/billing")
+@require_auth
+def analytics_billing_summary():
+    """Overall billing summary for a date range."""
+    try:
+        from services.db import get_billing_summary
+        from_date = request.args.get("from") or None
+        to_date   = request.args.get("to")   or None
+        data = get_billing_summary(from_date, to_date)
+        return jsonify({"ok": True, **data})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/analytics/billing/daily")
+@require_auth
+def analytics_billing_daily():
+    """Day-by-day billing breakdown."""
+    try:
+        from services.db import get_billing_daily
+        from_date = request.args.get("from") or None
+        to_date   = request.args.get("to")   or None
+        data = get_billing_daily(from_date, to_date)
+        return jsonify({"ok": True, "data": data})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/analytics/billing/by-model")
+@require_auth
+def analytics_billing_by_model():
+    """Per-model billing breakdown."""
+    try:
+        from services.db import get_billing_by_model
+        from_date = request.args.get("from") or None
+        to_date   = request.args.get("to")   or None
+        data = get_billing_by_model(from_date, to_date)
+        return jsonify({"ok": True, "data": data})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/analytics/billing/by-type")
+@require_auth
+def analytics_billing_by_type():
+    """Per call-type billing breakdown."""
+    try:
+        from services.db import get_billing_by_type
+        from_date = request.args.get("from") or None
+        to_date   = request.args.get("to")   or None
+        data = get_billing_by_type(from_date, to_date)
+        return jsonify({"ok": True, "data": data})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/analytics/billing/peak-days")
+@require_auth
+def analytics_billing_peak_days():
+    """Top N peak billing days."""
+    try:
+        from services.db import get_billing_peak_days
+        limit = int(request.args.get("limit", 5))
+        data = get_billing_peak_days(limit)
+        return jsonify({"ok": True, "data": data})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/analytics/settings", methods=["GET"])
+@require_auth
+def analytics_settings_get():
+    """Get current billing settings (pricing values)."""
+    try:
+        from services.db import get_setting
+        return jsonify({
+            "ok": True,
+            "usd_to_inr":           get_setting("usd_to_inr", "94.0"),
+            "input_price_per_1m":   get_setting("input_price_per_1m", "0.075"),
+            "output_price_per_1m":  get_setting("output_price_per_1m", "0.30"),
+        })
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/analytics/settings", methods=["POST"])
+@require_auth
+def analytics_settings_update():
+    """Update billing settings — requires billing password in body."""
+    try:
+        from services.db import set_setting, check_billing_password, update_billing_password
+        data = request.get_json(force=True) or {}
+        billing_pass = data.get("billing_password") or ""
+        if not check_billing_password(billing_pass):
+            return jsonify({"ok": False, "error": "Invalid billing password"}), 403
+
+        if "usd_to_inr" in data:
+            set_setting("usd_to_inr", str(float(data["usd_to_inr"])))
+        if "input_price_per_1m" in data:
+            set_setting("input_price_per_1m", str(float(data["input_price_per_1m"])))
+        if "output_price_per_1m" in data:
+            set_setting("output_price_per_1m", str(float(data["output_price_per_1m"])))
+        if "new_billing_password" in data and data["new_billing_password"]:
+            update_billing_password(data["new_billing_password"])
+
+        return jsonify({"ok": True, "message": "Settings updated"})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/analytics/billing/verify-password", methods=["POST"])
+@require_auth
+def analytics_verify_billing_password():
+    """Verify billing 2nd password."""
+    try:
+        from services.db import check_billing_password
+        data = request.get_json(force=True) or {}
+        password = data.get("password") or ""
+        ok = check_billing_password(password)
+        return jsonify({"ok": ok, "error": None if ok else "Wrong password"})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  10. ANALYTICS — OI STATUS
+# ══════════════════════════════════════════════════════════════════════
+
+@api.route("/api/analytics/oi/summary")
+@require_auth
+def analytics_oi_summary():
+    """SQLite-backed OI counts: pending/scraped/completed/total."""
+    try:
+        from services.db import get_oi_summary
+        data = get_oi_summary()
+        return jsonify({"ok": True, **data})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/analytics/oi/daily")
+@require_auth
+def analytics_oi_daily():
+    """Day-by-day OI activity data."""
+    try:
+        from services.db import get_oi_daily
+        from_date = request.args.get("from") or None
+        to_date   = request.args.get("to")   or None
+        data = get_oi_daily(from_date, to_date)
+        return jsonify({"ok": True, "data": data})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/analytics/oi/peak-days")
+@require_auth
+def analytics_oi_peak_days():
+    """Top N OI peak days."""
+    try:
+        from services.db import get_oi_peak_days
+        limit = int(request.args.get("limit", 5))
+        data = get_oi_peak_days(limit)
+        return jsonify({"ok": True, "data": data})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  11. FEEDBACK
+# ══════════════════════════════════════════════════════════════════════
+
+@api.route("/api/feedback")
+@require_auth
+def feedback_list():
+    """List OIs with their feedback (filterable)."""
+    try:
+        from services.db import get_feedback_list
+        from_date  = request.args.get("from")   or None
+        to_date    = request.args.get("to")     or None
+        oi_filter  = request.args.get("oi")     or ""
+        data = get_feedback_list(from_date, to_date, oi_filter)
+        return jsonify({"ok": True, "data": data})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/feedback/<oi_number>", methods=["POST"])
+@require_auth
+def feedback_save(oi_number: str):
+    """Save/update user feedback for an OI."""
+    try:
+        from services.db import save_feedback
+        data     = request.get_json(force=True) or {}
+        user_id  = session.get("user_id")
+        username = session.get("username") or session.get("display_name") or "unknown"
+
+        def _to_int_or_none(val):
+            if val is None: return None
+            try: return int(val)
+            except: return None
+
+        save_feedback(
+            oi_number=oi_number,
+            user_id=user_id,
+            username=username,
+            parties_ok=  _to_int_or_none(data.get("parties_ok")),
+            carrier_ok=  _to_int_or_none(data.get("carrier_ok")),
+            cargo_ok=    _to_int_or_none(data.get("cargo_ok")),
+            routing_ok=  _to_int_or_none(data.get("routing_ok")),
+            documents_ok=_to_int_or_none(data.get("documents_ok")),
+            comment=     data.get("comment") or "",
+        )
+        return jsonify({"ok": True, "message": f"Feedback saved for {oi_number}"})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/feedback/export")
+@require_auth
+def feedback_export():
+    """Download feedback as Excel file."""
+    try:
+        from services.db import get_feedback_export_data
+        import openpyxl
+        from openpyxl.styles import Font, PatternFill, Alignment
+        from openpyxl.utils import get_column_letter
+
+        from_date = request.args.get("from") or None
+        to_date   = request.args.get("to")   or None
+        rows = get_feedback_export_data(from_date, to_date)
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "OI Feedback"
+
+        headers = [
+            "OI Number", "Status", "Date Scraped",
+            "Parties", "Carrier Check", "Cargo", "Routing", "Documents",
+            "Comment", "Reviewed By", "Review Date"
+        ]
+        header_fill  = PatternFill("solid", fgColor="1a1a2e")
+        header_font  = Font(bold=True, color="FFFFFF")
+        center_align = Alignment(horizontal="center", vertical="center")
+
+        for col, h in enumerate(headers, 1):
+            cell = ws.cell(row=1, column=col, value=h)
+            cell.fill      = header_fill
+            cell.font      = header_font
+            cell.alignment = center_align
+
+        def _ok_label(val):
+            if val is None: return "Not Reviewed"
+            return "Correct" if val == 1 else "Wrong"
+
+        for row in rows:
+            ws.append([
+                row.get("oi_number"),
+                row.get("status"),
+                (row.get("scraped_at") or "")[:10],
+                _ok_label(row.get("parties_ok")),
+                _ok_label(row.get("carrier_ok")),
+                _ok_label(row.get("cargo_ok")),
+                _ok_label(row.get("routing_ok")),
+                _ok_label(row.get("documents_ok")),
+                row.get("comment") or "",
+                row.get("reviewed_by") or "—",
+                (row.get("reviewed_at") or "")[:10],
+            ])
+
+        for col in ws.columns:
+            max_len = max((len(str(c.value or "")) for c in col), default=10)
+            ws.column_dimensions[get_column_letter(col[0].column)].width = min(max_len + 4, 40)
+
+        buf = BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        fname = f"jordex_feedback_{datetime.now().strftime('%Y%m%d')}.xlsx"
+        return send_file(buf, as_attachment=True, download_name=fname,
+                         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    except Exception as e:
+        log.error("Feedback export error: %s", e)
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  12. ADMIN — User Management
+# ══════════════════════════════════════════════════════════════════════
+
+@api.route("/api/admin/users", methods=["GET"])
+@require_auth
+@require_admin
+def admin_list_users():
+    """List all users (admin only)."""
+    try:
+        from services.db import list_users
+        return jsonify({"ok": True, "data": list_users()})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/admin/users", methods=["POST"])
+@require_auth
+@require_admin
+def admin_create_user():
+    """Create a new user (admin only)."""
+    try:
+        from services.db import create_user
+        data     = request.get_json(force=True) or {}
+        username = (data.get("username") or "").strip()
+        password = data.get("password") or ""
+        display  = (data.get("display_name") or username).strip()
+        role     = data.get("role", "employer")
+        if not username or not password:
+            return jsonify({"ok": False, "error": "username + password required"}), 400
+        if role not in ("admin", "employer"):
+            return jsonify({"ok": False, "error": "Role must be admin or employer"}), 400
+        user = create_user(username, display, password, role)
+        return jsonify({"ok": True, "user": {k: user[k] for k in ("id","username","display_name","role")}})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@api.route("/api/admin/users/<int:user_id>", methods=["PUT"])
+@require_auth
+@require_admin
+def admin_update_user(user_id: int):
+    """Update user role or active status (admin only)."""
+    try:
+        from services.db import update_user, change_user_password
+        data = request.get_json(force=True) or {}
+        fields = {}
+        if "role" in data:
+            if data["role"] not in ("admin", "employer"):
+                return jsonify({"ok": False, "error": "Invalid role"}), 400
+            fields["role"] = data["role"]
+        if "is_active" in data:
+            fields["is_active"] = int(bool(data["is_active"]))
+        if "display_name" in data:
+            fields["display_name"] = data["display_name"]
+        if fields:
+            update_user(user_id, **fields)
+        if data.get("new_password"):
+            change_user_password(user_id, data["new_password"])
+        return jsonify({"ok": True})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500

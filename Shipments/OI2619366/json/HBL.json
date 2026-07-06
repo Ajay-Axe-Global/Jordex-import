@@ -1,0 +1,36 @@
+{
+  "document_type": "HOUSE BILL OF LADING",
+  "bl_type": "ORIGINAL",
+  "reference_number": "CBPLEH26-2941",
+  "shipper": "D&L PREMIUM FOODS CORP\nLOT 11, FIRST INDUSTRIAL TOWNSHIP SPECIAL\nECONOMIC ZONE (FIT-SEZ), PUROK 3,\nBARANGAY PAGASPAS,\nTANAUAN, BATANGAS, PHILIPPINES",
+  "consignee": "OLVEA VEGETABLE OILS\nPARC D'ACTIVIT\u00c9S DES HAUTES FALAISES\nRUE JEAN PAUMIER\n76400 SAINT L\u00c9ONARD\nFRANCE",
+  "notify": "OLVEA VEGETABLE OILS\nPARC D'ACTIVIT\u00c9S DES HAUTES FALAISES\nRUE JEAN PAUMIER\n76400 SAINT L\u00c9ONARD\nFRANCE",
+  "carrier_name": "CONTAINER BRIDGE PHILIPPINES,INCORPORATED",
+  "carrier_code": "CONTAINER BRIDGE PHILIPPINES,INCORPORATED",
+  "vessel": "SPIL NINGSIH",
+  "voyage": "0028S",
+  "port_of_loading": "MANILA, PHILIPPINES",
+  "port_of_discharge": "LE HAVRE, FRANCE",
+  "place_of_delivery": "LE HAVRE, FRANCE",
+  "marks_and_numbers": "ONEU2503551/PHAH01337",
+  "number_and_type_of_packages": "20 TOTES",
+  "description": "organic rbd coconut oil lmm",
+  "shipped_on_board_date": "2026-06-16",
+  "containers": [
+    {
+      "container_no": "ONEU2503551",
+      "container_type": null,
+      "seal_no": "PHAH01337 20 TOTES ORGANIC RBD COCONUT OIL LMM 2026-06-16 19,710.00 KGS 25.000 CBM ORGANIC RBD COCONUT OIL LMM 19,710.00",
+      "package_qty": "20",
+      "package_type": "TOTES",
+      "gross_weight": "19,710.00 KGS",
+      "measurement": "25.000 CBM",
+      "goods_description": "organic rbd coconut oil lmm"
+    }
+  ],
+  "total_gross_weight": "19,710.00 KGS",
+  "total_measurement": "25.000 CBM",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "MANILA, PHILIPPINES 16-JUNE-2026",
+  "notify_same_as_consignee": true
+}

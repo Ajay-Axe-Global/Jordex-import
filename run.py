@@ -42,6 +42,14 @@ def create_app() -> Flask:
     )
     app.secret_key = cfg.FLASK_SECRET_KEY
 
+    # Initialize SQLite analytics DB (additive — existing JSON files untouched)
+    try:
+        from services.db import init_db
+        init_db()
+    except Exception as _db_err:
+        import logging as _log
+        _log.getLogger("run").warning("DB init warning (non-critical): %s", _db_err)
+
     # Register all routes
     from routes import api
     app.register_blueprint(api)

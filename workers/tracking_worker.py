@@ -65,48 +65,54 @@ def _is_cma_carrier(carrier_name: str) -> bool:
     return False
 
 
-def _get_carrier_from_folder(folder_name: str) -> str:
-    """Read carrier name from MBL.json first, fallback to HBL."""
+def _get_carrier_from_folder(folder_name: str) -> tuple:
+    """Read carrier info from MBL.json first, fallback to HBL.
+    
+    Returns (carrier_name, carrier_code, reference_number) tuple.
+    carrier_code may differ from carrier_name when the AI identified the
+    carrier from the BL ref prefix (e.g. HUNICORN name but HAPAG LLOYD code).
+    """
     try:
         json_dir = cfg.SHIPMENTS_DIR / folder_name / "json"
         if not json_dir.exists():
-            return ""
+            return "", "", ""
 
         # Check MBL files first
+        mbl_found = False
         for name in ["MBL.json", "MBL1.json"]:
             p = json_dir / name
             if p.exists():
-                with open(p, "r") as f:
+                mbl_found = True
+                with open(p, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                carrier = (
-                    data.get("carrier_name")
-                    or data.get("carrier_code")
-                    or data.get("carrier")
-                    or data.get("shipping_line")
-                    or ""
-                ).strip()
-                if carrier:
-                    log.info("Carrier from MBL: '%s' (file: %s)", carrier, name)
-                    return carrier
+                carrier_name = (data.get("carrier_name") or "").strip()
+                carrier_code = (data.get("carrier_code") or "").strip()
+                ref_number   = (data.get("reference_number") or "").strip()
+                if carrier_name or carrier_code:
+                    log.info("Carrier from MBL: '%s' (code: %s, file: %s)",
+                             carrier_name, carrier_code, name)
+                    return carrier_name, carrier_code, ref_number
+
+        if mbl_found:
+            log.info("MBL found but has no carrier. Skipping HBL fallback.")
+            return "", "", ""
 
         # Fallback to HBL files
         for p in sorted(json_dir.glob("HBL*.json")):
-            with open(p, "r") as f:
+            with open(p, "r", encoding="utf-8") as f:
                 data = json.load(f)
-            carrier = (
-                data.get("carrier_name")
-                or data.get("carrier_code")
-                or data.get("carrier")
-                or data.get("shipping_line")
-                or ""
-            ).strip()
-            if carrier:
-                log.info("Carrier from HBL: '%s' (file: %s)", carrier, p.name)
-                return carrier
+            carrier_name = (data.get("carrier_name") or "").strip()
+            carrier_code = (data.get("carrier_code") or "").strip()
+            ref_number   = (data.get("reference_number") or "").strip()
+            if carrier_name or carrier_code:
+                log.info("Carrier from HBL: '%s' (code: %s, file: %s)",
+                         carrier_name, carrier_code, p.name)
+                return carrier_name, carrier_code, ref_number
 
     except Exception as e:
         log.warning("_get_carrier_from_folder error: %s", e)
-    return ""
+    return "", "", ""
+
 
 
 def _save_unsupported_fallback(folder_name: str, carrier_name: str):
@@ -116,7 +122,7 @@ def _save_unsupported_fallback(folder_name: str, carrier_name: str):
     try:
         existing = []
         if fallback_file.exists():
-            with open(fallback_file, "r") as f:
+            with open(fallback_file, "r", encoding="utf-8") as f:
                 existing = json.load(f)
 
         if not any(e.get("folder") == folder_name for e in existing):
@@ -125,7 +131,7 @@ def _save_unsupported_fallback(folder_name: str, carrier_name: str):
                 "carrier":   carrier_name,
                 "timestamp": datetime.now().isoformat(),
             })
-            with open(fallback_file, "w") as f:
+            with open(fallback_file, "w", encoding="utf-8") as f:
                 json.dump(existing, f, indent=2)
             log.info("Fallback saved: %s (carrier: %s)", folder_name, carrier_name)
     except Exception as e:
@@ -147,8 +153,8 @@ def _run_tracking_and_enqueue(folder_name: str, result: dict):
     try:
         from tracking.tracking import find_carrier_code, run_tracking_for_folder
 
-        # Step 1: Resolve carrier name
-        carrier_name = _get_carrier_from_folder(folder_name)
+        # Step 1: Resolve carrier info from JSON files on disk
+        carrier_name, carrier_code_from_file, ref_from_file = _get_carrier_from_folder(folder_name)
         if not carrier_name:
             carrier_name = (
                 result.get("carrier_name")
@@ -157,9 +163,127 @@ def _run_tracking_and_enqueue(folder_name: str, result: dict):
                 or result.get("shipping_line")
                 or ""
             ).strip()
+            carrier_code_from_file = (result.get("carrier_code") or "").strip()
+            ref_from_file = (result.get("reference_number") or "").strip()
 
-        # Step 2: Map to short code
+        # Step 2: Map to short code.
+        # Priority: try carrier_name first, then carrier_code from file
+        # (carrier_code is set by _fix_carrier_code from BL ref prefix — more reliable on MBLs
+        #  where Shipper box may contain NVOCC name instead of actual ocean carrier)
         short_code = find_carrier_code(carrier_name) if carrier_name else None
+        if not short_code and carrier_code_from_file:
+            short_code = find_carrier_code(carrier_code_from_file)
+            if short_code:
+                # carrier_code correctly identifies carrier; update carrier_name to match
+                log.info(
+                    "%s → carrier_name '%s' unresolved, but carrier_code '%s' resolved to '%s'",
+                    folder_name, carrier_name, carrier_code_from_file, short_code,
+                )
+                carrier_name = carrier_code_from_file  # use code as authoritative name
+
+        # Step 2b: BL reference prefix fallback
+        # If still no short_code, try resolving from the reference number prefix in the file.
+        # Handles cases like HLCUSZX2605ATUIO → HLC → HAPAG without needing parallel tracking.
+        if not short_code:
+            ref_upper = (ref_from_file or result.get("reference_number") or "").upper().strip()
+            # Import the same prefix table used by the extractor
+            from services.extractor import REF_PREFIX_TO_CARRIER
+            for prefix, (resolved_name, resolved_code) in REF_PREFIX_TO_CARRIER.items():
+                if ref_upper.startswith(prefix):
+                    short_code = find_carrier_code(resolved_name)
+                    if short_code:
+                        log.info(
+                            "%s → Resolved carrier from ref prefix '%s': name='%s' code='%s'",
+                            folder_name, prefix, resolved_name, short_code,
+                        )
+                        carrier_name = resolved_name
+                        # Patch MBL.json on disk so it shows the correct carrier
+                        json_dir = cfg.SHIPMENTS_DIR / folder_name / "json"
+                        for mname in ["MBL.json", "MBL1.json"]:
+                            mp = json_dir / mname
+                            if mp.exists():
+                                try:
+                                    with open(mp, "r", encoding="utf-8") as f: m_data = json.load(f)
+                                    if m_data.get("carrier_name") != resolved_name:
+                                        m_data["carrier_name"] = resolved_name
+                                        m_data["carrier_code"] = resolved_code
+                                        with open(mp, "w", encoding="utf-8") as f: json.dump(m_data, f, indent=2)
+                                        log.info("Patched %s carrier: '%s' → '%s'",
+                                                 mname, carrier_code_from_file or carrier_name, resolved_name)
+                                except Exception as ep:
+                                    log.warning("Could not patch %s: %s", mname, ep)
+                    break
+
+
+        reference_number = (ref_from_file or result.get("reference_number", "") or "").strip()
+        if not short_code and reference_number.startswith("2") and reference_number.isdigit():
+            log.info("%s → Unknown carrier with '2' prefix, attempting parallel tracking HAPAG vs MAERSK", folder_name)
+            from tracking.tracking import track_shipment_thread_safe
+            from concurrent.futures import ThreadPoolExecutor as TPE, as_completed
+
+            containers = []
+            for c in result.get("containers", []):
+                cno = (c.get("container_no") or "").strip().upper()
+                if cno and re.match(r'^[A-Z]{4}\d{6,7}$', cno):
+                    containers.append(cno)
+
+            if containers:
+                primary = containers[0]
+                tracking_path = str(cfg.SHIPMENTS_DIR / folder_name / "tracking")
+                (cfg.SHIPMENTS_DIR / folder_name / "tracking").mkdir(parents=True, exist_ok=True)
+                
+                with TPE(max_workers=2) as temp_ex:
+                    f_hapag = temp_ex.submit(track_shipment_thread_safe, "HAPAG", primary, tracking_path, None)
+                    f_maersk = temp_ex.submit(track_shipment_thread_safe, "MAERSK", primary, tracking_path, None)
+                    
+                    winner = None
+                    for future in as_completed([f_hapag, f_maersk]):
+                        try:
+                            tr_res = future.result()
+                            if tr_res and "error" not in tr_res and tr_res.get("all_events"):
+                                winner = "HAPAG" if future == f_hapag else "MAERSK"
+                                break
+                        except Exception:
+                            pass
+                            
+                if winner:
+                    log.info("%s → Parallel tracking won by %s", folder_name, winner)
+                    short_code = winner
+                    carrier_name = "HAPAG LLOYD" if winner == "HAPAG" else "MAERSK"
+                    result["carrier_name"] = carrier_name
+                    result["carrier_code"] = winner
+                    if reference_number.startswith("2"):
+                        prefix = "MAEU" if winner == "MAERSK" else "HLCU"
+                        result["reference_number"] = prefix + reference_number
+                    
+                    # Update MBL files
+                    json_dir = cfg.SHIPMENTS_DIR / folder_name / "json"
+                    for mname in ["MBL.json", "MBL1.json"]:
+                        mp = json_dir / mname
+                        if mp.exists():
+                            try:
+                                with open(mp, "r", encoding="utf-8") as f: m_data = json.load(f)
+                                m_data["carrier_name"] = carrier_name
+                                m_data["carrier_code"] = winner
+                                
+                                # Prefix the reference number with carrier code
+                                ref = (m_data.get("reference_number") or "").strip()
+                                if ref and ref.isdigit() and ref.startswith("2"):
+                                    prefix = "MAEU" if winner == "MAERSK" else "HLCU"
+                                    m_data["reference_number"] = prefix + ref
+                                    
+                                with open(mp, "w", encoding="utf-8") as f: json.dump(m_data, f, indent=2)
+                                log.info("Updated %s with successful parallel carrier %s and prefix", mname, winner)
+                            except Exception as e:
+                                log.error("Failed to update %s: %s", mname, e)
+            
+            # Since tracking is already done if winner is found, we can skip standard tracking
+            if winner:
+                push_to_queue(folder_name, folder_name, result)
+                add_log("WORKER", f"{folder_name}: parallel tracking succeeded ({carrier_name}) — queued")
+                with _active_lock:
+                    _active_folders.discard(folder_name)
+                return
 
         log.info("Dispatch: folder=%s, carrier='%s', code=%s, trackable=%s",
                  folder_name, carrier_name, short_code,

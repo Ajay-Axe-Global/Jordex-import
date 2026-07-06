@@ -1,0 +1,81 @@
+{
+  "document_type": "HOUSE BILL OF LADING",
+  "bl_type": "ORIGINAL",
+  "reference_number": "FSGZS2602977",
+  "shipper": "XINKAI CHRISTMAS GIFT (HK) LIMITED\nFLAT RM 1405 14/F THE BELGIAN 721-725 NATHAN\nROAD\nMONGKOK HONG KONG CHINA",
+  "consignee": "KOOPMAN INTERNATIONAL B.V.\nDISTELWEG 88 1031 HH AMSTERDAM\nTHE NETHERLANDS",
+  "notify": "KOOPMAN INTERNATIONAL B.V.\nDISTELWEG 88 1031 HH AMSTERDAM\nTHE NETHERLANDS",
+  "carrier_name": "FS INTERNATIONAL LIMITED",
+  "carrier_code": "FS INTERNATIONAL LIMITED",
+  "vessel": "CMA CGM PALAIS ROYAL",
+  "voyage": "V.0FMM6W1MA",
+  "port_of_loading": "YANTIAN",
+  "port_of_discharge": "ROTTERDAM",
+  "place_of_delivery": "ROTTERDAM",
+  "marks_and_numbers": "N/M",
+  "number_and_type_of_packages": "FIVE (5)X40'HQ CONTAINER(S) ONLY",
+  "description": "christmas decoration--santa\nclaus+moose+bear",
+  "shipped_on_board_date": "2026-07-03",
+  "containers": [
+    {
+      "container_no": "FSCU8887502",
+      "container_type": "40HC",
+      "seal_no": "OOLKYM4860",
+      "package_qty": "684",
+      "package_type": "CARTONS",
+      "gross_weight": "4104.000 KGS",
+      "measurement": "63.450 CBM",
+      "goods_description": "shipper's load & count &\nseal s.t.c",
+      "temperature": null
+    },
+    {
+      "container_no": "GCXU5160236",
+      "container_type": "40HC",
+      "seal_no": "OOLKOZ6489",
+      "package_qty": "343",
+      "package_type": "CARTONS",
+      "gross_weight": "4365.000 KGS",
+      "measurement": "63.850 CBM",
+      "goods_description": "shipper's load & count &\nseal s.t.c",
+      "temperature": null
+    },
+    {
+      "container_no": "OOCU5966472",
+      "container_type": "40HC",
+      "seal_no": "OOLKQZ6490",
+      "package_qty": "363",
+      "package_type": "CARTONS",
+      "gross_weight": "4285.000 KGS",
+      "measurement": "64.010 CBM",
+      "goods_description": "shipper's load & count &\nseal s.t.c",
+      "temperature": null
+    },
+    {
+      "container_no": "OOCU7629676",
+      "container_type": "40HC",
+      "seal_no": "OOLKQZ6488",
+      "package_qty": "347",
+      "package_type": "CARTONS",
+      "gross_weight": "4395.000 KGS",
+      "measurement": "64.170 CBM",
+      "goods_description": "shipper's load & count &\nseal s.t.c",
+      "temperature": null
+    },
+    {
+      "container_no": "UETU5359016",
+      "container_type": "40HC",
+      "seal_no": "OOLKQZ6482",
+      "package_qty": "809",
+      "package_type": "CARTONS",
+      "gross_weight": "3357.200 KGS",
+      "measurement": "64.230 CBM",
+      "goods_description": "shipper's load & count &\nseal s.t.c",
+      "temperature": null
+    }
+  ],
+  "total_gross_weight": "20506.200 KGS",
+  "total_measurement": "319.710 CBM",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "GUANGZHOU 03-JUL-2026",
+  "notify_same_as_consignee": true
+}

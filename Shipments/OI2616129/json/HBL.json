@@ -1,0 +1,37 @@
+{
+  "document_type": "HOUSE BILL OF LADING",
+  "bl_type": "ORIGINAL",
+  "reference_number": "FSTJS2600596",
+  "shipper": "BAZHOU ELITE IMPORT AND EXPORT TRADING CO.,LTD.\nEAST SIDE OF LANGDA ROAD, SHENGFANG\nTOWN,BAZHOU CITY",
+  "consignee": "POKETI-POKERTISCHE\nWALTHER-BOTHE STR.4(NAVI: OTTO HAHN\nSTR.75) ZIP CODE:D-48529 NORDHOM,GERMANY",
+  "notify": "POKETI-POKERTISCHE\nWALTHER-BOTHE STR.4(NAVI: OTTO HAHN\nSTR.75) ZIP CODE:D-48529 NORDHOM,GERMANY",
+  "carrier_name": "SHANGHAI FS CONTAINER LINE S.A.",
+  "carrier_code": "SHANGHAI FS CONTAINER LINE S.A.",
+  "vessel": "ESL DANA",
+  "voyage": "V.626S",
+  "port_of_loading": "XINGANG,CHINA",
+  "port_of_discharge": "ROTTERDAM",
+  "place_of_delivery": "ROTTERDAM",
+  "marks_and_numbers": "N/M",
+  "number_and_type_of_packages": "2250 PACKAGES",
+  "description": "dining chair",
+  "shipped_on_board_date": "2026-06-30",
+  "containers": [
+    {
+      "container_no": "TCNU1811230",
+      "container_type": "40HC",
+      "seal_no": "ML-CN6904583",
+      "package_qty": "2250",
+      "package_type": "PACKAGES",
+      "gross_weight": "12280.000 KGS",
+      "measurement": "68.000 CBM",
+      "goods_description": "dining chair",
+      "temperature": null
+    }
+  ],
+  "total_gross_weight": "12280.000 KGS",
+  "total_measurement": "68.000 CBM",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "TIANJIN 30-JUN-2026",
+  "notify_same_as_consignee": true
+}

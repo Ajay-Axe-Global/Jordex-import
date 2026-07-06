@@ -1,0 +1,174 @@
+{
+  "Parties": [
+    {
+      "field": "Shipper",
+      "jordex_value": "",
+      "document_value": "HUANGSHAN XINYU BAMBOO AND WOOD PRODUCTS CO.,LTD, HUAYANG INDUSTRIAL PARK, QIMEN, HUANGSHAN, ANHUI, CHINA",
+      "address_book_value": "huangshan xinyu bamboo and wood products co.,ltd, huayang industrial park, qimen, huangshan,",
+      "status": "ADDED"
+    },
+    {
+      "field": "Consignee",
+      "jordex_value": "Moso International B.V., Adam Smithweg 2, 1689 ZW, ZWAAG, Netherlands",
+      "document_value": "MOSO INTERNATIONAL BV, ADAM SMITHWEG 2, NL-1689 ZW ZWAAG, THE NETHERLANDS",
+      "address_book_value": "MOSO International B.V., Adam Smithweg 2",
+      "status": "MATCH"
+    },
+    {
+      "field": "Notify_party",
+      "jordex_value": "",
+      "document_value": "MOSO INTERNATIONAL BV, ADAM SMITHWEG 2, NL-1689 ZW ZWAAG, THE NETHERLANDS",
+      "address_book_value": "MOSO International B.V., Adam Smithweg 2",
+      "status": "ADDED"
+    }
+  ],
+  "Carrier": [
+    {
+      "field": "Carrier",
+      "jordex_value": "MAERSK",
+      "document_value": "MAEU",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "Vessel_Name",
+      "jordex_value": "",
+      "document_value": "DAMIETTA EXPRESS 626W",
+      "status": "ADDED",
+      "source": "tracking"
+    },
+    {
+      "field": "MBL_Type",
+      "jordex_value": "Original",
+      "document_value": "SEA WAYBILL",
+      "status": "MISMATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "MBL_Number",
+      "jordex_value": "",
+      "document_value": "272278275",
+      "status": "ADDED",
+      "source": "MBL"
+    },
+    {
+      "field": "HBL_Type",
+      "jordex_value": "",
+      "document_value": "ORIGINAL",
+      "status": "ADDED",
+      "source": "HBL"
+    },
+    {
+      "field": "HBL_Number",
+      "jordex_value": "",
+      "document_value": "FSSHS2603221",
+      "status": "ADDED",
+      "source": "HBL"
+    }
+  ],
+  "Cargo": [
+    {
+      "container": "MRSU2269309",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "",
+          "document_value": "MRSU2269309",
+          "status": "ADDED"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "32",
+          "status": "ADDED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "PALLETS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "26157.000 KGS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "47.600 CBM",
+          "status": "ADDED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "bamboo flooring",
+          "status": "ADDED"
+        }
+      ]
+    }
+  ],
+  "Compliance": [
+    {
+      "field": "customs_agent",
+      "jordex_value": "",
+      "document_value": "Jordex Customs and Compliance B.V.",
+      "status": "ADDED"
+    }
+  ],
+  "Routing": [
+    {
+      "container": "UNKNOWN",
+      "fields": [
+        {
+          "field": "Departure",
+          "jordex_value": "27-06-2026 00:00",
+          "document_value": "29-06-2026",
+          "status": "MISMATCH"
+        },
+        {
+          "field": "Arrival",
+          "jordex_value": "08-08-2026 00:00",
+          "document_value": "08-08-2026",
+          "status": "MATCH"
+        },
+        {
+          "field": "Port_of_Loading",
+          "jordex_value": "Shanghai Pt, China (CNSHG)",
+          "document_value": "Shanghai pt",
+          "status": "MATCH"
+        },
+        {
+          "field": "Port_of_Discharge",
+          "jordex_value": "Rotterdam, Netherlands (NLRTM)",
+          "document_value": "Rotterdam",
+          "status": "MATCH"
+        },
+        {
+          "field": "Voyage",
+          "jordex_value": "",
+          "document_value": "626W",
+          "status": "ADDED"
+        },
+        {
+          "field": "Destination_Terminal",
+          "jordex_value": "",
+          "document_value": "APM 2 TERMINAL MAASVLAKTE II",
+          "status": "ADDED"
+        }
+      ],
+      "transshipments": []
+    }
+  ],
+  "mismatch_count": 17,
+  "scraped_at": "2026-07-06T17:29:02",
+  "is_oocl": false,
+  "is_direct": false
+}

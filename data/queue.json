@@ -1,118 +1,125 @@
 [
   {
-    "oi_number": "OI2613026",
-    "folder": "OI2613026",
+    "oi_number": "OI2615982",
+    "folder": "OI2615982",
     "status": "scraped",
-    "queued_at": "2026-06-10T14:24:30.311485",
-    "extraction_summary": {}
-  },
-  {
-    "oi_number": "OI2616101",
-    "folder": "OI2616101",
-    "status": "scraped",
-    "queued_at": "2026-06-10T14:26:04.368656",
-    "extraction_summary": {}
-  },
-  {
-    "oi_number": "OI2617092",
-    "folder": "OI2617092",
-    "status": "scraped",
-    "queued_at": "2026-06-10T14:26:04.368656",
-    "extraction_summary": {}
-  },
-  {
-    "oi_number": "OI2613130",
-    "folder": "OI2613130",
-    "status": "scraped",
-    "queued_at": "2026-06-10T14:54:35.843577",
-    "extraction_summary": {}
-  },
-  {
-    "oi_number": "OI2615885",
-    "folder": "OI2615885",
-    "status": "scraped",
-    "queued_at": "2026-06-10T14:54:35.844582",
-    "extraction_summary": {}
-  },
-  {
-    "oi_number": "OI2613170",
-    "folder": "OI2613170",
-    "status": "scraped",
-    "queued_at": "2026-06-10T15:00:57.477049",
-    "extraction_summary": {}
-  },
-  {
-    "oi_number": "OI2614957",
-    "folder": "OI2614957",
-    "status": "scraped",
-    "queued_at": "2026-06-10T15:00:57.477049",
-    "extraction_summary": {}
-  },
-  {
-    "oi_number": "OI2617085",
-    "folder": "OI2617085",
-    "status": "scraped",
-    "queued_at": "2026-06-10T15:00:57.479382",
-    "extraction_summary": {}
-  },
-  {
-    "oi_number": "OI2616054",
-    "folder": "OI2616054",
-    "status": "scraped",
-    "queued_at": "2026-06-10T16:48:59.120665",
-    "extraction_summary": {}
-  },
-  {
-    "oi_number": "OI2617628",
-    "folder": "OI2617628",
-    "status": "scraped",
-    "queued_at": "2026-06-10T16:51:14.750927",
-    "extraction_summary": {}
-  },
-  {
-    "oi_number": "OI2616936",
-    "folder": "OI2616936",
-    "status": "scraped",
-    "queued_at": "2026-06-10T16:51:22.821925",
+    "queued_at": "2026-07-06T15:53:10.336361",
     "extraction_summary": {
-      "document_type": "HOUSE BILL OF LADING",
+      "document_type": "MASTER BILL OF LADING",
       "bl_type": "ORIGINAL",
-      "reference_number": "FSGZS2602504",
-      "vessel": null,
+      "reference_number": "OOLU2329699211",
+      "vessel": "CMA CGM PALAIS ROYAL",
       "port_of_loading": "YANTIAN",
       "port_of_discharge": "ROTTERDAM",
-      "consignee": "EMERALD ETERNAL GREEN BV EINDHOVEN\nPARK FORUM 1201\n5657 HK EINDHOVEN",
-      "containers": 2
-    }
-  },
-  {
-    "oi_number": "OI2616924",
-    "folder": "OI2616924",
-    "status": "scraped",
-    "queued_at": "2026-06-10T16:51:37.070603",
-    "extraction_summary": {
-      "document_type": "HOUSE BILL OF LADING",
-      "bl_type": "ORIGINAL",
-      "reference_number": "FSGZS2602502",
-      "vessel": null,
-      "port_of_loading": "YANTIAN",
-      "port_of_discharge": "ROTTERDAM",
-      "consignee": "EMERALD ETERNAL GREEN BV EINDHOVEN\nPARK FORUM 1201\n5657 HK EINDHOVEN",
+      "consignee": "JORDEX SHIPPING &\nFORWARDING\nBV\nAMBACHTSWEG 6, 3161 GL RHOON\nTHE NETHERLANDS",
       "containers": 1
     }
   },
   {
-    "oi_number": "OI2614947",
-    "folder": "OI2614947",
+    "oi_number": "OI2617871",
+    "folder": "OI2617871",
     "status": "scraped",
-    "queued_at": "2026-06-10T18:44:53.848216",
+    "queued_at": "2026-07-06T15:56:06.746723",
     "extraction_summary": {}
   },
   {
-    "oi_number": "OI2619869",
-    "folder": "OI2619869",
+    "oi_number": "OI2620571",
+    "folder": "OI2620571",
     "status": "scraped",
-    "queued_at": "2026-06-10T19:22:44.322359",
+    "queued_at": "2026-07-06T15:56:06.757422",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2618764",
+    "folder": "OI2618764",
+    "status": "scraped",
+    "queued_at": "2026-07-06T16:03:27.072187",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2619988",
+    "folder": "OI2619988",
+    "status": "scraped",
+    "queued_at": "2026-07-06T16:03:27.090146",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2622359",
+    "folder": "OI2622359",
+    "status": "scraped",
+    "queued_at": "2026-07-06T16:03:27.108833",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2613316",
+    "folder": "OI2613316",
+    "status": "scraped",
+    "queued_at": "2026-07-06T16:11:48.814761",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2616129",
+    "folder": "OI2616129",
+    "status": "scraped",
+    "queued_at": "2026-07-06T16:11:48.829018",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2618082",
+    "folder": "OI2618082",
+    "status": "scraped",
+    "queued_at": "2026-07-06T16:11:48.844395",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2621597",
+    "folder": "OI2621597",
+    "status": "scraped",
+    "queued_at": "2026-07-06T17:20:32.134874",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2619262",
+    "folder": "OI2619262",
+    "status": "scraped",
+    "queued_at": "2026-07-06T17:20:58.702958",
+    "extraction_summary": {
+      "document_type": "MASTER BILL OF LADING",
+      "bl_type": "SEA WAYBILL",
+      "reference_number": "OOLU2330067780",
+      "vessel": "CMA CGM PALAIS ROYAL",
+      "port_of_loading": "SHANGHAI",
+      "port_of_discharge": "ROTTERDAM",
+      "consignee": "JORDEX SHIPPING & FORWARDING BV\nAMBACHTSWEG 6, 3161 GL RHOON\nTHE NETHERLANDS",
+      "containers": 2
+    }
+  },
+  {
+    "oi_number": "OI2621547",
+    "folder": "OI2621547",
+    "status": "scraped",
+    "queued_at": "2026-07-06T17:26:08.664993",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2623058",
+    "folder": "OI2623058",
+    "status": "scraped",
+    "queued_at": "2026-07-06T17:26:08.686025",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2619366",
+    "folder": "OI2619366",
+    "status": "scraped",
+    "queued_at": "2026-07-06T17:33:30.278305",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2622938",
+    "folder": "OI2622938",
+    "status": "scraped",
+    "queued_at": "2026-07-06T17:33:30.302335",
     "extraction_summary": {}
   }
 ]

@@ -1,0 +1,48 @@
+{
+  "document_type": "HOUSE BILL OF LADING",
+  "bl_type": "ORIGINAL",
+  "reference_number": "FSGZS2602998",
+  "shipper": "NINGBO SIDENGLI IMP. & EXP. CO.,LTD\nROOM 2104, 21 FLOOR, BLOCK B GAOQIAO CHAMBER OF\nCOMMERCE BUILDING, NO. 388 HUIXIAN ROAD, GAOQIAO\nTOWN, HAISHU DISTRICT,",
+  "consignee": "KOOPMAN INTERNATIONAL BV\nDISTELWEG 88,1031 HH AMSTERDAM\nTHE NETHERLANDS",
+  "notify": "KOOPMAN INTERNATIONAL BV\nDISTELWEG 88,1031 HH AMSTERDAM\nTHE NETHERLANDS",
+  "carrier_name": "FS INTERNATIONAL LIMITED",
+  "carrier_code": "FS INTERNATIONAL LIMITED",
+  "vessel": "CMA CGM PALAIS ROYAL",
+  "voyage": "V.0FMM6W1MA",
+  "port_of_loading": "YANTIAN",
+  "port_of_discharge": "ROTTERDAM",
+  "place_of_delivery": "ROTTERDAM",
+  "marks_and_numbers": "N/M",
+  "number_and_type_of_packages": "5330 CARTONS",
+  "description": "grill plate\npeeling knife\ncasserole\nsauce pan\npan\npan\npress\ncasserole",
+  "shipped_on_board_date": "2026-07-03",
+  "containers": [
+    {
+      "container_no": "OOCU6211212",
+      "container_type": "40HC",
+      "seal_no": "OOLKYG6103",
+      "package_qty": "3151",
+      "package_type": "CARTONS",
+      "gross_weight": "25533.000 KGS",
+      "measurement": "57.450 CBM",
+      "goods_description": "grill plate\npeeling knife\ncasserole\nsauce pan\npan\npan\npress\ncasserole",
+      "temperature": null
+    },
+    {
+      "container_no": "CBHU8923768",
+      "container_type": "40HC",
+      "seal_no": "OOLKYN0718",
+      "package_qty": "2179",
+      "package_type": "CARTONS",
+      "gross_weight": "23665.500 KGS",
+      "measurement": "59.850 CBM",
+      "goods_description": "grill plate\npeeling knife\ncasserole\nsauce pan\npan\npan\npress\ncasserole",
+      "temperature": null
+    }
+  ],
+  "total_gross_weight": "49198.500 KGS",
+  "total_measurement": "117.300 CBM",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "GUANGZHOU 03-JUL-2026",
+  "notify_same_as_consignee": true
+}

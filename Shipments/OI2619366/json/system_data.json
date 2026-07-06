@@ -1,0 +1,102 @@
+{
+  "Parties": {
+    "shipper": {
+      "name": "d&l premium foods corp",
+      "lines": [
+        "d&l premium foods corp",
+        "Lot 11 first industrial township-special ,economic zone purok 3",
+        "Tanauan",
+        "Philippines",
+        "Shipper ref:"
+      ],
+      "full": "d&l premium foods corp, Lot 11 first industrial township-special ,economic zone purok 3, Tanauan, Philippines, Shipper ref:",
+      "empty": false
+    },
+    "consignee": {
+      "name": "olvea vegetable oils",
+      "lines": [
+        "olvea vegetable oils",
+        "parc d'activites des hautes falaises rue jean paumier",
+        "76400, saint leo",
+        "France",
+        "Consignee ref:",
+        "P216304"
+      ],
+      "full": "olvea vegetable oils, parc d'activites des hautes falaises rue jean paumier, 76400, saint leo, France, Consignee ref:, P216304",
+      "empty": false
+    },
+    "notify_party": {
+      "name": "olvea vegetable oils",
+      "lines": [
+        "olvea vegetable oils",
+        "parc d'activites des hautes falaises rue jean paumier",
+        "76400, saint leo",
+        "France"
+      ],
+      "full": "olvea vegetable oils, parc d'activites des hautes falaises rue jean paumier, 76400, saint leo, France",
+      "empty": false
+    }
+  },
+  "Carrier": {
+    "carrier": "Ocean Network Express Pte Ltd",
+    "masterBLNumber": "ONEYMNLG23818600",
+    "houseBLNumber": "CBPLEH26-2941",
+    "vesselName": "ONE INSPIRATION (9939149)",
+    "mblType": "Original",
+    "hblType": "Original"
+  },
+  "Cargo": [
+    {
+      "container_no": "ONEU2503551",
+      "container_type": "20' container - 22G0",
+      "qty": "20",
+      "package_type": "Package",
+      "volume": "25.000 m3",
+      "weight": "19,710.00 kg",
+      "goods_description": "ORGANIC RBD COCONUT OIL LMM\nPACKING: 20 X 915 KGS PER PAPER IBC WITH 220V\nHEATING PAD",
+      "customs_reference": "ONEYMNLG23818600"
+    }
+  ],
+  "Compliance": {
+    "customs_agent": "Jordex Customs and Compliance B.V., Kleidijk 90D, 3161 EK, RHOON, Netherlands"
+  },
+  "Routing": {
+    "containers": [
+      {
+        "container_index": 0,
+        "sidebar_text": "20' container\n\nONEU2503551",
+        "container_no": "ONEU2503551",
+        "container_type": "20' container",
+        "lane": {
+          "departure_original": "15-06-2026 00:00",
+          "departure_update": "16-06-2026 12:59",
+          "arrival_original": "21-08-2026 00:00",
+          "arrival_update": "21-08-2026 17:30",
+          "port_of_loading": "Manila, Philippines (PHMNL)",
+          "port_of_discharge": "Le Havre, France (FRLEH)",
+          "voyage": "0028S",
+          "destination_terminal": "",
+          "arrival_voyage": "",
+          "pre_carriage": {
+            "date": "",
+            "place": ""
+          },
+          "transshipments": [
+            {
+              "harbour": "Singapore, Singapore (SGSIN)",
+              "eta": "22-06-2026 00:00",
+              "etd": "30-06-2026 00:00",
+              "voyage": "081W"
+            },
+            {
+              "harbour": "Rotterdam, Netherlands (NLRTM)",
+              "eta": "30-07-2026 00:00",
+              "etd": "13-08-2026 00:00",
+              "voyage": "008E"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "Parties": {
+    "shipper": {
+      "name": "century pacific agricultural ventures inc.",
+      "lines": [
+        "century pacific agricultural ventures inc.",
+        "millennium industrial economic zone",
+        "DAVAO",
+        "Philippines",
+        "Shipper ref:"
+      ],
+      "full": "century pacific agricultural ventures inc., millennium industrial economic zone, DAVAO, Philippines, Shipper ref:",
+      "empty": false
+    },
+    "consignee": {
+      "name": "Catz International B.V.",
+      "lines": [
+        "Catz International B.V.",
+        "Boompjes 40",
+        "3011XB, Rotterdam",
+        "Netherlands",
+        "Consignee ref:",
+        "P216367"
+      ],
+      "full": "Catz International B.V., Boompjes 40, 3011XB, Rotterdam, Netherlands, Consignee ref:, P216367",
+      "empty": false
+    },
+    "notify_party": {
+      "name": "Catz International B.V.",
+      "lines": [
+        "Catz International B.V.",
+        "Boompjes 40",
+        "3011XB, Rotterdam",
+        "Netherlands"
+      ],
+      "full": "Catz International B.V., Boompjes 40, 3011XB, Rotterdam, Netherlands",
+      "empty": false
+    }
+  },
+  "Carrier": {
+    "carrier": "MAERSK",
+    "masterBLNumber": "MAEU271289556",
+    "houseBLNumber": "CBPRTM26-2918",
+    "vesselName": "DAMIETTA EXPRESS (9543108)",
+    "mblType": "Sea Waybill",
+    "hblType": "Original"
+  },
+  "Cargo": [
+    {
+      "container_no": "",
+      "container_type": "",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    }
+  ],
+  "Compliance": {
+    "customs_agent": ""
+  },
+  "Routing": {
+    "containers": []
+  }
+}

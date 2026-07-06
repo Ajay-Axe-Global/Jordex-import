@@ -38,7 +38,7 @@ def load_queue() -> list:
     with _queue_lock:
         if cfg.QUEUE_FILE.exists():
             try:
-                with open(cfg.QUEUE_FILE, "r") as f:
+                with open(cfg.QUEUE_FILE, "r", encoding="utf-8") as f:
                     return json.load(f)
             except (json.JSONDecodeError, IOError) as e:
                 import shutil
@@ -56,7 +56,7 @@ def save_queue(data: list):
     """Persist the processing queue to disk."""
     with _queue_lock:
         cfg.DATA_DIR.mkdir(exist_ok=True)
-        with open(cfg.QUEUE_FILE, "w") as f:
+        with open(cfg.QUEUE_FILE, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
 
 
@@ -90,6 +90,22 @@ def push_to_queue(oi_number: str, folder: str, extraction_data: dict):
         })
         save_queue(queue)
         log.info("Queue: pushed %s", oi_number)
+
+        # ── Track in SQLite (non-critical) ────────────────────────
+        try:
+            from services.db import upsert_oi
+            upsert_oi(
+                oi_number,
+                status='pending',
+                carrier=extraction_data.get('carrier_code') or extraction_data.get('carrier_name') or '',
+                pol=extraction_data.get('port_of_loading') or '',
+                pod=extraction_data.get('port_of_discharge') or '',
+                vessel=extraction_data.get('vessel') or '',
+                queued_at=datetime.now().isoformat(),
+            )
+        except Exception as _e:
+            log.debug("upsert_oi pending failed (non-critical): %s", _e)
+
         return True
 
 
@@ -160,6 +176,10 @@ def recover_pending_queue():
                 })
                 changed = True
                 log.info("Queue Recovery: Re-queued orphaned shipment %s", oi_number)
+                try:
+                    from services.db import upsert_oi
+                    upsert_oi(oi_number, status='pending', queued_at=datetime.now().isoformat())
+                except Exception: pass
         elif has_comparison:
             # If it has comparison but is stuck in pending or queued_update
             if queue_item and queue_item.get("status") in ["pending", "queued_update"]:
@@ -227,7 +247,7 @@ def load_tracker() -> dict:
     with _tracker_lock:
         if cfg.TRACKER_FILE.exists():
             try:
-                with open(cfg.TRACKER_FILE, "r") as f:
+                with open(cfg.TRACKER_FILE, "r", encoding="utf-8") as f:
                     return json.load(f)
             except (json.JSONDecodeError, IOError):
                 log.warning("Tracker file corrupted, returning empty dict")
@@ -239,7 +259,7 @@ def save_tracker(data: dict):
     """Persist the tracker to disk."""
     with _tracker_lock:
         cfg.DATA_DIR.mkdir(exist_ok=True)
-        with open(cfg.TRACKER_FILE, "w") as f:
+        with open(cfg.TRACKER_FILE, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
 
 
@@ -263,7 +283,7 @@ def add_log(action: str, detail: str = ""):
         logs = []
         try:
             if cfg.LOG_FILE.exists():
-                with open(cfg.LOG_FILE, "r") as f:
+                with open(cfg.LOG_FILE, "r", encoding="utf-8") as f:
                     logs = json.load(f)
         except (json.JSONDecodeError, ValueError, IOError):
             logs = []
@@ -276,7 +296,7 @@ def add_log(action: str, detail: str = ""):
         logs = logs[:cfg.LOG_MAX_LINES]
 
         cfg.DATA_DIR.mkdir(exist_ok=True)
-        with open(cfg.LOG_FILE, "w") as f:
+        with open(cfg.LOG_FILE, "w", encoding="utf-8") as f:
             json.dump(logs, f, indent=2)
 
     log.info("[%s] %s", action, detail)
@@ -287,7 +307,7 @@ def get_logs(limit: int = 50) -> list:
     with _log_lock:
         if cfg.LOG_FILE.exists():
             try:
-                with open(cfg.LOG_FILE, "r") as f:
+                with open(cfg.LOG_FILE, "r", encoding="utf-8") as f:
                     logs = json.load(f)
                     return logs[:limit]
             except (json.JSONDecodeError, ValueError, IOError):
@@ -305,7 +325,7 @@ def load_mode() -> str:
     with _mode_lock:
         if cfg.WORKER_MODE_FILE.exists():
             try:
-                with open(cfg.WORKER_MODE_FILE, "r") as f:
+                with open(cfg.WORKER_MODE_FILE, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     return data.get("mode", "manual")
             except (json.JSONDecodeError, IOError):
@@ -317,7 +337,7 @@ def save_mode(mode: str):
     """Persist worker mode to disk."""
     with _mode_lock:
         cfg.DATA_DIR.mkdir(exist_ok=True)
-        with open(cfg.WORKER_MODE_FILE, "w") as f:
+        with open(cfg.WORKER_MODE_FILE, "w", encoding="utf-8") as f:
             json.dump({"mode": mode, "updated": datetime.now().isoformat()}, f)
 
 
@@ -329,7 +349,7 @@ def load_settings() -> dict:
     """Load import process settings."""
     if cfg.SETTINGS_FILE.exists():
         try:
-            with open(cfg.SETTINGS_FILE, "r") as f:
+            with open(cfg.SETTINGS_FILE, "r", encoding="utf-8") as f:
                 return json.load(f)
         except (json.JSONDecodeError, IOError):
             pass
@@ -339,5 +359,5 @@ def load_settings() -> dict:
 def save_settings(data: dict):
     """Persist import process settings."""
     cfg.DATA_DIR.mkdir(exist_ok=True)
-    with open(cfg.SETTINGS_FILE, "w") as f:
+    with open(cfg.SETTINGS_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)

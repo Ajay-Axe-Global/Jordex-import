@@ -7,3 +7,5 @@ docx2pdf
 json-repair
 playwright-stealth
 scrapling
+bcrypt
+openpyxl

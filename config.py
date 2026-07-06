@@ -60,6 +60,7 @@ class _Config:
     TOKEN_FILE:       Path = _PROJECT_ROOT / "data" / "token.json"
     WORKER_MODE_FILE: Path = _PROJECT_ROOT / "data" / "worker_mode.json"
     SETTINGS_FILE:    Path = _PROJECT_ROOT / "data" / "import_settings.json"
+    DB_FILE:          Path = _PROJECT_ROOT / "data" / "jordex.db"
 
     # ── Flask ─────────────────────────────────────────────────
     FLASK_SECRET_KEY: str  = _env("FLASK_SECRET_KEY", "dev-secret-key-change-me")
@@ -93,8 +94,8 @@ class _Config:
     # ── Gemini AI ─────────────────────────────────────────────
     GEMINI_API_KEY:     str = _env("GEMINI_API_KEY")
     GEMINI_MODEL_FAST:  str = _env("GEMINI_MODEL_FAST", "gemini-2.5-flash-lite")
-    GEMINI_MODEL_SMART: str = _env("GEMINI_MODEL_SMART", "gemini-2.5-flash")
-    GEMINI_MODEL_VISION:str = _env("GEMINI_MODEL_VISION", "gemini-2.5-flash")
+    GEMINI_MODEL_SMART: str = _env("GEMINI_MODEL_SMART", "gemini-2.5-flash-lite")
+    GEMINI_MODEL_VISION:str = _env("GEMINI_MODEL_VISION", "gemini-2.5-flash-lite")
 
     GEMINI_MAX_EXTRACTION_TOKENS:  int = _env_int("GEMINI_MAX_EXTRACTION_TOKENS", 8192)
     GEMINI_MAX_COMPARISON_TOKENS:  int = _env_int("GEMINI_MAX_COMPARISON_TOKENS", 8192)

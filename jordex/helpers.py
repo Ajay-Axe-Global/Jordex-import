@@ -139,8 +139,8 @@ PACKAGE_TYPE_MAP = {
 }
 
 CONTAINER_TYPE_MAP = {
-    "20GP": "20' General Purpose", "20G0": "20' General Purpose", "20G1": "20' General Purpose",
-    "40GP": "40' General Purpose", "40G0": "40' General Purpose", "40G1": "40' General Purpose",
+    "20GP": "20' container - 22G0", "20G0": "20' container - 22G0", "20G1": "20' container - 22G0",
+    "40GP": "40' container - 42G0", "40G0": "40' container - 42G0", "40G1": "40' container - 42G0",
     "40HC": "40' high cube - 45G0", "40H0": "40' high cube - 45G0", "40HQ": "40' high cube - 45G0",
     "45HC": "45' High Cube",
     "20RF": "20' Reefer", "40RF": "40' Reefer", "40RH": "40' Reefer High Cube",
@@ -180,13 +180,13 @@ def normalize_container_type(raw_val: str) -> str:
         if "RF" in v or "REEFER" in v: return "20' Reefer"
         if "OT" in v: return "20' Open Top"
         if "FR" in v: return "20' Flat Rack"
-        return "20' General Purpose"
+        return "20' container - 22G0"
     if v.startswith("40"):
         if "RF" in v or "REEFER" in v: return "40' Reefer"
         if "OT" in v: return "40' Open Top"
         if "FR" in v: return "40' Flat Rack"
         if "HC" in v or "H0" in v or "HQ" in v: return "40' high cube - 45G0"
-        return "40' General Purpose"
+        return "40' container - 42G0"
     return v
 
 

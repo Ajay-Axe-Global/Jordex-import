@@ -22,6 +22,7 @@ import base64
 import requests
 
 from config import cfg, get_logger
+from services.db import log_llm_call
 
 log = get_logger(__name__)
 
@@ -68,7 +69,7 @@ CARRIER_NAME_TO_CODE = {
 }
 
 # ISO 6346 container number pattern
-CONTAINER_PATTERN = re.compile(r'[A-Z]{4}\d{7}')
+CONTAINER_PATTERN = re.compile(r'(?<![A-Z])[A-Z]{4}\d{7}(?!\d)')
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -87,7 +88,7 @@ Read the TITLE, HEADER, and FIRST FEW LINES of the document carefully.
 
 CHECK FOR THESE NON-BL INDICATORS FIRST:
   - Words: "DEBIT NOTE", "CREDIT NOTE", "INVOICE", "ARRIVAL NOTICE",
-    "BOOKING CONFIRMATION", "PACKING LIST", "CERTIFICATE OF ORIGIN"
+    "BOOKING CONFIRMATION", "PACKING LIST", "CERTIFICATE OF ORIGIN", "PRE-ALERT", "PRE ALERT"
   - Currency amounts: USD, EUR, GBP followed by numbers (e.g. USD 35.00)
   - Charge codes: DR, CR, RATE, AMOUNT, TOTAL, PER CONTAINER
   - Billing language: "Bill To", "Invoice No", "Due Date", "Payment Terms"
@@ -99,6 +100,11 @@ A DEBIT NOTE typically contains:
   - Currency charges (e.g. USD 35.00/CONTAINER)
   - May reference a BL number, vessel, port — but it is NOT a BL itself
   - It is a financial document, not a transport document
+
+A PRE-ALERT typically contains:
+  - Header saying "PRE-ALERT" or "PRE ALERT"
+  - Used to notify the agent of an upcoming shipment
+  - Not a BL itself
 
 AN ARRIVAL NOTICE typically contains:
   - Header saying "ARRIVAL NOTICE" or "NOTICE OF ARRIVAL"
@@ -123,22 +129,12 @@ MANDATORY document_title values (pick the BEST match):
   - Header contains "PACKING LIST" → "PACKING LIST"
   - Header contains "CERTIFICATE OF ORIGIN" → "CERTIFICATE OF ORIGIN"
   - Header contains "BOOKING CONFIRMATION" → "BOOKING CONFIRMATION"
-  - INVOICE CLASSIFICATION RULES:
-      CRITICAL: If the document contains the word "INVOICE" or "INVOICE NO." prominently in the header/top right, it is ALWAYS an Invoice. Even if it lists House B/L numbers or shipment references in the body, DO NOT extract it as a Bill of Lading. It is an Invoice!
-      Step A: Find the BILL TO / CONSIGNEE / CLIENT / ADDRESSED TO / To: / TO section of the invoice.
-             This is the party being BILLED (not the shipper, not the consignee of the shipment).
-      Step B: If that party contains "JORDEX" (any variation like JORDEX SHIPPING, JORDEX BV,
-             JORDEX FORWARDING) → document_title = "AGENT INVOICE". CRITICAL: If Jordex is listed in the "To:" or "Bill To" section, it is STRICTLY an AGENT INVOICE.
-      Step C: If that party is any OTHER company (exporter, manufacturer, etc.) →
-             document_title = "COMMERCIAL INVOICE"
-      Step D: If unclear or no bill-to party found → document_title = "COMMERCIAL INVOICE" (default)
-      
-      CRITICAL INVOICE RULE: There are ONLY two invoice types: "AGENT INVOICE" and "COMMERCIAL INVOICE".
-      If the document is ANY kind of invoice (e.g., "PROFORMA INVOICE", "EXPORT INVOICE", "TAX INVOICE"),
-      you MUST classify it as either "AGENT INVOICE" or "COMMERCIAL INVOICE" based on the Jordex addressee rule.
-      NEVER return "INVOICE", "PROFORMA INVOICE", or any other invoice variant.
-  - Header contains "DELIVERY ORDER" or "RELEASE ORDER" → "DELIVERY ORDER"
-  - Header contains "INSURANCE" → "INSURANCE CERTIFICATE"
+  - Header contains "PRE-ALERT" or "PRE ALERT" → "PRE-ALERT"
+  - Header contains "INVOICE" or "TAX INVOICE":
+      If the word "JORDEX" appears ANYWHERE on the invoice (e.g., as Addressee, Bill To) → "AGENT INVOICE"
+      If "JORDEX" does NOT appear → "COMMERCIAL INVOICE"
+      CRITICAL: NEVER return just "INVOICE". Always choose AGENT INVOICE or COMMERCIAL INVOICE.
+  - Header contains "DELIVERY ORDER" → "DELIVERY ORDER"
   - Header contains "MANIFEST" → "MANIFEST"
   - Anything else → Use the EXACT header text (e.g. "FREIGHT INVOICE", "STORAGE NOTICE")
   
@@ -177,13 +173,15 @@ Read the CONSIGNEE box on the document:
     document_type = "HOUSE BILL OF LADING"
     Example: "UNDIES INTERNATIONAL B.V., PROF. EYKMANWEG 21-23, 5144 ND WAALWIJK"
 
-  RULE C: If the document has a prominent ocean carrier logo or name at the top that EXACTLY matches one of these top-tier carriers (MSC, Maersk, ONE, Evergreen, Yang Ming, Hapag-Lloyd, COSCO, HMM, ZIM, PIL, OOCL, Wan Hai, CMA), it is a "MASTER BILL OF LADING". 
-    CRITICAL: House Bills of Lading (HBLs) often have prominent logos and headers for freight forwarders (e.g., "SHANGHAI FS CONTAINER LINE S.A.", "KUEHNE + NAGEL", "DB SCHENKER"). If the logo/header is NOT on the top-tier list above, it is a HOUSE BILL OF LADING.
+- "FOR DELIVERY, PLEASE APPLY TO" is a DELIVERY AGENT section, NOT the consignee.
+  - If the document has both a CONSIGNEE box AND a "FOR DELIVERY" box,
+    ONLY read the CONSIGNEE box. IGNORE the "FOR DELIVERY" section entirely.
+  - JORDEX appearing in "FOR DELIVERY, PLEASE APPLY TO" does NOT make it an MBL.
 
-CRITICAL TIE-BREAKER:
+CRITICAL:
   - The document header (e.g. "SEA WAYBILL") does NOT determine MBL vs HBL.
   - JORDEX in Delivery Agent, Notify, or Also Notify does NOT count.
-  - ONLY the CONSIGNEE box determines MBL vs HBL. If the Consignee is NOT Jordex, it is almost ALWAYS a "HOUSE BILL OF LADING". Do NOT override this with Rule C unless the carrier is definitively on the top-tier list above.
+  - ONLY the CONSIGNEE box determines MBL vs HBL.
   - NEVER output "SEA WAYBILL" or any other text as document_type.
 
 =====================================================================
@@ -198,8 +196,14 @@ How to determine:
   - Find "No. of original B(s)/L" or "original bills of lading have been signed"
   - If the number is 3, THREE → bl_type = "ORIGINAL"
   - If the number is 0, 1, ZERO, ONE, NIL → bl_type = "SEA WAYBILL"
-  - If the document header says "SEA WAYBILL" or "NON NEGOTIABLE" → bl_type = "SEA WAYBILL"
+  - If the document TITLE/HEADER explicitly says "SEA WAYBILL" → bl_type = "SEA WAYBILL"
   - If no originals count is mentioned → bl_type = "ORIGINAL"
+
+CRITICAL — COPY WATERMARKS:
+  - "COPY NON-NEGOTIABLE", "NON-NEGOTIABLE COPY", "COPY", "ORIGINAL" printed as watermarks
+    or stamps DO NOT indicate a Sea Waybill. These are copy/print status markings.
+  - A watermark like "COPY NON-NEGOTIABLE" at the bottom of the page is NOT the document title.
+  - ONLY classify as Sea Waybill if the actual document HEADER/TITLE says "SEA WAYBILL".
 
 Output ONLY "ORIGINAL" or "SEA WAYBILL" as the bl_type value.
 Do NOT output the raw text like "THREE(3)" or "0". Resolve it.
@@ -226,19 +230,11 @@ WHERE TO FIND THE FULL NUMBER:
   - Look at the labeled field: "B/L No.", "BL No.", "Waybill No."
   - Check the document header/title area
   - Look near the top-right corner of the document
-  - If the B/L No. field shows ONLY digits (e.g. "260335736"), scan the HEADER of the document
-    for a carrier code prefix (4 letters, e.g. "HLCU", "MAEU", "OOLU").
-    COMBINE prefix + digits = reference_number.
-    NEVER return a purely numeric reference_number.
+  - If you see only digits in the BL No field, scan NEARBY text for the prefix
 
-MULTIPLE HBLs IN ONE DOCUMENT:
-  - Some PDF files contain MULTIPLE House Bills of Lading (HBLs), each on a different page/sheet.
-  - You MUST compress numbers that share the same prefix to save space.
-  - Example: "NLLS26065576 / NLLS26065577 / NLLS26065578" MUST become "NLLS26065576/77/78"
-  - You must scan the ENTIRE document and combine all reference numbers into a single compressed string.
-
-SELF-CHECK: The reference_number should contain BOTH letters and digits.
-  If you have only digits, you are likely missing the prefix — look harder.
+SELF-CHECK: The reference_number usually contains BOTH letters and digits.
+  If you have only digits, you might be missing the prefix — look around. HOWEVER, some MBL numbers (especially Hapag-Lloyd or other direct carriers) are entirely numeric (e.g., starting with 2, like 270665003). Do NOT discard a valid reference number at the top-right just because it lacks letters.
+  NEVER extract an HS CODE (e.g. HS CODE 940360) as a reference number.
 
 =====================================================================
 STEP 5 — CONTAINER NUMBER (STRICT ISO 6346 PATTERN)
@@ -251,49 +247,52 @@ SELF-CHECK BEFORE RETURNING: Count the characters in your container_no value.
   - It MUST have EXACTLY 4 letters then EXACTLY 7 digits. No more, no less.
   - If your value has more than 4 letters or more/fewer than 7 digits, it is WRONG.
 
-VALID:   CAIU3221795 (C-A-I-U = 4 letters, 3221795 = 7 digits)
-VALID:   HLXU1215052, OOCU5376542, FANU1151538, TCLU7845231, ONEU6840355
+CRITICAL: The following are just examples of PATTERNS. DO NOT output these specific values (e.g., XXXX1111111) as the actual container number under any circumstances!
+VALID:   XXXX1111111 (X-X-X-X = 4 letters, 1111111 = 7 digits ✓)
+VALID:   YYYY2222222, ZZZZ3333333, EXAM4444444, TEST5555555
 INVALID: HLCUSZX2604CGUJ4 (7 letters + mixed — NOT a container, it is a BL reference!)
 INVALID: OOLU2168544270 (10 digits — too many digits, this is a BL number)
 INVALID: OOLJVU0265 (6 letters — too many letters)
 INVALID: FSNBS2604286 (5 letters — this is a BL reference number, NOT a container)
 
-COMMON MISTAKE — BL REFERENCE vs CONTAINER:
-  - BL/booking references (like HLCUSZX2604CGUJ4, FSNBS2604286) often appear NEAR
-    container numbers in parentheses or on the same line. They are NOT containers.
-    They have 5+ letters or mixed letter/digit patterns in the digit section.
-  - Container numbers are ALWAYS exactly 4 letters + 7 pure digits. No exceptions.
-
 WHERE CONTAINERS APPEAR IN COMPLEX LINES:
-  - Lines like: "(HLCUSZX2604CGUJ4) CAIU3221795/20' GP/HLK4005963/2700CTNS/19170.000KGS/29.300CBM"
+  RULE: Anything in parentheses (...) with 7+ characters is a BOOKING/SHIPMENT REFERENCE — IGNORE IT.
+  The container number is ALWAYS the 4-letter+7-digit pattern AFTER the closing parenthesis.
+
+  REAL EXAMPLE from actual documents (use this as your template):
+  "(HLCUSZX2605ATUI0) UACU4095320/20'GP/HLK6210822/2050CTNS/16195.000KGS/29.800CBM/"
+  "(HLCUSZX2605ATUI0) HLXU1290539/20'GP/HLK6210821/2050CTNS/16195.000KGS/29.800CBM"
+    - (HLCUSZX2605ATUI0) = BOOKING REFERENCE (16 chars, 5 letters then alphanumeric) — SKIP entirely
+    - UACU4095320 = CONTAINER 1 (U-A-C-U = 4 letters, 4095320 = 7 digits ✓)
+    - HLXU1290539 = CONTAINER 2 (H-L-X-U = 4 letters, 1290539 = 7 digits ✓)
+    - 20'GP → container_type = 20GP
+    - HLK6210822, HLK6210821 = seal numbers
+    - 2050CTNS → package_qty=2050, package_type=CTNS
+    - 16195.000KGS → gross_weight=16195.000 KGS
+    - 29.800CBM → measurement=29.800 CBM
+
+  - Lines like: "(HLCUSZX2604CGUJ4) XXXX1111111/20' GP/HLK4005963/2700CTNS/19170.000KGS/29.300CBM"
     The parenthesized value (HLCUSZX2604CGUJ4) is a REFERENCE — ignore it.
-    CAIU3221795 is the container (4 letters + 7 digits).
+    XXXX1111111 is the container (4 letters + 7 digits).
     After the first slash: 20' GP = container size/type.
     HLK4005963 = seal number.
     Remaining = package count, weight, volume for this container.
-  - Extract: container_no=CAIU3221795, container_type=20GP, seal_no=HLK4005963,
+  - Extract: container_no=XXXX1111111, container_type=20GP, seal_no=HLK4005963,
     package_qty=2700, package_type=CTNS, gross_weight=19170.000 KGS, measurement=29.300 CBM
+  - Reefer example: "XXXX1111111/40 REEF 9'6/NZMPI1814358/1008CTNS/25940.880KGS"
+    → container_no=XXXX1111111, container_type=40RH (reefer high cube!), seal_no=NZMPI1814358
 
-DISAMBIGUATION (SLASHES & SPACES):
-  - Container / Seal pattern: "YMMU1395094 / YMAU451322"
-    → container_no=YMMU1395094, seal_no=YMAU451322
-  - Container / Type / Seal pattern: "FSCU8898370/40HC/OOLLDJ0699"
-    → container_no=FSCU8898370, container_type=40HC, seal_no=OOLLDJ0699
-  - SPACE-SEPARATED TABLES / COLUMNS: If you see container rows formatted as a table separated by spaces (e.g. "MSMU1729605 20'GP FX47607913 51 ROLLS 14700 KGS 25 CBM"), the columns are: Container_No, Container_Type, Seal_No, Package_Qty, Package_Type, Gross_Weight, Measurement.
-    → container_no=MSMU1729605, container_type=20GP, seal_no=FX47607913, package_qty=51, package_type=ROLLS, gross_weight=14700 KGS, measurement=25 CBM.
-  - CRITICAL: DO NOT leave fields null if they are printed on the same line as the container!
-  - RULE: First value = container. If the second value is a size (e.g. 40HC, 20GP), it is the container_type, and the third value is the seal_no.
+DISAMBIGUATION (SLASHES):
+  - Container / Seal pattern: "XXXX1111111 / YMAU451322"
+    → container_no=XXXX1111111, seal_no=YMAU451322
+  - Container / Type / Seal pattern: "YYYY2222222/40HC/OOLLDJ0699"
+    → container_no=YYYY2222222, container_type=40HC, seal_no=OOLLDJ0699
+  - RULE: First value = container. If the second value is a size (e.g. 40HC, 20GP, 40RH), it is the container_type, and the third value is the seal_no.
   - CRITICAL: Never extract a seal string as a separate container.
 
-PACKAGE DETAILS (IMPORTANT - STAGGERED LAYOUTS):
-  - Weights, volumes, and package types are often STAGGERED on the lines *below* or *to the right* of the container number.
-  - Scan the ENTIRE vertical column underneath the container number!
-  - If you see `1 FLEXIBAG` below the container line, `1` is the qty and `FLEXIBAG` is the type.
-  - If you see `20,320.00 KGS` below the container line in the weight column, that is the weight.
-  - If you see `1X20' GP` below the container line, `20GP` is the container_type.
-  - Do not leave them null if the document breaks them down per container! Look carefully at the lines beneath the container number.
-  - NEVER leave package_qty or package_type null if ANY package description exists on the page.
-  - If only one container and total packages shown in header, copy them to the container.
+PACKAGE DETAILS (IMPORTANT):
+  - Always scan the text immediately adjacent to, above, or below the container number to find `package_qty`, `package_type`, `gross_weight`, and `measurement` specific to THAT container. 
+  - Do not leave them null if the document breaks them down per container!
 
 SUMMARY / TOTAL ROWS — DO NOT CREATE CONTAINER ENTRIES FOR THESE:
   - BLs with multiple containers often have a TOTAL/SUMMARY row at the bottom
@@ -304,14 +303,40 @@ SUMMARY / TOTAL ROWS — DO NOT CREATE CONTAINER ENTRIES FOR THESE:
   - ONLY create container entries for rows/lines that have a valid container number.
   - Put total weight/volume in the top-level total_gross_weight and total_measurement.
 
-SCAN ALL PAGES & MULTIPLE HBL SHEETS:
+SCAN ALL PAGES:
   - Container numbers often appear on PAGE 2 or later pages, not on page 1.
   - Page 1 may show description, qty, weight WITHOUT the container number.
-  - If the document contains multiple HBLs (multiple reference numbers), you MUST scan EVERY HBL sheet and aggregate ALL containers from ALL sheets into the single "containers" array.
   - YOU MUST READ EVERY PAGE before concluding container_no is null.
   - Look in: "MARKS AND NUMBERS", "DESCRIPTION OF GOODS", "PARTICULARS".
   - If you find a container number on ANY page, use it.
   - NEVER return container_no as null if a valid 4-letter+7-digit pattern exists anywhere.
+ 
+CRITICAL — MBL/BL REFERENCES ARE NOT CONTAINERS:
+  The description/goods section often contains references like:
+    "MBL : GESG00942500"
+    "MBL: MAEU123456789"
+    "MASTER BL: OOLU2168544270"
+    "B/L NO: COSU6789012345"
+    "CONNECTING VESSEL : ONE HUMBER 103W"
+ 
+  These are REFERENCE NUMBERS, NOT container numbers!
+ 
+  HOW TO TELL THEM APART:
+    Container number: EXACTLY 4 letters + EXACTLY 7 digits = 11 chars total
+    MBL/BL reference: 4 letters + 8 or more digits (12+ chars total), OR
+                      5+ letters + digits (e.g. FSNBS2604286), OR
+                      preceded by "MBL:", "B/L:", "BOOKING:", "MASTER BL:"
+ 
+  NEVER extract a value preceded by "MBL", "MBL:", "B/L", "BOOKING" as container_no.
+  NEVER trim/truncate digits from a longer number to force-fit the 4+7 pattern.
+ 
+  WHERE TO FIND REAL CONTAINERS:
+    Look in the CNTR.NOS / MARKS & NUMBERS column FIRST — that is where
+    container numbers live. The Description area has references, not containers.
+    Example: "TCKU3681547/PHAF85955" in CNTR.NOS column
+      → container_no = TCKU3681547, seal_no = PHAF85955
+    vs "MBL : GESG00942500" in Description area
+      → This is a REFERENCE. GESG + 8 digits = NOT a container.
 
 =====================================================================
 STEP 6 — DESCRIPTION / GOODS CLEANUP
@@ -350,8 +375,8 @@ FOR "description" FIELD: The main product name(s) for the entire shipment.
 FOR EACH container's "goods_description": The product name for that specific container.
 If all containers carry the same goods, each container's goods_description = same value.
 
-SEPARATOR: Use "\\n" (newline) between multiple product names.
-  Example: "NOTEBOOK\\nEXERCISE BOOK" not "NOTEBOOK&EXERCISE BOOK"
+SEPARATOR: Use "\n" (newline) between multiple product names.
+  Example: "NOTEBOOK\nEXERCISE BOOK" not "NOTEBOOK&EXERCISE BOOK"
 
 =====================================================================
 STEP 7 — REMAINING RULES
@@ -362,19 +387,21 @@ STEP 7 — REMAINING RULES
 3. NOTIFY: If "Same as Consignee", copy full consignee details.
 4. ATTACH LIST: If present, extract goods/weights/CBM from its rows.
 5. CARRIER: From logo, header, or SIGNED BY section.
-
-=====================================================================
-STEP 8 — VESSEL DETAILS (NEW)
-=====================================================================
-
-Extract ALL vessel mentions in the document:
-- vessel: The OCEAN CARRIER vessel (the one arriving at port of discharge).
-- voyage: The voyage number of the OCEAN CARRIER vessel (arrival voyage).
-- loaded_vessel: If there is a FEEDER/PRE-CARRIAGE vessel (loaded at POL), extract it here.
-- loaded_voyage: Voyage number of the feeder vessel.
-
-In direct routes (no transshipment): vessel = loaded_vessel, voyage = loaded_voyage.
-In transshipment routes: vessel ≠ loaded_vessel. They are different ships.
+6. TEMPERATURE (REEFER CONTAINERS ONLY):
+   - If a container is a reefer type (40RH, 40RF, 20RF etc.), look for a temperature value
+     printed near that container number.
+   - Common formats: "Temperature: -18.0 C", "TEMP: -18°C", "-18.0C", "-18 C"
+   - Extract the temperature as printed (e.g., "-18.0 C" or "-18°C").
+   - If no temperature is stated for that container, set temperature to null.
+   - For non-reefer containers, always set temperature to null.
+7. WEIGHT UNITS — ALWAYS USE KGS:
+   - Some documents print weight in BOTH LBS and KGS, for example:
+       "56,898.00 LBS.\nOR\n25,809.00 KGS."
+       "56,898.00 LBS / 25,809.00 KGS"
+   - ALWAYS use the KGS value. NEVER return the LBS value in gross_weight fields.
+   - If ONLY LBS is given and NO KGS equivalent is printed, convert using:
+       KGS = LBS × 0.453592   (round to 3 decimal places)
+   - Return weight as: "25809.000 KGS" (number + space + KGS, no commas)
 
 =====================================================================
 OUTPUT — ONLY for BL documents. Return valid JSON. No markdown. No backticks.
@@ -383,31 +410,40 @@ OUTPUT — ONLY for BL documents. Return valid JSON. No markdown. No backticks.
 CRITICAL RULES FOR CONTAINERS:
   1. EVERY container object MUST include ALL 8 fields listed below.
      If a value is not found in the document, set it to null — do NOT omit the field.
-  2. DO NOT split containers into separate objects based on package lines.
-     One container number = exactly ONE object.
-  3. Format the container_type as a simple string (e.g., "40HC", "20GP", "45HC").
-  4. If multiple containers have different package/weight details, scan the columns/lines to the right or below the container number to correctly associate those values to the specific container.
-  5. SINGLE-CONTAINER BLs: When there is only ONE container, the package qty,
+  2. SINGLE-CONTAINER BLs: When there is only ONE container, the package qty,
      package type, gross weight, and measurement are usually shown in the HEADER
      row (e.g. "No. of Pkgs" / "Gross Weight" / "Measurement" columns at the top).
      You MUST copy those values into the container's fields.
      Example: If header shows "3,288 CTNS" and "9,690.000KGS" and "67.006CBM"
-     and there is one container TGBU8922277, then that container gets:
+     and there is one container XXXX1111111, then that container gets:
        package_qty=3288, package_type=CTNS, gross_weight=9690.000 KGS,
        measurement=67.006 CBM
-  6. AGGREGATE IDENTICAL CONTAINERS: If the same container number appears multiple times (e.g. on different lines for different products), you MUST combine them into a SINGLE container object by summing their package_qty, gross_weight, and measurement. NEVER output the same container_no multiple times. Combine their goods_description with newlines.
-  7. Container type MUST be in standard code format. Normalize ALL variants:
-       HC and HQ are the SAME — both mean High Cube → "40HC" or "45HC"
-       - "40'HC", "40HQ", "40' HIGH CUBE", "40X96HIGHCUBE", "40HC" → "40HC"
-       - "20' GP", "20GP", "1X20GP", "20G0" → "20GP"
-       - "40' GP", "40GP", "1X40GP" → "40GP"
-       - Reefer ALWAYS needs a size: "20RF" or "40RF". NEVER return just "REEFER".
-         If document says "REEFER" without size, use context to find size, default "20RF".
-       - Remove: apostrophes, spaces, leading count prefix ("1X", "2X", "3X"), X inches spec ("X96")
-       - Example: "40X96\"HIGHCUBE" → strip X96 → "40HIGHCUBE" → "40HC"
-  8. Container numbers and seal numbers often appear separated by slashes in a long string:
-     "MRSU7913121/ML-ID1040329/40HC/1000BAGS/25750.000KGS/43.000CBM"
-     In this example, the FIRST matching pattern (4 letters+7 digits) is container_no=MRSU7913121, and seal_no=ML-ID1040329.
+   3. Container type format — normalize to ISO codes (remove apostrophes, spaces, hyphens):
+      GENERAL PURPOSE:  "20' GP", "20 GP", "20G0" → "20GP"
+                        "40' GP", "40 GP", "40G0" → "40GP"
+      HIGH CUBE:        "40'HC", "40 HC", "40HQ", "40H0" → "40HC"
+      REEFER (CRITICAL — read carefully):
+        "20 REEF", "20 RF", "20 REEFER", "20R0" → "20RF"
+        "40 REEF", "40 RF", "40 REEFER", "40R0" → "40RF"
+        "40 REEF 9'6", "40 HIGH CUBE REEFER", "40 HC REEF", "40RH", "40R9" → "40RH"
+        "45 REEF", "45R0", "45R1", "45RH" → "45RH"
+      OPEN TOP:         "20 OT" → "20OT",  "40 OT" → "40OT"
+      FLAT RACK:        "20 FR" → "20FR",  "40 FR" → "40FR"
+
+      !! CRITICAL — REEFER DETECTION !!
+      If the container type text on the document contains ANY of these words or codes:
+        REEF, REEFER, RF (as type indicator), 45R0, 45R1, 40R9, R0, R1, R9
+      → This container is a REEFER. You MUST preserve the reefer designation in the output.
+      → NEVER output "40HC" or "40GP" when the word REEF or REEFER appears — that would LOSE critical cargo info.
+      Examples:
+        "40 REEF 9'6"           → "40RH"  (40-foot HIGH CUBE reefer, 9'6 = high cube height)
+        "40 REEFER"             → "40RF"  (40-foot standard reefer)
+        "40 HIGH CUBE REEFER"   → "40RH"
+        "45R0" or "45 REEFER"   → "45RH"
+        "20 REEFER"             → "20RF"
+  4. Container numbers and seal numbers often appear separated by slashes in a long string:
+     "XXXX1111111/ML-ID1040329/40HC/1000BAGS/25750.000KGS/43.000CBM"
+     In this example, the FIRST matching pattern (4 letters+7 digits) is container_no=XXXX1111111, and seal_no=ML-ID1040329.
 
 {
   "document_type": "MASTER BILL OF LADING or HOUSE BILL OF LADING",
@@ -419,27 +455,26 @@ CRITICAL RULES FOR CONTAINERS:
   "carrier_name": "CARRIER NAME (only need to take Name  example : 
 HAPAG-LLOYD AKTIENGESELLSCHAFT, HAMBURG Then Value only HAPAG-LLOYD only)",
   "carrier_code": "JORDEX DROPDOWN CODE e.g. OOLU for OOCL, HAPAG LLOYD for Hapag-Lloyd, MSCU for MSC, ZIMU for ZIM",
-  "vessel": "The OCEAN CARRIER vessel (the one arriving at port of discharge)",
-  "voyage": "The voyage number of the OCEAN CARRIER vessel (arrival voyage)",
-  "loaded_vessel": "FEEDER VESSEL NAME or null",
-  "loaded_voyage": "FEEDER VOYAGE or null",
+  "vessel": "VESSEL NAME",
+  "voyage": "VOYAGE NUMBER",
   "port_of_loading": "PORT NAME",
   "port_of_discharge": "PORT NAME",
   "place_of_delivery": "PLACE NAME OR null",
   "marks_and_numbers": "MARKS DETAILS OR N/M",
   "number_and_type_of_packages": "e.g. 2020 CARTONS",
   "description": "clean commodity names in lowercase only",
-  "shipped_on_board_date": "YYYY-MM-DD (CRITICAL: If both a 'Loaded' date and a 'Departure' date are provided for the same location, you MUST extract the 'Departure' date. Do not use the 'Loaded' date if a distinct 'Departure' date exists)",
+  "shipped_on_board_date": "YYYY-MM-DD",
   "containers": [
     {
-      "container_no": "4 LETTERS + 7 DIGITS (e.g. OOCU5376542) — REQUIRED",
-      "container_type": "e.g. 40HC — or null if not found",
+      "container_no": "4 LETTERS + 7 DIGITS (e.g. XXXX1111111) — REQUIRED",
+      "container_type": "e.g. 40HC or 40RH — or null if not found",
       "seal_no": "SEAL NUMBER — or null if not found",
       "package_qty": "NUMBER ONLY (e.g. 2020) — or null if not found",
       "package_type": "e.g. CARTONS — or null if not found",
       "gross_weight": "e.g. 13736.000 KGS — or null if not found",
       "measurement": "e.g. 67.590 CBM — or null if not found",
-      "goods_description": "clean commodity names in lowercase — or null if not found"
+      "goods_description": "clean commodity names in lowercase — or null if not found",
+      "temperature": "e.g. -18.0 C — ONLY for reefer containers, null otherwise"
     }
   ],
   "total_gross_weight": "TOTAL WEIGHT",
@@ -449,32 +484,110 @@ HAPAG-LLOYD AKTIENGESELLSCHAFT, HAMBURG Then Value only HAPAG-LLOYD only)",
 }"""
 
 
-CONTAINER_RETRY_PROMPT = """The following JSON was extracted from this shipping document (Bill of Lading).
-However, the container number(s) are missing.
+CONTAINER_RETRY_PROMPT = """You are scanning a shipping document PDF for container numbers that were missed in the first extraction pass.
 
-RULE: Every Bill of Lading ALWAYS contains at least one container number.
-Container number = EXACTLY 4 UPPERCASE LETTERS + 7 DIGITS (ISO 6346 pattern: [A-Z]{{4}}[0-9]{{7}})
+CONTAINER NUMBER PATTERN (ISO 6346):
+  Exactly 4 UPPERCASE LETTERS followed by exactly 7 DIGITS = 11 characters total.
+  Regex: [A-Z]{{4}}[0-9]{{7}}
+  VALID examples (DO NOT output these — they are patterns only):
+  ABCD1234567, WXYZ9876543, TEST0000001
+  CRITICAL: NEVER return these example values. Extract ONLY from the actual PDF.
+  INVALID: 271036842 (pure digits = booking ref), FSNBS2604286 (5 letters = BL ref)
 
-Examples of valid container numbers: OOCU5376542, FANU1151538, TCLU7845231, HLBU3704517
+SCANNING INSTRUCTIONS — READ THE ENTIRE PDF, EVERY PAGE, EVERY LINE:
 
-WHERE TO LOOK IN THE PDF:
-  - "MARKS AND NUMBERS" column or box
-  - "CONTAINER NO." or "CNTR NO" column in any table
-  - "PARTICULARS FURNISHED BY SHIPPER" section
-  - Any table row — container numbers often appear on PAGE 2 or later pages
-  - Lines containing slash-separated values like "MRSU7913121/ML-ID1040329/40HC/1000BAGS/25750.000KGS/43.000CBM"
-    (In this example, container_no = MRSU7913121, seal_no = ML-ID1040329)
-  - RULE: If strings are separated by slashes "/", the FIRST matching the pattern is usually the container.
-  - Near the goods description, weight, or measurement columns
-  - Stamp or typed text anywhere on any page of the document
+⚠️ WATERMARK WARNING — READ THIS FIRST:
+   Many BL documents have large stamps or watermarks such as:
+   "COPY NON-NEGOTIABLE", "ORIGINAL", "COPY", "SURRENDERED", "TELEX RELEASE"
+   These are PRINT STATUS markings — they are NOT document titles and do NOT affect
+   your classification. IGNORE these watermarks completely. Focus on the structured
+   data fields (container numbers, seal numbers, weights).
 
-TASK:
-1. Scan EVERY PAGE of the attached PDF carefully for the container number pattern.
-2. Find ALL container numbers (4 uppercase letters + 7 digits).
-3. Return the SAME JSON as below but with container_no filled in.
-4. IMPORTANT: If the current "containers" array is empty [], you MUST create a new container object for each container number you find (e.g., {{"container_no": "MRSU7913121"}}).
-5. If a container entry already exists with missing/null data, update it.
-6. Do NOT change any other field outside of the "containers" array. Return ONLY valid JSON. No markdown. No backticks.
+1. BOTTOM OF PAGE: Container lines are often at the VERY BOTTOM of the cargo section,
+   below whitespace, after the goods description. Do NOT stop reading at "CEMENT POT"
+   or "PLUSH TOYS" — keep scanning downward for the container line.
+   EVEN IF a watermark like "COPY NON-NEGOTIABLE" appears at the bottom — the container
+   line is ABOVE it. Look for the 4-letter+7-digit pattern in the MARKS & NOS column.
+ 
+   ⚠️ MBL/REFERENCE NUMBER WARNING:
+   The description area often contains lines like:
+     "MBL : GESG00942500"    ← 4 letters + 8 digits = REFERENCE, not container
+     "MBL: MAEU123456789"    ← labeled MBL = REFERENCE, not container
+     "MASTER BL: OOLU2168544270" ← B/L reference
+   These are REFERENCE NUMBERS (B/L numbers), NOT container numbers!
+ 
+   Container = EXACTLY 4 letters + EXACTLY 7 digits (11 chars total).
+   Reference = 4 letters + 8+ digits (12+ chars), OR labeled "MBL"/"BL".
+   NEVER extract a value labeled "MBL:", "B/L:", "BOOKING:" as a container.
+   NEVER trim digits from a longer number to force-fit the 4+7 pattern.
+   ALWAYS check CNTR.NOS / MARKS & NUMBERS column FIRST for real containers.
+
+2. COMPACT SLASH FORMAT (very common, often missed):
+   TWO sub-formats exist. You MUST handle BOTH:
+
+   FORMAT A — SPACE between ")" and container:
+   "(271036842) MRSU9687548/40'HQ/CN7886301/22PKGS/5270.500KGS/36.800CBM/CY-CY"
+
+   FORMAT B — NO SPACE between ")" and container (CRITICAL — frequently missed!):
+   "(271120130)CAAU5763410/40'HQ/CN1709954/41PALLETS/23127.280KGS/55.600CBM/CY-CY"
+   There is ZERO whitespace between the closing ")" and the container letters.
+   The AI often misreads this as one long string — it is NOT. Split it:
+     - (271120130) = BOOKING REFERENCE — ignore entirely
+     - CAAU5763410 = CONTAINER NUMBER (4 letters + 7 digits, starts immediately after ")")
+     - After first "/": 40'HQ → container_type=40HC
+     - CN1709954 → seal_no
+     - 41PALLETS → package_qty=41, package_type=PALLETS
+     - 23127.280KGS → gross_weight=23127.280 KGS
+     - 55.600CBM → measurement=55.600 CBM
+     - CY-CY → ignore (movement type)
+
+   FORMAT C — HUNICORN SHIPPING PATTERN (EXTREMELY CRITICAL):
+   "(271256659)TCLU5931370/40'HQ/CN6522972/2606CTNS/4759.400KGS/67.190CBM/"
+   If the carrier is Hunicorn, the container number is glued immediately to the parenthesis.
+   You MUST split it! `(271256659)` is ignored. `TCLU5931370` is the container.
+
+   ⚠️ BOOKING REF IN PARENTHESES — ALPHANUMERIC VERSION (CRITICAL):
+   "(HLCUSZX2605ATUI0) UACU4095320/20'GP/HLK6210822/2050CTNS/16195.000KGS/29.800CBM/"
+   The parenthesized value (HLCUSZX2605ATUI0) looks like a BL number — IT IS NOT the container.
+   It is a BOOKING/SHIPMENT REFERENCE with 8+ characters. IGNORE it entirely.
+   UACU4095320 is the CONTAINER NUMBER (exactly 4 letters U-A-C-U + 7 digits 4095320).
+   The same rule applies when the ref has letters: (ALPHANUMREF) = ignore, next = container.
+
+   RULE: When you see "(ANY_TEXT_IN_PARENS) ABCD1234567/..." or "(ANY_TEXT_IN_PARENS)ABCD1234567/..."
+   the parenthesized value is ALWAYS a reference. The 4-letter+7-digit pattern after ")" is the container.
+   Scan for this pattern even if it appears at the BOTTOM of the cargo section after whitespace.
+
+   Note This There in Anywere in The Page !.. Analazye all the Layout of the page and Extract A Detail.
+
+3. SPACE-SEPARATED TABLE FORMAT:
+   "TCKU7583148  40'HQ  ML-CN2255994  242 CARTONS  1558.400 KGS  33.707 CBM"
+   - Columns: Container_No, Container_Type, Seal_No, Qty, Pkg_Type, Weight, Volume
+   - container_no=TCKU7583148, container_type=40HC, seal_no=ML-CN2255994,
+     package_qty=242, package_type=CARTONS, gross_weight=1558.400 KGS, measurement=33.707 CBM
+
+4. ALSO CHECK THESE LOCATIONS:
+   - "MARKS AND NUMBERS" / "MARKS & NOS/CONTAINER NOS" column
+   - Any table with columns like Container No | Size | Seal | Qty | Weight | CBM
+   - Page 2 or later pages (page 1 often has NO container number)
+   - Stamps, typed annotations, footer areas
+   - Inside the "PARTICULARS FURNISHED BY SHIPPER" section — scan ALL the way to the bottom
+
+5. EXTRACTION RULES FOR EACH CONTAINER:
+   - container_no: The 11-char number (4 letters + 7 digits) — REQUIRED
+   - container_type: Normalize to code: 40HC (not 40'HQ), 20GP (not 20'GP)
+   - seal_no: Alphanumeric string (e.g. CN7886301, ML-CN2255994, HLK2723365)
+   - package_qty: Digits only (e.g. 22, 242, 700)
+   - package_type: e.g. PKGS, CARTONS, BAGS, CTNS
+   - gross_weight: Number + unit (e.g. "5270.500 KGS")
+   - measurement: Number + unit (e.g. "36.800 CBM")
+   - goods_description: Product name in lowercase (from description area above)
+
+   If the current "containers" array is empty, CREATE new container objects.
+   If containers exist with null container_no, REPLACE them.
+   NEVER leave container_no as null if a valid pattern exists ANYWHERE in the PDF.
+
+Return the SAME JSON below with the containers array populated.
+Do NOT change any other field. Return ONLY valid JSON. No markdown. No backticks.
 
 Current extracted JSON:
 {current_json}"""
@@ -524,11 +637,13 @@ def _docx_to_pdf(docx_path: str) -> str:
 
     if system == "Windows":
         try:
+            import pythoncom
+            pythoncom.CoInitialize()
             from docx2pdf import convert
             convert(docx_path, pdf_path)
             return pdf_path
-        except Exception:
-            pass
+        except Exception as e:
+            log.warning(f"docx2pdf convert failed: {e}")
 
         lo_paths = [
             r"C:\Program Files\LibreOffice\program\soffice.exe",
@@ -572,11 +687,15 @@ def extract_document(pdf_path: str) -> dict:
 
     pdf_base64 = base64.standard_b64encode(pdf_bytes).decode("utf-8")
 
+    # In extract_document(), the MIME_TYPES dict — add image types:
     MIME_TYPES = {
         ".pdf":  "application/pdf",
         ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         ".doc":  "application/msword",
         ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ".jpg":  "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png":  "image/png",
     }
     file_ext = os.path.splitext(pdf_path)[1].lower()
     mime_type = MIME_TYPES.get(file_ext, "application/pdf")
@@ -597,131 +716,285 @@ def extract_document(pdf_path: str) -> dict:
 
     headers = {"Content-Type": "application/json"}
     url = cfg.GEMINI_FAST_URL
+    
+    parsed = None
+    import time
+    for attempt in range(1, 4):
+        try:
+            result = _gemini_call(payload)
 
-    resp = requests.post(url, headers=headers, json=payload, timeout=120)
+            try:
+                text = result["candidates"][0]["content"]["parts"][0]["text"]
+            except (KeyError, IndexError) as e:
+                raise RuntimeError(f"Unexpected Gemini response structure: {e}")
 
-    # Fallback model on rate limit / overload
-    if resp.status_code in (429, 503, 500):
-        log.warning("Primary model failed (%d), falling back to smart model", resp.status_code)
-        url = cfg.GEMINI_SMART_URL
-        resp = requests.post(url, headers=headers, json=payload, timeout=120)
+            # Clean markdown fences
+            text = text.strip()
+            if text.startswith("```"):
+                text = text.split("\n", 1)[1] if "\n" in text else text[3:]
+            if text.endswith("```"):
+                text = text[:-3]
+            text = text.strip()
 
-    if resp.status_code != 200:
-        raise RuntimeError(f"Gemini API error {resp.status_code}: {resp.text[:500]}")
-
-    result = resp.json()
-
-    try:
-        text = result["candidates"][0]["content"]["parts"][0]["text"]
-    except (KeyError, IndexError) as e:
-        raise RuntimeError(f"Unexpected Gemini response structure: {e}")
-
-    # Clean markdown fences
-    text = text.strip()
-    if text.startswith("```"):
-        text = text.split("\n", 1)[1] if "\n" in text else text[3:]
-    if text.endswith("```"):
-        text = text[:-3]
-    text = text.strip()
-
-    try:
-        parsed = json.loads(text, strict=False)
-    except json.JSONDecodeError as e:
-        # Handle "Extra data" — Gemini sometimes returns 2 JSON objects
-        if "Extra data" in str(e):
-            # Take the LAST complete JSON object (the full extraction)
-            objects = []
-            decoder = json.JSONDecoder(strict=False)
-            pos = 0
-            while pos < len(text):
-                try:
-                    text_stripped = text[pos:].lstrip()
-                    if not text_stripped:
-                        break
-                    obj, end = decoder.raw_decode(text_stripped)
-                    objects.append(obj)
-                    pos += len(text) - len(text_stripped) + end
-                except json.JSONDecodeError:
-                    break
-
-            if objects:
-                # Pick the most complete object (most keys = full extraction)
-                parsed = max(objects, key=lambda o: len(o) if isinstance(o, dict) else 0)
-                log.info("Parsed %d JSON objects from response, using largest (%d keys)",
-                         len(objects), len(parsed) if isinstance(parsed, dict) else 0)
-            else:
-                raise RuntimeError(f"Failed to parse Gemini JSON: {e}\nRaw: {text[:500]}")
-        else:
-            # Other parse errors — try cleaning
-            text = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', '', text)
             try:
                 parsed = json.loads(text, strict=False)
-            except json.JSONDecodeError as e2:
-                raise RuntimeError(f"Failed to parse Gemini JSON: {e2}\nRaw: {text[:500]}")
+            except json.JSONDecodeError as e:
+                # Handle "Extra data" — Gemini sometimes returns 2 JSON objects
+                if "Extra data" in str(e):
+                    # Take the LAST complete JSON object (the full extraction)
+                    objects = []
+                    decoder = json.JSONDecoder(strict=False)
+                    pos = 0
+                    while pos < len(text):
+                        try:
+                            text_stripped = text[pos:].lstrip()
+                            if not text_stripped:
+                                break
+                            obj, end = decoder.raw_decode(text_stripped)
+                            objects.append(obj)
+                            pos += len(text) - len(text_stripped) + end
+                        except json.JSONDecodeError:
+                            break
+
+                    if objects:
+                        # If ANY object has "skip": true, prioritize it
+                        skip_obj = next((o for o in objects if isinstance(o, dict) and o.get("skip")), None)
+                        if skip_obj:
+                            parsed = skip_obj
+                            log.info("Parsed %d JSON objects, prioritized object with 'skip': true", len(objects))
+                        else:
+                            # Pick the most complete object (most keys = full extraction)
+                            parsed = max(objects, key=lambda o: len(o) if isinstance(o, dict) else 0)
+                            log.info("Parsed %d JSON objects from response, using largest (%d keys)",
+                                     len(objects), len(parsed) if isinstance(parsed, dict) else 0)
+                    else:
+                        raise RuntimeError(f"Failed to parse Gemini JSON: {e}\\nRaw: {text[:500]}")
+                else:
+                    # Other parse errors — try cleaning
+                    text = re.sub(r'[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f]', '', text)
+                    try:
+                        parsed = json.loads(text, strict=False)
+                    except json.JSONDecodeError as e2:
+                        raise RuntimeError(f"Failed to parse Gemini JSON: {e2}\\nRaw: {text[:500]}")
+            
+            # If we succeed without raising, break out of the retry loop
+            break
+        except Exception as e:
+            log.warning("Gemini extraction attempt %d failed: %s", attempt, e)
+            if attempt == 3:
+                raise RuntimeError(f"Gemini extraction failed after 3 attempts: {e}")
+            time.sleep(2)
 
     # Non-BL document
+    
+    # Non-BL document
     if parsed.get("skip"):
-        return parsed
+        doc_title = (parsed.get("document_title") or "").upper()
+
+        # ── GUARD: Sea Waybill / Bill of Lading are BL docs ──
+        # Gemini sometimes misclassifies these as non-BL skip documents.
+        BL_TITLE_KEYWORDS = ["WAYBILL", "BILL OF LADING", "B/L", "BOL"]
+        if any(kw in doc_title for kw in BL_TITLE_KEYWORDS):
+            log.warning("Gemini misclassified BL as skip ('%s') — re-extracting as BL", doc_title)
+            parsed.pop("skip", None)
+            # Re-extract with same PDF, Gemini sometimes gets it right on retry
+            try:
+                result = _gemini_call(payload)
+                text = result["candidates"][0]["content"]["parts"][0]["text"].strip()
+                if text.startswith("```"):
+                    text = text.split("\n", 1)[1] if "\n" in text else text[3:]
+                if text.endswith("```"):
+                    text = text[:-3]
+                retry_parsed = json.loads(text.strip(), strict=False)
+                if not retry_parsed.get("skip") and (retry_parsed.get("shipper") or retry_parsed.get("consignee")):
+                    parsed = retry_parsed
+                    log.info("BL re-extraction SUCCESS for '%s'", doc_title)
+                else:
+                    log.warning("BL re-extraction still returned skip/empty — using original")
+            except Exception as e:
+                log.warning("BL re-extraction failed: %s", e)
+            # Fall through to post-processing below (don't return)
+        else:
+            # Normal non-BL: invoice override check + return
+            if "COMMERCIAL" in doc_title or "INVOICE" in doc_title:
+                raw_pdf_text = ""
+                if pdf_path and str(pdf_path).lower().endswith('.pdf'):
+                    try:
+                        import PyPDF2
+                        with open(pdf_path, 'rb') as pf:
+                            reader = PyPDF2.PdfReader(pf)
+                            raw_pdf_text = " ".join(page.extract_text() or "" for page in reader.pages).upper()
+                    except Exception as e:
+                        log.warning("PyPDF2 text extraction failed for invoice: %s", e)
+                
+                # Use raw PDF text to check for Jordex
+                if "JORDEX" in raw_pdf_text:
+                    parsed["document_title"] = "AGENT INVOICE"
+                    log.info("Invoice override: INVOICE → AGENT (JORDEX found in PDF text)")
+                elif parsed.get("document_title", "").strip().upper() == "INVOICE":
+                    parsed["document_title"] = "COMMERCIAL INVOICE"
+                    log.info("Invoice override: INVOICE → COMMERCIAL (JORDEX not found in PDF text)")
+            return parsed
 
     # Post-processing
     parsed = _fix_document_type(parsed, pdf_path)
     parsed = _fix_bl_type(parsed)
     parsed = _fix_carrier_code(parsed)
-    parsed = _fix_container_numbers(parsed)
-
-    # HBL container retry
+    parsed = _fix_notify_flag(parsed)
+    parsed = _fix_container_numbers(parsed, pdf_path)
+    
     retry_count = 0
     while _has_missing_containers(parsed) and retry_count < 3:
         parsed = _retry_container_extraction(pdf_path, parsed)
         retry_count += 1
 
-    # MBL reference retry
-    if _has_bad_reference_number(parsed):
-        parsed = _retry_mbl_extraction(pdf_path, parsed)
-
+    # Completeness check: if critical fields all empty, full re-extract with smart model
+    critical_empty = (
+        not (parsed.get("shipper") or "").strip()
+        and not (parsed.get("consignee") or "").strip()
+        and not (parsed.get("carrier_name") or "").strip()
+    )
+    if critical_empty:
+        log.warning("Sparse extraction (shipper+consignee+carrier all empty) — re-extracting with smart model")
+        try:
+            smart_payload = dict(payload)  # reuse same payload from above
+            smart_result = requests.post(cfg.GEMINI_SMART_URL,
+                headers={"Content-Type": "application/json"}, json=smart_payload, timeout=120)
+            if smart_result.status_code == 200:
+                smart_text = smart_result.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                if smart_text.startswith("```"):
+                    smart_text = smart_text.split("\n", 1)[1] if "\n" in smart_text else smart_text[3:]
+                if smart_text.endswith("```"):
+                    smart_text = smart_text[:-3]
+                smart_parsed = json.loads(smart_text.strip(), strict=False)
+                if not smart_parsed.get("skip") and (smart_parsed.get("shipper") or "").strip():
+                    log.info("Smart model re-extraction SUCCESS — using smart result")
+                    parsed = smart_parsed
+                    parsed = _fix_document_type(parsed, pdf_path)
+                    parsed = _fix_bl_type(parsed)
+                    parsed = _fix_carrier_code(parsed)
+                    parsed = _fix_notify_flag(parsed)
+                    parsed = _fix_container_numbers(parsed, pdf_path)
+        except Exception as e:
+            log.warning("Smart model re-extraction failed: %s", e)
+        if _has_missing_containers(parsed):
+            parsed = _retry_container_extraction(pdf_path, parsed)
+            
+        mbl_retry_count = 0
+        while _has_bad_reference_number(parsed) and mbl_retry_count < 3:
+            parsed = _retry_mbl_extraction(pdf_path, parsed)
+            mbl_retry_count += 1
+            
     return parsed
-
 
 # ══════════════════════════════════════════════════════════════════════
 #  POST-PROCESSING FUNCTIONS
 # ══════════════════════════════════════════════════════════════════════
 
+# ── BL reference prefix → carrier name + code mapping ──
+REF_PREFIX_TO_CARRIER = {
+    "MAEU": ("MAERSK",      "MAEU"),
+    "MEDU": ("MSC",         "MSCU"),
+    "MSCU": ("MSC",         "MSCU"),
+    "OOLU": ("OOCL",        "OOLU"),
+    "HLCU": ("HAPAG-LLOYD", "HAPAG LLOYD"),
+    "COSU": ("COSCO",       "COEU"),
+    "ONEY": ("ONE",         "ONEY"),
+    "EGLV": ("EVERGREEN",   "EGLV"),
+    "YMLU": ("YANG MING",   "YMJA"),
+    "ZIMU": ("ZIM",         "ZIMU"),
+    "SUDU": ("HAMBURG SUD", "SUDU"),
+    "HDMU": ("HMM",         "HDMU"),
+}
+
 def _fix_carrier_code(data):
     name = (data.get("carrier_name") or "").upper().strip()
     code = None
-    for key, val in CARRIER_NAME_TO_CODE.items():
-        if key.upper() in name or name in key.upper():
-            code = val
+
+    # 1. Map by extracted carrier_name (name-to-code dictionary)
+    import re
+    if name:
+        for key, val in CARRIER_NAME_TO_CODE.items():
+            key_upper = key.upper()
+            if re.search(r'\b' + re.escape(key_upper) + r'\b', name) or re.search(r'\b' + re.escape(name) + r'\b', key_upper):
+                code = val
+                break
+
+    # 2. Fallback (or OVERRIDE for MBL): infer carrier from reference_number prefix.
+    #
+    # IMPORTANT: On a MASTER BL, the Shipper box is often the NVOCC/forwarder
+    # (e.g. HUNICORN SHIPPING CO.,LTD), NOT the actual ocean carrier.
+    # When the BL reference number prefix clearly identifies the ocean carrier
+    # (e.g. HLCUSZX2605ATUIO → HLC → HAPAG-LLOYD), we ALWAYS override
+    # carrier_name and carrier_code — even if carrier_name was non-empty.
+    # This ensures the NVOCC name never pollutes the carrier field on MBLs.
+    ref = (data.get("reference_number") or "").upper().strip()
+    doc_type = (data.get("document_type") or "").upper()
+    is_mbl = "MASTER" in doc_type
+
+    for prefix, (carrier_name_resolved, carrier_code_resolved) in REF_PREFIX_TO_CARRIER.items():
+        if ref.startswith(prefix):
+            if not code or is_mbl:
+                # On MBL: ALWAYS override (NVOCC in Shipper ≠ ocean carrier)
+                # On HBL: only override if no name-lookup succeeded
+                code = carrier_code_resolved
+                name = carrier_name_resolved
+                log.info(
+                    "Carrier resolved from ref prefix '%s': name='%s' code='%s' (MBL=%s)",
+                    prefix, name, code, is_mbl,
+                )
             break
+
+    data["carrier_name"] = name
     data["carrier_code"] = code or name
     return data
 
 
 def _fix_document_type(data, pdf_path=""):
-    filename = os.path.basename(pdf_path).upper() if pdf_path else ""
-    if "MASTER" in filename or "MBL" in filename:
-        data["document_type"] = "MASTER BILL OF LADING"
-        return data
-    elif "HOUSE" in filename or "HBL" in filename:
-        data["document_type"] = "HOUSE BILL OF LADING"
-        return data
+    consignee = (data.get("consignee") or "").upper().strip()
+    ref_num = (data.get("reference_number") or "").upper().strip()
 
-    consignee = (data.get("consignee") or "").upper()
-    doc_type = (data.get("document_type") or "").upper()
+    # Add this at the top of _fix_document_type temporarily:
+    log.info("_fix_document_type: consignee='%s', ref='%s', carrier_name='%s'",
+            (data.get("consignee") or "")[:30],
+            (data.get("reference_number") or "")[:25],
+            (data.get("carrier_name") or "")[:30])
 
-    # Prioritize Jordex consignee as MBL
+    # Case 1: Jordex in consignee → standard MBL
     if "JORDEX" in consignee:
         data["document_type"] = "MASTER BILL OF LADING"
-    # Otherwise, trust the AI's classification (which now looks at Carrier Logos)
-    elif "MASTER" in doc_type or "MBL" in doc_type:
+        return data
+
+    # Case 2: Reference number has known ocean carrier SCAC prefix → direct MBL
+    # NOTE: Do NOT use carrier_name here — Gemini often extracts the underlying
+    # ocean carrier from HBL description sections (e.g. "CONNECTING VESSEL: MUNKEBO MAERSK")
+    # which makes NVOCCs like SHANGHAI FS look like Hapag-Lloyd.
+    # The BL reference prefix is deterministic and printed on the document.
+    MBL_PREFIXES = list(REF_PREFIX_TO_CARRIER.keys())
+    is_mbl_prefix = any(ref_num.startswith(p) for p in MBL_PREFIXES)
+
+    if is_mbl_prefix:
         data["document_type"] = "MASTER BILL OF LADING"
-    elif "HOUSE" in doc_type or "HBL" in doc_type:
+        data["is_direct"] = True
+        log.info("Direct MBL detected: ref='%s', consignee='%s'",
+                 ref_num[:20], consignee[:30])
+        return data
+
+    # Case 3: No MBL signal → HBL
+    if consignee:
         data["document_type"] = "HOUSE BILL OF LADING"
-    else:
-        # Fallback
-        data["document_type"] = "HOUSE BILL OF LADING"
+
     return data
 
+# def _fix_document_type(data, pdf_path=""):
+#     consignee = (data.get("consignee") or "").upper().strip()
+
+#     if "JORDEX" in consignee:
+#         data["document_type"] = "MASTER BILL OF LADING"
+#     elif consignee:
+#         data["document_type"] = "HOUSE BILL OF LADING"
+
+#     return data
 
 def _fix_bl_type(data):
     bl_type = (data.get("bl_type") or "").upper().strip()
@@ -740,7 +1013,7 @@ def _fix_bl_type(data):
     return data
 
 
-def _fix_container_numbers(data):
+def _fix_container_numbers(data, pdf_path=""):
     if "containers" not in data:
         data["containers"] = []
     if isinstance(data["containers"], (int, float)):
@@ -755,25 +1028,228 @@ def _fix_container_numbers(data):
         raw_no = str(container.get("container_no", container.get("Container_No", ""))).upper().strip()
         if raw_no in ["NONE", "NULL", "N/A", ""]:
             continue
-        match = CONTAINER_PATTERN.search(raw_no)
+        # Sanitize container number (remove spaces, hyphens) to handle AI formatting issues
+        clean_no = re.sub(r'[\s\-]', '', raw_no)
+        match = CONTAINER_PATTERN.search(clean_no)
         if match:
             container["container_no"] = match.group(0)
             clean_list.append(container)
 
-    # Scavenge from marks_and_numbers
-    if not clean_list and data.get("marks_and_numbers"):
-        marks = str(data["marks_and_numbers"]).upper()
-        matches = CONTAINER_PATTERN.findall(marks)
-        for m_no in matches:
-            clean_list.append({
-                "container_no": m_no,
-                "container_type": "UNKNOWN",
-                "goods_description": data.get("description", ""),
-            })
-
+    # ── AGGRESSIVE SCAVENGE: search ALL text fields if no containers found ──
+    if not clean_list:
+        def _collect_strings(obj):
+            parts = []
+            if isinstance(obj, str):
+                parts.append(obj.upper())
+            elif isinstance(obj, dict):
+                for v in obj.values():
+                    parts.extend(_collect_strings(v))
+            elif isinstance(obj, list):
+                for v in obj:
+                    parts.extend(_collect_strings(v))
+            return parts
+ 
+        raw_pdf_text = ""
+        if pdf_path and pdf_path.lower().endswith('.pdf'):
+            try:
+                import PyPDF2
+                with open(pdf_path, 'rb') as pf:
+                    reader = PyPDF2.PdfReader(pf)
+                    raw_pdf_text = " ".join(page.extract_text() or "" for page in reader.pages)
+            except Exception as e:
+                log.warning("PyPDF2 scavenge failed: %s", e)
+ 
+        combined_text = " ".join(_collect_strings(data)) + " " + raw_pdf_text
+        found_raw = list(dict.fromkeys(CONTAINER_PATTERN.findall(combined_text)))
+ 
+        # ── NEW: Filter out MBL/BL references that passed regex ──
+        # Numbers near "MBL:", "B/L:", "MASTER BL:", "REF:" labels are references
+        MBL_LABEL_RE = re.compile(
+            r'(?:MBL|MASTER\s*B/?L|B/L|BL\s*NO|BOOKING|REF\.?|REFERENCE)\s*[:\s]\s*\S*?([A-Z]{4}\d{7,})',
+            re.IGNORECASE
+        )
+        mbl_false_positives = set()
+        for m in MBL_LABEL_RE.finditer(combined_text):
+            full_ref = m.group(1)
+            # If the reference has MORE than 7 digits after the 4 letters,
+            # the regex would have matched first 11 chars — that's a false positive
+            submatch = CONTAINER_PATTERN.search(full_ref)
+            if submatch:
+                mbl_false_positives.add(submatch.group(0))
+                log.info("Scavenge: filtered MBL reference '%s' (from '%s')",
+                         submatch.group(0), full_ref)
+ 
+        found = [c for c in found_raw if c not in mbl_false_positives]
+ 
+        if found:
+            log.info("Scavenge found %d container(s) in parsed data: %s", len(found), found)
+            for cno in found:
+                container_entry = _parse_slash_line(combined_text, cno)
+                clean_list.append(container_entry)
+        else:
+            log.warning("Scavenge: no container in any field — retry will re-read PDF")
     data["containers"] = clean_list
     data = _normalize_container_fields(data)
     return data
+
+
+def _parse_slash_line(text: str, container_no: str) -> dict:
+    """Parse container details from slash-separated format.
+
+    Handles multiple formats:
+      (BKGREF)UACU4095320/20'GP/HLK6210822/2050CTNS/16195.000KGS/29.800CBM/
+      UACU4095320/20GP/HLK4005963/2700CTNS/19170.000KGS/29.300CBM
+      MEDU4710277 / 40'HC          ← space-slash-space (FIXED)
+      SEAL:                        ← seal on next line (FIXED)
+    """
+    entry = {
+        "container_no": container_no,
+        "container_type": None,
+        "seal_no": None,
+        "package_qty": None,
+        "package_type": None,
+        "gross_weight": None,
+        "measurement": None,
+        "goods_description": None,
+    }
+
+    # Find the container in text and extract everything after it until newline or end.
+    # Allow optional whitespace around the slash (handles "CONTAINER / 40HC" format).
+    pattern = re.escape(container_no) + r'\s*[/\\]\s*([^\n]{2,120})'
+    match = re.search(pattern, text)
+    if not match:
+        return entry
+
+    remainder = match.group(1)
+    parts = [p.strip() for p in remainder.split("/") if p.strip()]
+
+    # Also scan lines immediately after the container line for "SEAL: VALUE" pattern
+    # (common in HBL formats that put seal on a separate line)
+    match_end = match.end()
+    after_line = text[match_end:match_end + 80]  # look at next ~80 chars
+    seal_line_match = re.search(r'SEAL\s*:\s*([A-Z0-9][A-Z0-9\-]{3,20})', after_line)
+    if seal_line_match:
+        entry["seal_no"] = seal_line_match.group(1).strip()
+
+    for part in parts:
+        part_upper = part.upper().replace("'", "").replace("\u2019", "").strip()
+
+        # Container type: 20GP, 40HC, 40HQ, etc.
+        if re.match(r'^(20|40|45)\s?(GP|HC|HQ|RF|OT|FR|G[01P]|H[0CQ])', part_upper):
+            entry["container_type"] = re.sub(r'[^A-Z0-9]', '', part_upper)
+            continue
+
+        # Weight: ends with KGS or KG
+        wt_match = re.match(r'^([\d,. ]+)\s*(KGS?|KG)$', part_upper)
+        if wt_match:
+            entry["gross_weight"] = part.strip()
+            continue
+
+        # Volume: ends with CBM
+        vol_match = re.match(r'^([\d,. ]+)\s*CBM$', part_upper)
+        if vol_match:
+            entry["measurement"] = part.strip()
+            continue
+
+        # Package qty + type: e.g. 2050CTNS, 2700 CARTONS
+        pkg_match = re.match(r'^(\d+)\s*([A-Z]+)$', part_upper)
+        if pkg_match:
+            qty_str = pkg_match.group(1)
+            type_str = pkg_match.group(2)
+            # Must be a package type, not a unit like KGS/CBM
+            if type_str not in ('KGS', 'KG', 'CBM', 'GP', 'HC', 'HQ', 'RF'):
+                entry["package_qty"] = qty_str
+                entry["package_type"] = type_str
+                continue
+
+        # Seal number: alphanumeric string that's not a container/type/weight
+        if not entry["seal_no"] and len(part_upper) >= 5 and not CONTAINER_PATTERN.fullmatch(part_upper):
+            # Must have letters+digits mix (not pure digits = could be qty)
+            has_letters = any(c.isalpha() for c in part_upper)
+            has_digits = any(c.isdigit() for c in part_upper)
+            if has_letters and has_digits:
+                entry["seal_no"] = part.strip().upper()
+
+    return entry
+
+# Add after _fix_carrier_code in extract_document post-processing
+def _fix_notify_flag(data):
+    """Set notify_same_as_consignee flag if AI missed it."""
+    if data.get("notify_same_as_consignee") is True:
+        return data
+    consignee = re.sub(r'[^A-Z0-9]', '', (data.get("consignee") or "").upper())[:30]
+    notify = re.sub(r'[^A-Z0-9]', '', (data.get("notify") or "").upper())[:30]
+    if consignee and notify and consignee == notify:
+        data["notify_same_as_consignee"] = True
+    elif not data.get("notify_same_as_consignee"):
+        data["notify_same_as_consignee"] = False
+    return data
+
+
+def _prefer_kgs(weight_str: str) -> str:
+    """If a weight string contains both LBS and KGS (e.g. '56,898.00 LBS OR 25,809.00 KGS'),
+    extract and return only the KGS value.  If only LBS is given, convert to KGS.
+    If already KGS-only, return unchanged.
+
+    Handles patterns like:
+      - "56,898.00 LBS OR 25,809.00 KGS"
+      - "56898.00 LBS.\nOR\n25809.00 KGS."
+      - "56898 LBS / 25809 KGS"
+      - "25,809.00 KGS"          (already fine)
+      - "56898 LBS"              (LBS-only — convert to KGS)
+      - "23300,000 KGS"          (comma used as decimal point)
+    """
+    if not weight_str or not isinstance(weight_str, str):
+        return weight_str
+
+    text = weight_str.upper().replace("\n", " ").replace("\r", " ")
+
+    def parse_numeric(val: str):
+        v = val.replace(" ", "")
+        if '.' in v and ',' in v:
+            if v.rfind(',') > v.rfind('.'):
+                v = v.replace('.', '').replace(',', '.')
+            else:
+                v = v.replace(',', '')
+        elif ',' in v:
+            # Valid thousands format (e.g. 23,300 or 1,234,567)
+            if re.match(r'^\\d{1,3}(,\\d{3})+$', v):
+                v = v.replace(',', '')
+            else:
+                # Invalid thousands format means comma is decimal (e.g. 23300,000 or 150,50)
+                v = v.replace(',', '.')
+        try:
+            return float(v)
+        except ValueError:
+            return None
+
+    # Pattern: number + KGS (take this if present)
+    kgs_match = re.search(r'([\\d,\\.]+)\\s*KGS?\\.?', text)
+    lbs_match = re.search(r'([\\d,\\.]+)\\s*LBS?\\.?', text)
+
+    if kgs_match:
+        kgs_val = kgs_match.group(1)
+        num = parse_numeric(kgs_val)
+        if num is None:
+            return weight_str
+        # Format: preserve up to 3 decimals if non-integer, else integer
+        formatted = f"{num:.3f}" if num % 1 != 0 else f"{int(num)}"
+        result = f"{formatted} KGS"
+        if result != weight_str.strip():
+            log.info("Weight fix: %r → %r (KGS preferred over LBS / format normalized)", weight_str.strip(), result)
+        return result
+
+    if lbs_match:
+        lbs_val = lbs_match.group(1)
+        lbs_num = parse_numeric(lbs_val)
+        if lbs_num is None:
+            return weight_str
+        kgs_num = round(lbs_num * 0.453592, 3)
+        result = f"{kgs_num:.3f} KGS"
+        log.info("Weight fix: %r → %r (LBS converted to KGS)", weight_str.strip(), result)
+        return result
+
+    return weight_str
 
 
 def _normalize_container_fields(data: dict) -> dict:
@@ -782,15 +1258,45 @@ def _normalize_container_fields(data: dict) -> dict:
         "package_type", "gross_weight", "measurement", "goods_description",
     ]
 
+    # Field name aliases that Gemini sometimes returns
+    FIELD_ALIASES = {
+        "size": "container_type",
+        "container_size": "container_type",
+        "type": "container_type",
+        "qty": "package_qty",
+        "quantity": "package_qty",
+        "unit": "package_type",
+        "weight": "gross_weight",
+        "gross_wt": "gross_weight",
+        "volume": "measurement",
+        "cbm": "measurement",
+    }
+
     containers = data.get("containers", [])
     for c in containers:
+        # Fix aliased field names
+        for alias, canonical in FIELD_ALIASES.items():
+            if alias in c and canonical not in c:
+                c[canonical] = c.pop(alias)
+            elif alias in c and c.get(canonical) is None:
+                c[canonical] = c.pop(alias)
+            elif alias in c:
+                del c[alias]  # remove duplicate
+
+        # Ensure all required fields exist
         for field in REQUIRED_FIELDS:
             if field not in c:
                 c[field] = None
+
+        # Normalize container_type
         ct = c.get("container_type")
         if ct and isinstance(ct, str):
             ct = ct.replace("'", "").replace("\u2019", "").replace(" ", "").upper()
+            # HQ → HC normalization
+            ct = ct.replace("HQ", "HC")
             c["container_type"] = ct
+
+ 
 
     # Single-container BL: copy top-level values
     if len(containers) == 1:
@@ -820,9 +1326,74 @@ def _normalize_container_fields(data: dict) -> dict:
                 c["seal_no"] = seal_match.group(1).upper()
 
     data["containers"] = containers
+
+    # Fix weight units: always prefer KGS over LBS on all containers
+    for c in data["containers"]:
+        if c.get("gross_weight"):
+            c["gross_weight"] = _prefer_kgs(str(c["gross_weight"]))
+
+    # Fix top-level total weight too
+    if data.get("total_gross_weight"):
+        data["total_gross_weight"] = _prefer_kgs(str(data["total_gross_weight"]))
+
     return data
 
+# ══════════════════════════════════════════════════════════════════════
+#  GEMINI API CALL WITH RETRY
+# ══════════════════════════════════════════════════════════════════════
 
+def _gemini_call(payload: dict, max_retries: int = 3, backoff: int = 5) -> dict:
+    """
+    Call Gemini with automatic retry on 503/429/500.
+    Tries FAST first, falls back to SMART, retries with backoff.
+    Returns parsed response JSON or raises RuntimeError.
+    """
+    import time
+    headers = {"Content-Type": "application/json"}
+    urls = [cfg.GEMINI_FAST_URL, cfg.GEMINI_SMART_URL]
+
+    for attempt in range(1, max_retries + 1):
+        for url in urls:
+            try:
+                resp = requests.post(url, headers=headers, json=payload, timeout=120)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    try:
+                        usage = data.get("usageMetadata", {})
+                        log_llm_call(
+                            model=url.split("/")[-1].split(":")[0],
+                            call_type="extraction",
+                            input_tokens=usage.get("promptTokenCount", 0),
+                            output_tokens=usage.get("candidatesTokenCount", 0)
+                        )
+                    except Exception as e:
+                        log.warning("Failed to log LLM call: %s", e)
+                    return data
+                if resp.status_code in (429, 503, 500):
+                    import random
+                    jitter = random.uniform(1, 4)
+                    wait_time = backoff + jitter
+                    log.warning("Gemini %d on attempt %d (%s), waiting %.1fs...",
+                                resp.status_code, attempt, url.split("/")[-1].split(":")[0], wait_time)
+                    time.sleep(wait_time)
+                    continue  # try next URL or next attempt
+                else:
+                    try:
+                        log_llm_call(
+                            model=url.split("/")[-1].split(":")[0],
+                            call_type="extraction",
+                            is_error=1,
+                            error_msg=f"HTTP {resp.status_code}"
+                        )
+                    except Exception: pass
+                    raise RuntimeError(f"Gemini API error {resp.status_code}: {resp.text[:500]}")
+            except requests.exceptions.Timeout:
+                log.warning("Gemini timeout on attempt %d, waiting %ds...", attempt, backoff)
+                time.sleep(backoff)
+                continue
+
+    raise RuntimeError(f"Gemini API failed after {max_retries} attempts (503/overload)")
+    
 # ══════════════════════════════════════════════════════════════════════
 #  RETRY LOGIC
 # ══════════════════════════════════════════════════════════════════════
@@ -866,13 +1437,8 @@ def _retry_container_extraction(pdf_path: str, current_data: dict) -> dict:
 
     headers = {"Content-Type": "application/json"}
     try:
-        resp = requests.post(cfg.GEMINI_FAST_URL, headers=headers, json=payload, timeout=120)
-        if resp.status_code in (429, 503, 500):
-            resp = requests.post(cfg.GEMINI_SMART_URL, headers=headers, json=payload, timeout=120)
-        if resp.status_code != 200:
-            return current_data
-
-        text = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+        result = _gemini_call(payload)
+        text = result["candidates"][0]["content"]["parts"][0]["text"].strip()
         if text.startswith("```"):
             text = text.split("\n", 1)[1] if "\n" in text else text[3:]
         if text.endswith("```"):
@@ -887,22 +1453,24 @@ def _retry_container_extraction(pdf_path: str, current_data: dict) -> dict:
 
         if found_any:
             log.info("Container retry SUCCESS — found %d container(s)", len(retry_containers))
-            retry_parsed = _fix_document_type(retry_parsed)
-            retry_parsed = _fix_bl_type(retry_parsed)
-            retry_parsed = _fix_carrier_code(retry_parsed)
-            retry_parsed = _fix_container_numbers(retry_parsed)
-            return retry_parsed
+            current_data["containers"] = retry_containers
+            current_data = _fix_container_numbers(current_data, pdf_path)
+            return current_data
 
         return current_data
     except Exception as e:
         log.warning("Container retry failed: %s", e)
         return current_data
 
-
 def _has_bad_reference_number(data: dict) -> bool:
     ref = str(data.get("reference_number") or "").strip()
     if not ref or ref.upper() in ("NONE", "NULL", "N/A", ""):
         return True
+    
+    # Check if it's a valid Hapag/Maersk numeric booking/SO number (starts with 2)
+    if ref.isdigit() and ref.startswith("2") and len(ref) >= 7:
+        return False
+        
     # Must contain at least 2 letters + 5 digits
     letters = sum(1 for c in ref if c.isalpha())
     digits = sum(1 for c in ref if c.isdigit())
@@ -939,14 +1507,10 @@ def _retry_mbl_extraction(pdf_path: str, current_data: dict) -> dict:
     }
 
     headers = {"Content-Type": "application/json"}
+    # NEW:
     try:
-        resp = requests.post(cfg.GEMINI_FAST_URL, headers=headers, json=payload, timeout=120)
-        if resp.status_code in (429, 503, 500):
-            resp = requests.post(cfg.GEMINI_SMART_URL, headers=headers, json=payload, timeout=120)
-        if resp.status_code != 200:
-            return current_data
-
-        text = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+        result = _gemini_call(payload)
+        text = result["candidates"][0]["content"]["parts"][0]["text"].strip()
         if text.startswith("```"):
             text = text.split("\n", 1)[1] if "\n" in text else text[3:]
         if text.endswith("```"):
@@ -954,7 +1518,8 @@ def _retry_mbl_extraction(pdf_path: str, current_data: dict) -> dict:
 
         retry_parsed = json.loads(text.strip())
         new_ref = (retry_parsed.get("reference_number") or "").strip()
-        if new_ref and len(new_ref) >= 6 and not new_ref.isdigit():
+        is_valid_pure_digit = new_ref.isdigit() and new_ref.startswith("2") and len(new_ref) >= 7
+        if new_ref and len(new_ref) >= 6 and (not new_ref.isdigit() or is_valid_pure_digit):
             log.info("MBL retry SUCCESS — ref: '%s' → '%s'", current_ref, new_ref)
             current_data["reference_number"] = new_ref
             return current_data

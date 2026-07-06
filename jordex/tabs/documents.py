@@ -18,7 +18,7 @@ def _load_file_map(folder_name: str) -> dict:
     map_path = cfg.SHIPMENTS_DIR / folder_name / "file_map.json"
     if map_path.exists():
         try:
-            with open(map_path, "r") as f:
+            with open(map_path, "r", encoding="utf-8") as f:
                 return json.load(f)
         except:
             pass
@@ -142,10 +142,10 @@ def process_documents_tab(page: Page, oi: str, folder: str, hbl_list: list, mbl:
         if "hbl" in fname_lower or "mbl" in fname_lower:
             continue
 
-        meta = file_map_lower.get(fname_lower) or file_map.get(fname, {})
+        meta = file_map_lower.get(fname_lower) or file_map.get(fname)
 
-        if not isinstance(meta, dict):
-            log.info("  Skipping '%s' — not in file_map or legacy format", fname)
+        if not meta or not isinstance(meta, dict):
+            log.info("  Skipping '%s' — not in file_map (likely a duplicate/original file)", fname)
             continue
 
         raw_doc_type = (meta.get("doc_type") or "").strip()
@@ -373,24 +373,30 @@ def process_documents_tab(page: Page, oi: str, folder: str, hbl_list: list, mbl:
             page.wait_for_timeout(800)
 
             # ── Multi-HBL or Additional File comment ──
+            # ── Multi-HBL or Additional File comment ──
             comment_text = ""
-            if hbl_index is not None and len(hbl_list) > 1 and "HBL" in pdf_filename:
+            if hbl_index is not None and len(hbl_list) > 1 and "HBL" in pdf_filename.upper():
                 comment_text = f"HBL {hbl_index + 1}"
             elif extra_comment:
-                comment_text = extra_comment
+                comment_text = extra_comment  # doc_type from file_map for additional files
+
+            log.info("  Comment to set: '%s'", comment_text)
 
             if comment_text:
-                page.evaluate(f"""() => {{
+                set_ok = page.evaluate("""(commentVal) => {
                     const dialog = [...document.querySelectorAll('.el-dialog')]
                         .find(d => d.offsetParent !== null);
-                    const ta = dialog?.querySelector('textarea');
-                    if (ta) {{
-                        const setter = Object.getOwnPropertyDescriptor(
-                            window.HTMLTextAreaElement.prototype, 'value').set;
-                        setter.call(ta, '{comment_text}');
-                        ta.dispatchEvent(new Event('input', {{bubbles:true}}));
-                    }}
-                }}""")
+                    if (!dialog) return 'no_dialog';
+                    const ta = dialog.querySelector('textarea');
+                    if (!ta) return 'no_textarea';
+                    const setter = Object.getOwnPropertyDescriptor(
+                        window.HTMLTextAreaElement.prototype, 'value').set;
+                    setter.call(ta, commentVal);
+                    ta.dispatchEvent(new Event('input', { bubbles: true }));
+                    ta.dispatchEvent(new Event('change', { bubbles: true }));
+                    return 'ok';
+                }""", comment_text)
+                log.info("  Comment set result: %s", set_ok)
 
             # ── Save ──
             saved = page.evaluate("""() => {

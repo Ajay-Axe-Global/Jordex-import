@@ -1,0 +1,37 @@
+{
+  "document_type": "MASTER BILL OF LADING",
+  "bl_type": "SEA WAYBILL",
+  "reference_number": "ONEYMNLG23818600",
+  "shipper": "CONTAINER BRIDGE PHILIPPINES\nCBPI BLDG. 1953-1955 M.\nADRITIACO ST., MALATE\nMANILA, PHILIPPINES 1004",
+  "consignee": "JORDEX SHIPPING & FORWARDING B.V.\nAMBACHTSWEG 6 3161 GL RHOON\nOR P.O BOX 55640 3008\nDC\nROTTERDAM NETHERLANDS",
+  "notify": "JORDEX SHIPPING & FORWARDING B.V.\nAMBACHTSWEG 6 3161 GL RHOON\nOR P.O BOX 55640 3008\nDC\nROTTERDAM NETHERLANDS",
+  "carrier_name": "ONE",
+  "carrier_code": "ONEY",
+  "vessel": "SPIL NINGSIH",
+  "voyage": "0028S",
+  "port_of_loading": "MANILA",
+  "port_of_discharge": "LE HAVRE, SEINE-MARITIME",
+  "place_of_delivery": "LE HAVRE, SEINE-MARITIME",
+  "marks_and_numbers": "N/M",
+  "number_and_type_of_packages": "20 TOTES",
+  "description": "organic rbd\ncoconut oil lmm",
+  "shipped_on_board_date": "2026-06-16",
+  "containers": [
+    {
+      "container_no": "ONEU2503551",
+      "container_type": null,
+      "seal_no": "PHAH01337",
+      "package_qty": "20",
+      "package_type": "TOTES",
+      "gross_weight": "19710.000 KGS",
+      "measurement": "25.000 CBM",
+      "goods_description": "organic rbd\ncoconut oil lmm",
+      "temperature": null
+    }
+  ],
+  "total_gross_weight": "19710.000 KGS",
+  "total_measurement": "25.000 CBM",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "MANILA 16 JUN 2026",
+  "notify_same_as_consignee": true
+}

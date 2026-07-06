@@ -1,0 +1,131 @@
+{
+  "Parties": [
+    {
+      "field": "Shipper",
+      "jordex_value": "AblePackagingJiangsuCo, No.177JinyuanRoad, 226300, Nantong, China",
+      "document_value": "ABLE PACKAGING JIANGSU CO., LTD, NORTH OF ZHAOXIA ROAD, WEST OF JINYUAN ROAD, NANTONG HIGH-TECH INDUSTRIAL DEVELOPMENT ZONE, NANTONG 226300 CHINA",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Consignee",
+      "jordex_value": "Pack-it B.V., Benjamin Franklinstraat 14, 3261 LW, Oud-Beijerland, Netherlands",
+      "document_value": "PACK-IT B.V., BENJAMIN FRANKLINSTRAAT 14, 3261 LW OUD-BEIJERLAND ZH, NETHERLANDS",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Notify_party",
+      "jordex_value": "",
+      "document_value": "DSV AIR & SEANEDERLAND B.V., SCHEEPSBOUWWEG 65 3089 JW HEIJPLAAT ROTTERDAM, NETHERLANDS",
+      "address_book_value": "dsv air & seanederland b.v., scheepsbouwweg 65 3089 jw heijplaat rotterdam, NL",
+      "status": "ADDED"
+    }
+  ],
+  "Carrier": [
+    {
+      "field": "Carrier",
+      "jordex_value": "OOCL",
+      "document_value": "OOLU",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "Vessel_Name",
+      "jordex_value": "CMA CGM PALAIS ROYAL (9839181)",
+      "document_value": "(No tracking data)",
+      "status": "MATCH",
+      "source": "tracking"
+    },
+    {
+      "field": "MBL_Type",
+      "jordex_value": "Original",
+      "document_value": "SEA WAYBILL",
+      "status": "MISMATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "MBL_Number",
+      "jordex_value": "",
+      "document_value": "OOLU2330068110",
+      "status": "ADDED",
+      "source": "MBL"
+    },
+    {
+      "field": "HBL_Type",
+      "jordex_value": "Original",
+      "document_value": "ORIGINAL",
+      "status": "MATCH",
+      "source": "HBL"
+    },
+    {
+      "field": "HBL_Number",
+      "jordex_value": "",
+      "document_value": "FSSHS2603213",
+      "status": "ADDED",
+      "source": "HBL"
+    }
+  ],
+  "Cargo": [
+    {
+      "container": "FFAU8142220",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "",
+          "document_value": "FFAU8142220",
+          "status": "ADDED"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "2064",
+          "status": "ADDED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "CARTONS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "11680.000 KGS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "65.220 CBM",
+          "status": "ADDED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "aluminium trays, cartons aluminum foil lid",
+          "status": "ADDED"
+        }
+      ]
+    }
+  ],
+  "Compliance": [
+    {
+      "field": "customs_agent",
+      "jordex_value": "",
+      "document_value": "Jordex Customs and Compliance B.V.",
+      "status": "ADDED"
+    }
+  ],
+  "Routing": [],
+  "mismatch_count": 11,
+  "scraped_at": "2026-07-06T17:31:12",
+  "is_oocl": true,
+  "is_direct": false
+}

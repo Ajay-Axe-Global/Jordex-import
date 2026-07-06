@@ -1,0 +1,48 @@
+{
+  "document_type": "HOUSE BILL OF LADING",
+  "bl_type": "ORIGINAL",
+  "reference_number": "HCMRTM00034",
+  "shipper": "AN GIANG FRUIT-VEGETABLES & FOODSTUFF\nJOINT STOCK COMPANY (ANTESCO)\n69-71-73 NGUYEN HUE STR., LONG XUYEN,\nAN GIANG PROVINCE, VIETNAM",
+  "consignee": "FROSINN BV\nHANDELSWEG 190, 2988DC, RIDDERKERK, THE NETHERLANDS",
+  "notify": "FROSINN BV\nHANDELSWEG 190, 2988DC, RIDDERKERK, THE NETHERLANDS",
+  "carrier_name": "GREENX LOGISTICS",
+  "carrier_code": "GREENX LOGISTICS",
+  "vessel": "ONE OLYMPUS",
+  "voyage": "081W",
+  "port_of_loading": "CAI MEP, VUNG TAU, VIETNAM",
+  "port_of_discharge": "ROTTERDAM, THE NETHERLANDS",
+  "place_of_delivery": "ROTTERDAM, THE NETHERLANDS",
+  "marks_and_numbers": "N/M",
+  "number_and_type_of_packages": "4400 CARTONS\n2200 CARTONS\n2200 CARTONS",
+  "description": "iqf mango chunks",
+  "shipped_on_board_date": "2026-06-27",
+  "containers": [
+    {
+      "container_no": "YMLU5468641",
+      "container_type": null,
+      "seal_no": "YMAW618446",
+      "package_qty": null,
+      "package_type": null,
+      "gross_weight": null,
+      "measurement": null,
+      "goods_description": "iqf mango chunks",
+      "temperature": null
+    },
+    {
+      "container_no": "SEKU9338100",
+      "container_type": null,
+      "seal_no": "YMAW618459",
+      "package_qty": null,
+      "package_type": null,
+      "gross_weight": null,
+      "measurement": null,
+      "goods_description": "iqf mango chunks",
+      "temperature": null
+    }
+  ],
+  "total_gross_weight": "44,000.00 KGS",
+  "total_measurement": null,
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "HOCHIMINH CITY, 27-Jun-2026",
+  "notify_same_as_consignee": true
+}

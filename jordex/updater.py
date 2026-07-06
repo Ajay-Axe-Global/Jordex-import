@@ -8,6 +8,7 @@ Usage:
     from jordex.updater import run_import_update, start_update, get_import_update_status
 """
 
+
 import json
 import threading
 from datetime import datetime
@@ -15,7 +16,7 @@ from datetime import datetime
 from playwright.sync_api import Page
 
 from config import cfg, get_logger
-from jordex.browser import apply_zoom, search_and_open, go_back, set_load_type_all, click_save
+from jordex.browser import apply_zoom, search_and_open, go_back, normalize_dashboard_filters, click_save
 from jordex.scraper import _log, _load_extraction
 
 log = get_logger(__name__)
@@ -37,7 +38,7 @@ def _update_comparison_json(folder_name: str, updated_fields: set):
         comp_path = cfg.SHIPMENTS_DIR / folder_name / "json" / "Comparison_Result.json"
         if not comp_path.exists():
             return
-        with open(comp_path, "r") as f:
+        with open(comp_path, "r", encoding="utf-8") as f:
             comp = json.load(f)
 
         changed = False
@@ -53,9 +54,13 @@ def _update_comparison_json(folder_name: str, updated_fields: set):
                     base_fname = fname.split(" (")[0] if " (" in fname else fname
                     if (fname in updated_fields or base_fname in updated_fields) and field.get("status") in ("MISMATCH", "ADDED", "UPDATING"):
                         field["status"] = "UPDATED"; changed = True
+                for field in container_entry.get("transshipments", []):
+                    fname = field.get("field", "")
+                    if fname in updated_fields and field.get("status") in ("MISMATCH", "ADDED", "UPDATING"):
+                        field["status"] = "UPDATED"; changed = True
 
         if changed:
-            with open(comp_path, "w") as f:
+            with open(comp_path, "w", encoding="utf-8") as f:
                 json.dump(comp, f, indent=2)
             log.info("Comparison updated: %d field(s) → UPDATED", len(updated_fields))
             
@@ -85,6 +90,14 @@ def _update_comparison_json(folder_name: str, updated_fields: set):
                     
                     # Update queue.json so UI moves it to completed tab
                     update_item_status(folder_name, "completed")
+                    
+                    # Update SQLite database for dashboard metrics
+                    try:
+                        from services.db import upsert_oi
+                        from datetime import datetime
+                        upsert_oi(folder_name, status="completed", completed_at=datetime.now().isoformat())
+                    except Exception as db_e:
+                        log.debug(f"SQLite update failed for {folder_name}: {db_e}")
                     
                     log.info(f"{folder_name} is fully matched/updated. Automatically marked as completed.")
                     _log("done", f"{folder_name} is fully resolved. Automatically marked as completed.")
@@ -118,7 +131,7 @@ def run_import_update(page: Page, folder_name: str, fields: dict) -> bool:
         try:
             comp_path = cfg.SHIPMENTS_DIR / folder_name / "json" / "Comparison_Result.json"
             if comp_path.exists():
-                with open(comp_path, "r") as f:
+                with open(comp_path, "r", encoding="utf-8") as f:
                     comp = json.load(f)
                 for item in comp.get("Carrier", []):
                     if item.get("field") == "MBL_Number" and item.get("document_value"):
@@ -134,7 +147,7 @@ def run_import_update(page: Page, folder_name: str, fields: dict) -> bool:
         try: page.locator(".el-loading-mask").wait_for(state="hidden", timeout=15000)
         except: pass
         page.wait_for_timeout(2000)
-        set_load_type_all(page)
+        normalize_dashboard_filters(page)
     except Exception as e:
         _log("running", f"{folder_name}: Navigation failed: {e}")
         return False
@@ -189,9 +202,29 @@ def run_import_update(page: Page, folder_name: str, fields: dict) -> bool:
 
     # ── ROUTING ──
     routing_fields = fields.get("Routing", {})
+
+    # Flatten transshipments from comparison JSON into each container's dict
+    try:
+        comp_path = cfg.SHIPMENTS_DIR / folder_name / "json" / "Comparison_Result.json"
+        if comp_path.exists():
+            with open(comp_path, "r", encoding="utf-8") as f:
+                comp = json.load(f)
+            for container_block in comp.get("Routing", []):
+                container_no = container_block.get("container", "UNKNOWN")
+                # Only flatten if this container is already being updated
+                if container_no in routing_fields and isinstance(routing_fields[container_no], dict):
+                    for ts in container_block.get("transshipments", []):
+                        if ts.get("status") in ("ADDED", "UPDATED", "MISMATCH") and ts.get("document_value"):
+                            routing_fields[container_no][ts["field"]] = ts["document_value"]
+                            log.info("  Flattened transshipment '%s' = '%s' into container '%s'",
+                                    ts["field"], ts["document_value"], container_no)
+    except Exception as e:
+        log.warning("Transshipment flatten failed: %s", e)
+
     routing_containers = {k: v for k, v in routing_fields.items() if isinstance(v, dict) and v}
-    if routing_containers:
-        result = update_routing(page, folder_name, routing_containers)
+    transit_ports = routing_fields.get("__transit_ports", [])
+    if routing_containers or transit_ports:
+        result = update_routing(page, folder_name, routing_fields)
         if result["updated"]:
             updated_any = True
             all_updated_fields.update(result["fields"])

@@ -1,0 +1,36 @@
+{
+  "document_type": "HOUSE BILL OF LADING",
+  "bl_type": "ORIGINAL",
+  "reference_number": "TEKRTMS261033EX",
+  "shipper": "DEMKA PLASTIK ZUCCACIYE TIC.LTD.STI.\nISTOC 11.ADA NO:85 BAGCILAR / ISTANBUL\nTAX ID: 290 009 1917\n0212 659 59 21\nMERVECELIK@DEMIRELPLASTIK.COM",
+  "consignee": "ZEEMAN TEXTIEL SUPERS BV\nPOSTBUS 301 NL 2400 AH ALPHEN AAN DEN RIJN\nBTW NR.NL 005154820B01 BTW NR.NL 005154820B01\nNETHERLANDS",
+  "notify": "ZEEMAN TEXTIEL SUPERS BV\nPOSTBUS 301 NL 2400 AH ALPHEN AAN DEN RIJN\nBTW NR.NL 005154820B01 BTW NR.NL 005154820B01\nNETHERLANDS",
+  "carrier_name": "ES INTERNATIONAL",
+  "carrier_code": "ES INTERNATIONAL",
+  "vessel": "MSC ELA",
+  "voyage": "NM628R",
+  "port_of_loading": "TEKIRDAG",
+  "port_of_discharge": "ROTTERDAM",
+  "place_of_delivery": "ALPHEN AAN DEN RIJN",
+  "marks_and_numbers": "FFAU3857788 / 40'HC\nSEAL:",
+  "number_and_type_of_packages": "1647 PACKAGES",
+  "description": "plastic household articles\nhs code: 392410-392490\n3 compartments deep grand organiser box\nmicrowave soup cup - 620 ml\nstorage basket nickel 3,5l\n2*0,6 lt trend storage box",
+  "shipped_on_board_date": null,
+  "containers": [
+    {
+      "container_no": "FFAU3857788",
+      "container_type": "40HC",
+      "seal_no": "1647",
+      "package_qty": "1647",
+      "package_type": "PACKAGES",
+      "gross_weight": "3340.000 KG",
+      "measurement": "53.97",
+      "goods_description": "plastic household articles\nhs code: 392410-392490\n3 compartments deep grand organiser box\nmicrowave soup cup - 620 ml\nstorage basket nickel 3,5l\n2*0,6 lt trend storage box"
+    }
+  ],
+  "total_gross_weight": "3340.000 KG",
+  "total_measurement": "53.97",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "DATE AND PLACE OF ISSUE",
+  "notify_same_as_consignee": true
+}

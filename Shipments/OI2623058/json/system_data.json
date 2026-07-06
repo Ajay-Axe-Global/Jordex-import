@@ -1,0 +1,88 @@
+{
+  "Parties": {
+    "shipper": {
+      "name": "",
+      "lines": [
+        ""
+      ],
+      "full": "",
+      "empty": true,
+      "address_book_match": "Esra tekstil sanayi ve ticaret as",
+      "address_book_address": "Karpuzsekisi mah. 37. Cad. No:9",
+      "address_book_country": "TR",
+      "address_book_full": "Esra tekstil sanayi ve ticaret as, Karpuzsekisi mah. 37. Cad. No:9, TR"
+    },
+    "consignee": {
+      "name": "Zeeman Textiel Supers B.V.",
+      "lines": [
+        "Zeeman Textiel Supers B.V.",
+        "De Schans 15",
+        "2405 XX, Alphen a/d Rijn",
+        "Netherlands",
+        "Consignee ref:"
+      ],
+      "full": "Zeeman Textiel Supers B.V., De Schans 15, 2405 XX, Alphen a/d Rijn, Netherlands, Consignee ref:",
+      "empty": false
+    },
+    "notify_party": {
+      "name": "",
+      "lines": [
+        ""
+      ],
+      "full": "",
+      "empty": true,
+      "address_book_match": "ZEEMAN TEXTIEL SUPERS B.V.",
+      "address_book_address": "POSTBUS 30",
+      "address_book_country": "NL",
+      "address_book_full": "ZEEMAN TEXTIEL SUPERS B.V., POSTBUS 30, NL"
+    }
+  },
+  "Carrier": {
+    "carrier": "MSC",
+    "masterBLNumber": "",
+    "houseBLNumber": "",
+    "vesselName": "MSC BRITTANY (9724049)",
+    "mblType": "Original",
+    "hblType": "Original"
+  },
+  "Cargo": [
+    {
+      "container_no": "",
+      "container_type": "40' high cube - 45G0",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    }
+  ],
+  "Compliance": {
+    "customs_agent": ""
+  },
+  "Routing": {
+    "containers": [
+      {
+        "container_index": 0,
+        "sidebar_text": "40' high cube\n\n-",
+        "container_no": "",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "09-07-2026 00:00",
+          "departure_update": "",
+          "arrival_original": "30-07-2026 00:00",
+          "arrival_update": "",
+          "port_of_loading": "Mersin, Turkey (TRMER)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "NL625R",
+          "destination_terminal": "",
+          "arrival_voyage": "",
+          "pre_carriage": {
+            "date": "",
+            "place": ""
+          }
+        }
+      }
+    ]
+  }
+}

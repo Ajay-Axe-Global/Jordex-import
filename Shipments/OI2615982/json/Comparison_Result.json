@@ -1,0 +1,131 @@
+{
+  "Parties": [
+    {
+      "field": "Shipper",
+      "jordex_value": "Shantou Toys Smile Co Ltd *M23*",
+      "document_value": "SHANTOU TOYS SMILE CO.,LTD, x, x, China",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Consignee",
+      "jordex_value": "Koopman International B.V., Distelweg 88, 1031 HH, AMSTERDAM, Netherlands",
+      "document_value": "KOOPMAN INTERNATIONAL B.V., DISTELWEG 88, 1031 HH AMSTERDAM, THE NETHERLANDS",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Notify_party",
+      "jordex_value": "",
+      "document_value": "KOOPMAN INTERNATIONAL B.V., DISTELWEG 88, 1031 HH AMSTERDAM, THE NETHERLANDS",
+      "address_book_value": "Koopman International Atlanta, 240 Peachtree Street NW, US",
+      "status": "ADDED"
+    }
+  ],
+  "Carrier": [
+    {
+      "field": "Carrier",
+      "jordex_value": "OOCL",
+      "document_value": "OOLU",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "Vessel_Name",
+      "jordex_value": "CMA CGM PALAIS ROYAL (9839181)",
+      "document_value": "(No tracking data)",
+      "status": "MATCH",
+      "source": "tracking"
+    },
+    {
+      "field": "MBL_Type",
+      "jordex_value": "Original",
+      "document_value": "ORIGINAL",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "MBL_Number",
+      "jordex_value": "",
+      "document_value": "OOLU2329699211",
+      "status": "UPDATED",
+      "source": "MBL"
+    },
+    {
+      "field": "HBL_Type",
+      "jordex_value": "",
+      "document_value": "ORIGINAL",
+      "status": "UPDATED",
+      "source": "HBL"
+    },
+    {
+      "field": "HBL_Number",
+      "jordex_value": "",
+      "document_value": "FSGZS2603003",
+      "status": "UPDATED",
+      "source": "HBL"
+    }
+  ],
+  "Cargo": [
+    {
+      "container": "BSIU8162685",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "",
+          "document_value": "BSIU8162685",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "2073",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "CARTONS",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "7169.700 KGS",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "71.620 CBM",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "plastic toys/rc cars",
+          "status": "UPDATED"
+        }
+      ]
+    }
+  ],
+  "Compliance": [
+    {
+      "field": "customs_agent",
+      "jordex_value": "",
+      "document_value": "Jordex Customs and Compliance B.V.",
+      "status": "UPDATED"
+    }
+  ],
+  "Routing": [],
+  "mismatch_count": 11,
+  "scraped_at": "2026-07-06T15:56:05",
+  "is_oocl": true,
+  "is_direct": false
+}

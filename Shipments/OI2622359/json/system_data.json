@@ -1,0 +1,89 @@
+{
+  "Parties": {
+    "shipper": {
+      "name": "Xiamen Newsun CO., LTD *S34*",
+      "lines": [
+        "Xiamen Newsun CO., LTD *S34*",
+        "ROOM 602-1, 14# WANGHAI ROAD, SOFTWARE PARK PHASE II",
+        "361008, XIAMEN",
+        "China",
+        "Shipper ref:"
+      ],
+      "full": "Xiamen Newsun CO., LTD *S34*, ROOM 602-1, 14# WANGHAI ROAD, SOFTWARE PARK PHASE II, 361008, XIAMEN, China, Shipper ref:",
+      "empty": false
+    },
+    "consignee": {
+      "name": "Koopman International B.V.",
+      "lines": [
+        "Koopman International B.V.",
+        "Distelweg 88",
+        "1031 HH, AMSTERDAM",
+        "Netherlands",
+        "Consignee ref:",
+        "HK561159"
+      ],
+      "full": "Koopman International B.V., Distelweg 88, 1031 HH, AMSTERDAM, Netherlands, Consignee ref:, HK561159",
+      "empty": false
+    },
+    "notify_party": {
+      "name": "",
+      "lines": [
+        ""
+      ],
+      "full": "",
+      "empty": true,
+      "address_book_match": "Bager dis ticaret ve pazarlama limited sirketi",
+      "address_book_address": "Istoc 6. Yol sk (5.ada) no.61/1",
+      "address_book_country": "TR",
+      "address_book_full": "Bager dis ticaret ve pazarlama limited sirketi, Istoc 6. Yol sk (5.ada) no.61/1, TR"
+    }
+  },
+  "Carrier": {
+    "carrier": "OOCL",
+    "masterBLNumber": "",
+    "houseBLNumber": "",
+    "vesselName": "CMA CGM PALAIS ROYAL (9839181)",
+    "mblType": "Original",
+    "hblType": "Original"
+  },
+  "Cargo": [
+    {
+      "container_no": "",
+      "container_type": "",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    }
+  ],
+  "Compliance": {
+    "customs_agent": ""
+  },
+  "Routing": {
+    "containers": [
+      {
+        "container_index": 0,
+        "sidebar_text": "40' high cube\n\n-",
+        "container_no": "",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "03-07-2026 00:00",
+          "departure_update": "",
+          "arrival_original": "08-08-2026 00:00",
+          "arrival_update": "",
+          "port_of_loading": "Yantian, China (CNYTN)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": "",
+          "pre_carriage": {
+            "date": "",
+            "place": ""
+          }
+        }
+      }
+    ]
+  }
+}

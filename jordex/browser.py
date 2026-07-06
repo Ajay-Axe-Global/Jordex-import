@@ -8,7 +8,7 @@ All functions take a Playwright Page as first argument.
 
 Usage:
     from jordex.browser import (
-        apply_zoom, search_and_open, go_back, set_load_type_all,
+        apply_zoom, search_and_open, go_back, normalize_dashboard_filters,
         click_save, click_popup_save, dismiss_all_popups, wait_approve,
     )
 """
@@ -82,65 +82,211 @@ def apply_zoom(page: Page):
 #     except Exception:
 #         pass
 
-# ─── Load type filter ─────────────────────────────────────────────────
+# ─── Filter Normalization ─────────────────────────────────────────────
 
-def set_load_type_all(page: Page):
-    """Set Load type filter to 'All' using the arrow icon click approach."""
+
+
+def _wait_loading(page, timeout=12000):
+    """Wait for Jordex loading animation to finish."""
     try:
-        result = page.evaluate("""async () => {
-            const wait = ms => new Promise(r => setTimeout(r, ms));
-            
-            // Clear text search if any
-            const closeBtn = document.querySelector('.el-input__icon.el-icon-circle-close');
-            if (closeBtn) closeBtn.click();
-            await wait(300);
+        # Wait for loading mask/spinner to appear then disappear
+        page.locator(".el-loading-mask, ._loading-anim").first.wait_for(
+            state="hidden", timeout=timeout
+        )
+    except Exception:
+        pass
+    page.wait_for_timeout(800)
 
-            const wrappers = [...document.querySelectorAll('.filter-select-wrapper')];
-            let changed = false;
-
-            // 1. Set Load Type to All
-            const loadType = wrappers.find(w => ['FCL', 'LCL', 'All'].some(v => w.innerText.includes(v)));
-            if (loadType && !loadType.innerText.includes('All')) {
-                const arrow = loadType.querySelector('.el-icon-arrow-right');
-                if (arrow) {
-                    arrow.click();
-                    await wait(800);
-                    const opts = [...document.querySelectorAll('.el-select-dropdown__item')].filter(el => el.offsetParent !== null);
-                    const allOpt = opts.find(el => el.innerText.trim().toLowerCase() === 'all');
-                    if (allOpt) allOpt.click();
-                    await wait(800);
-                    changed = true;
-                }
-            }
-
-            // 2. Set Direction to Import
-            const dirType = wrappers.find(w => ['Import', 'Export', 'All', 'Cross'].some(v => w.innerText.includes(v)));
-            if (dirType && !dirType.innerText.includes('Import')) {
-                const arrow = dirType.querySelector('.el-icon-arrow-right');
-                if (arrow) {
-                    arrow.click();
-                    await wait(800);
-                    const opts = [...document.querySelectorAll('.el-select-dropdown__item')].filter(el => el.offsetParent !== null);
-                    const importOpt = opts.find(el => el.innerText.trim() === 'Import');
-                    if (importOpt) importOpt.click();
-                    await wait(800);
-                    changed = true;
-                }
-            }
-            return changed ? 'selected' : 'no_change';
-        }""")
-
-        if result == 'selected':
-            page.wait_for_timeout(1000)
-            try: page.locator(".el-loading-mask").wait_for(state="visible", timeout=3000)
-            except: pass
-            try: page.locator(".el-loading-mask").wait_for(state="hidden", timeout=15000)
-            except: pass
-            page.wait_for_timeout(2000)
+def _identify_filters(page):
+    """
+    Scan all .filter-select-container elements and return a dict
+    mapping filter name → 0-based index.
+ 
+    Returns e.g.:
+      {"status": 0, "load_type": 1, "direction": 2, "order_by": 3, "from": 4, "to": 5}
+    """
+    return page.evaluate("""() => {
+        const containers = [...document.querySelectorAll('.filter-select-container')];
+        const map = {};
+        containers.forEach((c, i) => {
+            const text = (c.innerText || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+            const hasLabel = c.querySelector('.filter-select-label');
+            const labelText = hasLabel ? hasLabel.innerText.trim().toLowerCase() : '';
+ 
+            if (labelText.includes('load type'))       map['load_type'] = i;
+            else if (labelText.includes('order'))      map['order_by'] = i;
+            else if (labelText.includes('from'))       map['from'] = i;
+            else if (labelText.includes('to'))         map['to'] = i;
+            else if (labelText.includes('origin'))     map['origin'] = i;
+            else if (text.includes('import') || text.includes('export') || labelText.includes('direction'))
+                                                       map['direction'] = i;
+            else if (text.includes('active') || text.includes('inactive') || labelText.includes('status'))
+                                                       map['status'] = i;
+        });
+        return map;
+    }""")
+ 
+ 
+def _get_filter_value(page, index):
+    """Read the current display value of a filter by its index."""
+    return page.evaluate(f"""() => {{
+        const c = document.querySelectorAll('.filter-select-container')[{index}];
+        if (!c) return '';
+        // Get all item texts, excluding the label
+        const items = [...c.querySelectorAll('.filter-select-container-item')];
+        const texts = items
+            .filter(el => !el.classList.contains('filter-select-label'))
+            .map(el => el.childNodes[0]?.textContent?.trim() || '')
+            .filter(t => t && !t.includes('\\u00a0'));
+        return texts[0] || '';
+    }}""")
+ 
+def _click_filter_arrow(page, index, timeout=3000):
+    """Click the dropdown arrow on a filter container by index."""
+    containers = page.locator(".filter-select-container")
+    container = containers.nth(index)
+    arrow = container.locator(".pointer.el-icon-arrow-right")
+    arrow.click(timeout=timeout)
+    page.wait_for_timeout(600)
+ 
+ 
+def _click_filter_clear(page, index, timeout=3000):
+    """Click the clear button on a filter container by index, if visible."""
+    containers = page.locator(".filter-select-container")
+    container = containers.nth(index)
+    clear_btn = container.locator(".filter-clear.el-icon-circle-close")
+    try:
+        if clear_btn.is_visible(timeout=1500):
+            clear_btn.click(timeout=timeout)
+            page.wait_for_timeout(500)
+            _wait_loading(page)
+            return True
+    except Exception:
+        pass
+    return False
+ 
+ 
+def _select_dropdown_option(page, option_text, timeout=3000):
+    """Select an option from the currently open dropdown."""
+    # Scope to main to avoid hitting unrelated text
+    try:
+        page.get_by_role("main").locator("li").filter(
+            has_text=option_text
+        ).first.click(timeout=timeout)
+    except Exception:
+        # Fallback: any visible li
+        page.locator("li:visible").filter(has_text=option_text).first.click(timeout=timeout)
+    page.wait_for_timeout(500)
+    _wait_loading(page)
+ 
+ 
+def normalize_dashboard_filters(page, timeout=3000):
+    """
+    Normalize Jordex dashboard filters to:
+      Status=Active, Load type=All, Direction=Import
+    Clear: From date, To date, Order by.
+    """
+    try:
+        page.wait_for_timeout(2000)
+ 
+        fmap = _identify_filters(page)
+        log.info("Filter map: %s", fmap)
+ 
+        # ═══════════════════════════════════════════════════════
+        # 1. STATUS → Active
+        # ═══════════════════════════════════════════════════════
+        if 'status' in fmap:
+            try:
+                current = _get_filter_value(page, fmap['status']).strip().lower()
+                if current != 'active':
+                    _click_filter_arrow(page, fmap['status'], timeout)
+                    _select_dropdown_option(page, "Active", timeout)
+                    log.info("Filter: Status → Active (was '%s')", current)
+            except Exception as e:
+                log.warning("Filter: Status set failed: %s", e)
+ 
+        # ═══════════════════════════════════════════════════════
+        # 2. LOAD TYPE → All
+        # ═══════════════════════════════════════════════════════
+        if 'load_type' in fmap:
+            try:
+                current = _get_filter_value(page, fmap['load_type']).strip().lower()
+                if current != 'all':
+                    _click_filter_arrow(page, fmap['load_type'], timeout)
+                    _select_dropdown_option(page, "All", timeout)
+                    log.info("Filter: Load type → All (was '%s')", current)
+            except Exception as e:
+                log.warning("Filter: Load type set failed: %s", e)
+ 
+        # ═══════════════════════════════════════════════════════
+        # 3. DIRECTION → Import
+        # ═══════════════════════════════════════════════════════
+        if 'direction' in fmap:
+            try:
+                current = _get_filter_value(page, fmap['direction']).strip().lower()
+                if current != 'import':
+                    _click_filter_arrow(page, fmap['direction'], timeout)
+                    _select_dropdown_option(page, "Import", timeout)
+                    log.info("Filter: Direction → Import (was '%s')", current)
+            except Exception as e:
+                log.warning("Filter: Direction set failed: %s", e)
+ 
+        # ═══════════════════════════════════════════════════════
+        # 4. CLEAR "Order by" (if present)
+        # ═══════════════════════════════════════════════════════
+        if 'order_by' in fmap:
+            try:
+                _click_filter_clear(page, fmap['order_by'])
+            except Exception:
+                pass
+ 
+        # ═══════════════════════════════════════════════════════
+        # 5. CLEAR "From" date (if present)
+        # ═══════════════════════════════════════════════════════
+        if 'from' in fmap:
+            try:
+                _click_filter_clear(page, fmap['from'])
+            except Exception:
+                pass
+ 
+        # ═══════════════════════════════════════════════════════
+        # 6. CLEAR "To" date (if present)
+        # ═══════════════════════════════════════════════════════
+        if 'to' in fmap:
+            try:
+                _click_filter_clear(page, fmap['to'])
+            except Exception:
+                pass
+ 
+        page.wait_for_timeout(1000)
+        log.info("Dashboard filters normalized")
+ 
     except Exception as e:
-        log.warning("set_load_type_all error: %s", e)
+        log.warning("normalize_dashboard_filters error: %s", e)
+ 
+ 
+def set_load_type_all(page):
+    """
+    Ensure Load type filter is set to 'All'.
+    Called standalone from updater.py before searching for shipments.
+    """
+    try:
+        fmap = _identify_filters(page)
+        if 'load_type' not in fmap:
+            return
+ 
+        current = _get_filter_value(page, fmap['load_type']).strip().lower()
+        if current == 'all':
+            return
+ 
+        _click_filter_arrow(page, fmap['load_type'])
+        _select_dropdown_option(page, "All")
+        log.info("Load type set to All")
+ 
+    except Exception as e:
+        log.warning("set_load_type_all failed: %s", e)
 
-
+        
 # ─── Search and open shipment ─────────────────────────────────────────
 
 def search_and_open(page: Page, oi_number: str) -> bool:
@@ -180,7 +326,7 @@ def search_and_open(page: Page, oi_number: str) -> bool:
                 try: page.locator(".el-loading-mask").wait_for(state="hidden", timeout=15000)
                 except: pass
                 page.wait_for_timeout(3000)
-                set_load_type_all(page)
+                # Filter normalization is now handled at start of loop, not in search_and_open
             except: pass
 
         if not filled and attempt < 7:

@@ -1,0 +1,37 @@
+{
+  "document_type": "MASTER BILL OF LADING",
+  "bl_type": "SEA WAYBILL",
+  "reference_number": "293961175",
+  "shipper": "SHANGHAI F S CONTAINER LINE S.A.\nROOM 4605, 46/F, LUMINA, NO.175,\nLONG YAO ROAD, XUHUI DISTRICT, SHANGHAI 200232",
+  "consignee": "JORDEX SHIPPING & FORWARDING BV\nAMBACHTSWEG 6, 3161 GL RHOON\nTHE NETHERLANDS",
+  "notify": "JORDEX SHIPPING & FORWARDING BV\nAMBACHTSWEG 6, 3161 GL RHOON\nTHE NETHERLANDS",
+  "carrier_name": "MAERSK",
+  "carrier_code": "MAEU",
+  "vessel": "ESL DANA",
+  "voyage": "626S",
+  "port_of_loading": "XINGANG, CHINA",
+  "port_of_discharge": "Rotterdam",
+  "place_of_delivery": null,
+  "marks_and_numbers": "N/M",
+  "number_and_type_of_packages": "1 container",
+  "description": "dining chair",
+  "shipped_on_board_date": "2026-06-30",
+  "containers": [
+    {
+      "container_no": "TCNU1811230",
+      "container_type": "40GP",
+      "seal_no": "ML-CN6904583",
+      "package_qty": 2250,
+      "package_type": "PACKAGES",
+      "gross_weight": "12280.000 KGS",
+      "measurement": "68.0000 CBM",
+      "goods_description": "dining chair",
+      "temperature": null
+    }
+  ],
+  "total_gross_weight": "12280.000 KGS",
+  "total_measurement": "68.0000 CBM",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "Qingdao 2026-06-30",
+  "notify_same_as_consignee": true
+}

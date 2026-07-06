@@ -1,0 +1,319 @@
+{
+  "Parties": [
+    {
+      "field": "Shipper",
+      "jordex_value": "Xinkai Christmas Gift (Hong Kong) Limited",
+      "document_value": "XINKAI CHRISTMAS GIFT (HK) LIMITED",
+      "address_book_value": null,
+      "status": "MATCH"
+    },
+    {
+      "field": "Consignee",
+      "jordex_value": "Koopman International B.V.",
+      "document_value": "KOOPMAN INTERNATIONAL B.V.",
+      "address_book_value": null,
+      "status": "MATCH"
+    },
+    {
+      "field": "Notify_party",
+      "jordex_value": "",
+      "document_value": "KOOPMAN INTERNATIONAL B.V.",
+      "address_book_value": "Koopman International Atlanta",
+      "status": "UPDATED"
+    }
+  ],
+  "Carrier": [
+    {
+      "field": "Carrier",
+      "jordex_value": "OOCL",
+      "document_value": "OOLU",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "Vessel_Name",
+      "jordex_value": "CMA CGM PALAIS ROYAL (9839181)",
+      "document_value": "(No tracking data)",
+      "status": "MATCH",
+      "source": "tracking"
+    },
+    {
+      "field": "MBL_Type",
+      "jordex_value": "Original",
+      "document_value": "ORIGINAL",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "MBL_Number",
+      "jordex_value": "2170846940",
+      "document_value": "OOLU2170846940",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "HBL_Type",
+      "jordex_value": "Original",
+      "document_value": "ORIGINAL",
+      "status": "MATCH",
+      "source": "HBL"
+    },
+    {
+      "field": "HBL_Number",
+      "jordex_value": "",
+      "document_value": "FSGZS2602977",
+      "status": "UPDATED",
+      "source": "HBL"
+    }
+  ],
+  "Cargo": [
+    {
+      "container": "FSCU8887502",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "",
+          "document_value": "FSCU8887502",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "684",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "CARTONS",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "4104.000 KGS",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "63.450 CBM",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "shipper's load & count & seal s.t.c",
+          "status": "UPDATED"
+        }
+      ]
+    },
+    {
+      "container": "GCXU5160236",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "",
+          "document_value": "GCXU5160236",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "343",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "CARTONS",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "4365.000 KGS",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "63.850 CBM",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "shipper's load & count & seal s.t.c",
+          "status": "UPDATED"
+        }
+      ]
+    },
+    {
+      "container": "OOCU5966472",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "",
+          "document_value": "OOCU5966472",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "",
+          "document_value": "40HC",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "363",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "CARTONS",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "4285.000 KGS",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "64.010 CBM",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "shipper's load & count & seal s.t.c",
+          "status": "UPDATED"
+        }
+      ]
+    },
+    {
+      "container": "OOCU7629676",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "",
+          "document_value": "OOCU7629676",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "40' high cube - 45G0",
+          "document_value": "40HC",
+          "status": "MATCH"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "347",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "CARTONS",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "4395.000 KGS",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "64.170 CBM",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "shipper's load & count & seal s.t.c",
+          "status": "UPDATED"
+        }
+      ]
+    },
+    {
+      "container": "UETU5359016",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "",
+          "document_value": "UETU5359016",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "",
+          "document_value": "40HC",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "809",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "CARTONS",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "3357.200 KGS",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "64.230 CBM",
+          "status": "UPDATED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "shipper's load & count & seal s.t.c",
+          "status": "UPDATED"
+        }
+      ]
+    }
+  ],
+  "Compliance": [
+    {
+      "field": "customs_agent",
+      "jordex_value": "",
+      "document_value": "Jordex Customs and Compliance B.V.",
+      "status": "UPDATED"
+    }
+  ],
+  "Routing": [],
+  "mismatch_count": 35,
+  "scraped_at": "2026-07-06T16:03:25",
+  "is_oocl": true,
+  "is_direct": false
+}

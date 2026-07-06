@@ -1,0 +1,131 @@
+{
+  "Parties": [
+    {
+      "field": "Shipper",
+      "jordex_value": "NINGBO SIDENGLI IMP. & EXP. CO.,LTD *C85*, x, Yantian, China, Shipper ref:",
+      "document_value": "NINGBO SIDENGLI IMP. & EXP. CO.,LTD, ROOM 2104, 21 FLOOR, BLOCK B GAOQIAO CHAMBER OF COMMERCE BUILDING, NO. 388 HUIXIAN ROAD, GAOQIAO TOWN, HAISHU DISTRICT, NINGBO, ZHEJIANG, CHINA",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Consignee",
+      "jordex_value": "Koopman International B.V., Distelweg 88, 1031 HH, AMSTERDAM, Netherlands, Consignee ref:, NL559611 NL559655 NL560831",
+      "document_value": "KOOPMAN INTERNATIONAL BV, DISTELWEG 88,1031 HH AMSTERDAM, THE NETHERLANDS",
+      "address_book_value": "",
+      "status": "MATCH"
+    },
+    {
+      "field": "Notify_party",
+      "jordex_value": "",
+      "document_value": "KOOPMAN INTERNATIONAL BV, DISTELWEG 88,1031 HH AMSTERDAM, THE NETHERLANDS",
+      "address_book_value": "Bager dis ticaret ve pazarlama limited sirketi, Istoc 6. Yol sk (5.ada) no.61/1, TR",
+      "status": "ADDED"
+    }
+  ],
+  "Carrier": [
+    {
+      "field": "Carrier",
+      "jordex_value": "OOCL",
+      "document_value": "OOLU",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "Vessel_Name",
+      "jordex_value": "CMA CGM PALAIS ROYAL (9839181)",
+      "document_value": "(No tracking data)",
+      "status": "MATCH",
+      "source": "tracking"
+    },
+    {
+      "field": "MBL_Type",
+      "jordex_value": "Original",
+      "document_value": "ORIGINAL",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "MBL_Number",
+      "jordex_value": "2329699212",
+      "document_value": "OOLU2329699212",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "HBL_Type",
+      "jordex_value": "Original",
+      "document_value": "ORIGINAL",
+      "status": "MATCH",
+      "source": "HBL"
+    },
+    {
+      "field": "HBL_Number",
+      "jordex_value": "",
+      "document_value": "FSGZS2602959",
+      "status": "ADDED",
+      "source": "HBL"
+    }
+  ],
+  "Cargo": [
+    {
+      "container": "FFAU3319397",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "",
+          "document_value": "FFAU3319397",
+          "status": "ADDED"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "",
+          "document_value": "40HC",
+          "status": "ADDED"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "2202",
+          "status": "ADDED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "CARTONS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "23346.900 KGS",
+          "status": "ADDED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "54.090 CBM",
+          "status": "ADDED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "pan casserole",
+          "status": "ADDED"
+        }
+      ]
+    }
+  ],
+  "Compliance": [
+    {
+      "field": "customs_agent",
+      "jordex_value": "",
+      "document_value": "Jordex Customs and Compliance B.V.",
+      "status": "ADDED"
+    }
+  ],
+  "Routing": [],
+  "mismatch_count": 10,
+  "scraped_at": "2026-07-06T16:06:26",
+  "is_oocl": true,
+  "is_direct": false
+}

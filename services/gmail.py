@@ -31,14 +31,14 @@ log = get_logger(__name__)
 
 def save_tokens_to_file(token_data: dict):
     cfg.DATA_DIR.mkdir(exist_ok=True)
-    with open(cfg.TOKEN_FILE, "w") as f:
+    with open(cfg.TOKEN_FILE, "w", encoding="utf-8") as f:
         json.dump(token_data, f)
 
 
 def load_tokens_from_file() -> dict | None:
     if cfg.TOKEN_FILE.exists():
         try:
-            with open(cfg.TOKEN_FILE, "r") as f:
+            with open(cfg.TOKEN_FILE, "r", encoding="utf-8") as f:
                 return json.load(f)
         except (json.JSONDecodeError, IOError):
             pass

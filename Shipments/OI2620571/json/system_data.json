@@ -1,0 +1,213 @@
+{
+  "Parties": {
+    "shipper": {
+      "name": "Xinkai Christmas Gift (Hong Kong) Limited *ASK*",
+      "lines": [
+        "Xinkai Christmas Gift (Hong Kong) Limited *ASK*",
+        "x",
+        "Yantian",
+        "China",
+        "Shipper ref:"
+      ],
+      "full": "Xinkai Christmas Gift (Hong Kong) Limited *ASK*, x, Yantian, China, Shipper ref:",
+      "empty": false
+    },
+    "consignee": {
+      "name": "Koopman International B.V.",
+      "lines": [
+        "Koopman International B.V.",
+        "Distelweg 88",
+        "1031 HH, AMSTERDAM",
+        "Netherlands",
+        "Consignee ref:",
+        "NL554976 WW546859 WW557851 WW546900 WW554974WW559941 WW546901 WW545512 WW552778"
+      ],
+      "full": "Koopman International B.V., Distelweg 88, 1031 HH, AMSTERDAM, Netherlands, Consignee ref:, NL554976 WW546859 WW557851 WW546900 WW554974WW559941 WW546901 WW545512 WW552778",
+      "empty": false
+    },
+    "notify_party": {
+      "name": "",
+      "lines": [
+        ""
+      ],
+      "full": "",
+      "empty": true,
+      "address_book_match": "Koopman International Atlanta",
+      "address_book_address": "240 Peachtree Street NW",
+      "address_book_country": "US",
+      "address_book_full": "Koopman International Atlanta, 240 Peachtree Street NW, US"
+    }
+  },
+  "Carrier": {
+    "carrier": "OOCL",
+    "masterBLNumber": "2170846940",
+    "houseBLNumber": "",
+    "vesselName": "CMA CGM PALAIS ROYAL (9839181)",
+    "mblType": "Original",
+    "hblType": "Original"
+  },
+  "Cargo": [
+    {
+      "container_no": "",
+      "container_type": "40' high cube - 45G0",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    },
+    {
+      "container_no": "",
+      "container_type": "40' high cube - 45G0",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    },
+    {
+      "container_no": "",
+      "container_type": "",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    },
+    {
+      "container_no": "",
+      "container_type": "40' high cube - 45G0",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    },
+    {
+      "container_no": "",
+      "container_type": "",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    }
+  ],
+  "Compliance": {
+    "customs_agent": ""
+  },
+  "Routing": {
+    "containers": [
+      {
+        "container_index": 0,
+        "sidebar_text": "40' high cube\n\n-",
+        "container_no": "",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "01-07-2026 00:00",
+          "departure_update": "03-07-2026 00:00",
+          "arrival_original": "08-08-2026 00:00",
+          "arrival_update": "",
+          "port_of_loading": "Yantian, China (CNYTN)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": "",
+          "pre_carriage": {
+            "date": "",
+            "place": ""
+          }
+        }
+      },
+      {
+        "container_index": 1,
+        "sidebar_text": "40' high cube\n\n-",
+        "container_no": "",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "01-07-2026 00:00",
+          "departure_update": "03-07-2026 00:00",
+          "arrival_original": "08-08-2026 00:00",
+          "arrival_update": "",
+          "port_of_loading": "Yantian, China (CNYTN)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": "",
+          "pre_carriage": {
+            "date": "",
+            "place": ""
+          }
+        }
+      },
+      {
+        "container_index": 2,
+        "sidebar_text": "40' high cube\n\n-",
+        "container_no": "",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "01-07-2026 00:00",
+          "departure_update": "03-07-2026 00:00",
+          "arrival_original": "08-08-2026 00:00",
+          "arrival_update": "",
+          "port_of_loading": "Yantian, China (CNYTN)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": "",
+          "pre_carriage": {
+            "date": "",
+            "place": ""
+          }
+        }
+      },
+      {
+        "container_index": 3,
+        "sidebar_text": "40' high cube\n\n-",
+        "container_no": "",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "01-07-2026 00:00",
+          "departure_update": "03-07-2026 00:00",
+          "arrival_original": "08-08-2026 00:00",
+          "arrival_update": "",
+          "port_of_loading": "Yantian, China (CNYTN)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": "",
+          "pre_carriage": {
+            "date": "",
+            "place": ""
+          }
+        }
+      },
+      {
+        "container_index": 4,
+        "sidebar_text": "40' high cube\n\n-",
+        "container_no": "",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "01-07-2026 00:00",
+          "departure_update": "03-07-2026 00:00",
+          "arrival_original": "08-08-2026 00:00",
+          "arrival_update": "",
+          "port_of_loading": "Yantian, China (CNYTN)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "",
+          "destination_terminal": "",
+          "arrival_voyage": "",
+          "pre_carriage": {
+            "date": "",
+            "place": ""
+          }
+        }
+      }
+    ]
+  }
+}

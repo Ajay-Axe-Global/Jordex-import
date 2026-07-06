@@ -1,0 +1,211 @@
+{
+  "Parties": [
+    {
+      "field": "Shipper",
+      "jordex_value": "",
+      "document_value": "DEMKA PLASTIK ZUCCACIYE TIC.LTD.STI., ISTOC 11.ADA NO:85 BAGCILAR / ISTANBUL, TR",
+      "address_book_value": "DEMKA PLASTIK ZUCCACIYE TIC.LTD.STI., ISTOC 11.ADA NO:85 BAGCILAR, TR",
+      "status": "ADDED"
+    },
+    {
+      "field": "Consignee",
+      "jordex_value": "Zeeman Textiel Supers B.V., De Schans 15, 2405 XX, Alphen a/d Rijn, Netherlands",
+      "document_value": "ZEEMAN TEXTIEL SUPERS BV, POSTBUS 301 NL 2400 AH ALPHEN AAN DEN RIJN, NETHERLANDS",
+      "address_book_value": "ZEEMAN TEXTIEL SUPERS B.V., POSTBUS 30, NL",
+      "status": "MATCH"
+    },
+    {
+      "field": "Notify_party",
+      "jordex_value": "",
+      "document_value": "ZEEMAN TEXTIEL SUPERS BV, POSTBUS 301 NL 2400 AH ALPHEN AAN DEN RIJN, NETHERLANDS",
+      "address_book_value": "ZEEMAN TEXTIEL SUPERS B.V., POSTBUS 30, NL",
+      "status": "ADDED"
+    }
+  ],
+  "Carrier": [
+    {
+      "field": "Carrier",
+      "jordex_value": "MSC",
+      "document_value": "MSCU",
+      "status": "MATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "Vessel_Name",
+      "jordex_value": "MSC ELA (9282259)",
+      "document_value": "HERMANN SCHULTE NH630A",
+      "status": "MISMATCH",
+      "source": "tracking"
+    },
+    {
+      "field": "MBL_Type",
+      "jordex_value": "Original",
+      "document_value": "SEA WAYBILL",
+      "status": "MISMATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "MBL_Number",
+      "jordex_value": "MSC",
+      "document_value": "MEDUJX258489",
+      "status": "MISMATCH",
+      "source": "MBL"
+    },
+    {
+      "field": "HBL_Type",
+      "jordex_value": "Original",
+      "document_value": "HOUSE BILL OF LADING",
+      "status": "MISMATCH",
+      "source": "HBL"
+    },
+    {
+      "field": "HBL_Number",
+      "jordex_value": "MSC",
+      "document_value": "TEKRTMS261033EX",
+      "status": "MISMATCH",
+      "source": "HBL"
+    }
+  ],
+  "Cargo": [
+    {
+      "container": "FFAU3857788",
+      "fields": [
+        {
+          "field": "Container_No",
+          "jordex_value": "",
+          "document_value": "FFAU3857788",
+          "status": "ADDED"
+        },
+        {
+          "field": "Container_Type",
+          "jordex_value": "",
+          "document_value": "40HC",
+          "status": "ADDED"
+        },
+        {
+          "field": "Qty",
+          "jordex_value": "",
+          "document_value": "1647",
+          "status": "ADDED"
+        },
+        {
+          "field": "Package_Type",
+          "jordex_value": "",
+          "document_value": "PACKAGES",
+          "status": "ADDED"
+        },
+        {
+          "field": "Total_Gross_Weight",
+          "jordex_value": "",
+          "document_value": "3340.000 KG",
+          "status": "ADDED"
+        },
+        {
+          "field": "Volume",
+          "jordex_value": "",
+          "document_value": "53.97",
+          "status": "ADDED"
+        },
+        {
+          "field": "Goods_Description",
+          "jordex_value": "",
+          "document_value": "plastic household articles\nhs code: 392410-392490\n3 compartments deep grand organiser box\nmicrowave soup cup - 620 ml\nstorage basket nickel 3,5l\n2*0,6 lt trend storage box",
+          "status": "ADDED"
+        }
+      ]
+    }
+  ],
+  "Compliance": [
+    {
+      "field": "customs_agent",
+      "jordex_value": "",
+      "document_value": "Jordex Customs and Compliance B.V.",
+      "status": "ADDED"
+    }
+  ],
+  "Routing": [
+    {
+      "container": "UNKNOWN",
+      "fields": [
+        {
+          "field": "Departure",
+          "jordex_value": "08-07-2026 00:00",
+          "document_value": "08-07-2026",
+          "status": "MATCH"
+        },
+        {
+          "field": "Arrival",
+          "jordex_value": "24-07-2026 00:00",
+          "document_value": "24-07-2026",
+          "status": "MATCH"
+        },
+        {
+          "field": "Port_of_Loading",
+          "jordex_value": "Tekirdag, Turkey (TRTEK)",
+          "document_value": "Tekirdag (Asyaport)",
+          "status": "MATCH"
+        },
+        {
+          "field": "Port_of_Discharge",
+          "jordex_value": "Rotterdam, Netherlands (NLRTM)",
+          "document_value": "Rotterdam",
+          "status": "MATCH"
+        },
+        {
+          "field": "Voyage",
+          "jordex_value": "",
+          "document_value": "NM628R",
+          "status": "ADDED"
+        },
+        {
+          "field": "Destination_Terminal",
+          "jordex_value": "",
+          "document_value": "",
+          "status": "ADDED"
+        },
+        {
+          "field": "Pre_Carriage_Place",
+          "jordex_value": "",
+          "document_value": "Istanbul",
+          "status": "ADDED"
+        },
+        {
+          "field": "Pre_Carriage_Date",
+          "jordex_value": "",
+          "document_value": "02-07-2026",
+          "status": "ADDED"
+        }
+      ],
+      "transshipments": [
+        {
+          "field": "Transshipment_Port",
+          "jordex_value": "",
+          "document_value": "Antwerpen",
+          "status": "ADDED"
+        },
+        {
+          "field": "Transshipment_ETA",
+          "jordex_value": "",
+          "document_value": "21-07-2026",
+          "status": "ADDED"
+        },
+        {
+          "field": "Transshipment_ETD",
+          "jordex_value": "",
+          "document_value": "23-07-2026",
+          "status": "ADDED"
+        },
+        {
+          "field": "Transshipment_Voyage",
+          "jordex_value": "",
+          "document_value": "NH630A",
+          "status": "ADDED"
+        }
+      ]
+    }
+  ],
+  "mismatch_count": 19,
+  "scraped_at": "2026-07-06T17:38:50",
+  "is_oocl": false,
+  "is_direct": false
+}

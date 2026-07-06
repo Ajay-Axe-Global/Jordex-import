@@ -1,0 +1,48 @@
+{
+  "document_type": "MASTER BILL OF LADING",
+  "bl_type": "ORIGINAL",
+  "reference_number": "OOLU2170846940",
+  "shipper": "FS INTERNATIONAL LIMITED\nGUANGZHOU BRANCH\nROOM 3201-3204,32 FLOOR,CHINA\nSHINE PLAZA, NO.9 LIN HE XI\nROAD, TIANHE DISTRICT,*",
+  "consignee": "JORDEX SHIPPING & FORWARDING\nBV\nAMBACHTSWEG 6, 3161 GL\nRHOON THE NETHERLANDS\nTEL: +31 010 3037303**",
+  "notify": "JORDEX SHIPPING & FORWARDING\nBV\nAMBACHTSWEG 6, 3161 GL\nRHOON THE NETHERLANDS\nTEL: +31 010 3037303**",
+  "carrier_name": "OOCL",
+  "carrier_code": "OOLU",
+  "vessel": "CMA CGM PALAIS ROYAL",
+  "voyage": "OFMM6W1MA",
+  "port_of_loading": "YANTIAN",
+  "port_of_discharge": "ROTTERDAM",
+  "place_of_delivery": "ROTTERDAM",
+  "marks_and_numbers": "N/M",
+  "number_and_type_of_packages": "2546 CARTONS",
+  "description": "christmas decoration--santa\nclauss+moose+bear",
+  "shipped_on_board_date": "2026-07-03",
+  "containers": [
+    {
+      "container_no": "UACU4095320",
+      "container_type": "40HC",
+      "seal_no": "HLK6210822",
+      "package_qty": 684,
+      "package_type": "CARTONS",
+      "gross_weight": "4104.000 KGS",
+      "measurement": "63.450 CBM",
+      "goods_description": "christmas decoration--santa\nclauss+moose+bear",
+      "temperature": null
+    },
+    {
+      "container_no": "HLXU1290539",
+      "container_type": "40HC",
+      "seal_no": "HLK6210821",
+      "package_qty": 343,
+      "package_type": "CARTONS",
+      "gross_weight": "4365.000 KGS",
+      "measurement": "63.850 CBM",
+      "goods_description": "christmas decoration--santa\nclauss+moose+bear",
+      "temperature": null
+    }
+  ],
+  "total_gross_weight": "20506.200 KGS",
+  "total_measurement": "319.710 CBM",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "SHENZHEN, 03 JUL 2026",
+  "notify_same_as_consignee": true
+}

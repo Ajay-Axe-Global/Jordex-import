@@ -1,0 +1,46 @@
+{
+  "document_type": "HOUSE BILL OF LADING",
+  "bl_type": "ORIGINAL",
+  "reference_number": "CBPRTM26-2886",
+  "shipper": "GENERAL TUNA CORPORATION\nMILLENNIUM INDUSTRIAL ECONOMIC ZONE,\nPRK LANSONG, TAMBLER 9500\nGENERAL SANTOS CITY (DADIANGAS),\nSOUTH COTABATO, PHILIPPINES",
+  "consignee": "PRINCES FOODS B.V.\nBOOMPJES 40\n3011 XB ROTTERDAM\nTHE NETHERLANDS",
+  "notify": "STEDER GROUP B.V.\nSEATTLEWEG 13\n3195 ND ROTTERDAM PERNIS\nTHE NETHERLANDS",
+  "carrier_name": "CONTAINER BRIDGE PHILIPPINES, INCORPORATED",
+  "carrier_code": "CONTAINER BRIDGE PHILIPPINES, INCORPORATED",
+  "vessel": "MTT SAPANGAR 622N",
+  "voyage": null,
+  "port_of_loading": "GENERAL SANTOS CITY, PHILIPPINES",
+  "port_of_discharge": "ROTTERDAM, NETHERLANDS",
+  "place_of_delivery": "ROTTERDAM, NETHERLANDS",
+  "marks_and_numbers": "MRKU7354798 / ML-PH0507193\nMRKU9115832/ML-PH0507198",
+  "number_and_type_of_packages": "3,004.00 CASES",
+  "description": "tuna chunks in\nbrine msc\nproduct code: 403405\nmultilingual 4 x 3030 g\n0 50 00232 95281 3\nbest before:\n30.11.2028\nproduct of the\nphilippines\nphilippines no. 724\nprinces foods b.v.\np.o. box 19157\n3001 bd, rotterdam\nthe netherlands\nhandle with care\n0905-102\npo 7756486/7756487",
+  "shipped_on_board_date": "2026-06-05",
+  "containers": [
+    {
+      "container_no": "MRKU7354798",
+      "container_type": null,
+      "seal_no": "ML-PH0507193",
+      "package_qty": null,
+      "package_type": null,
+      "gross_weight": null,
+      "measurement": null,
+      "goods_description": null
+    },
+    {
+      "container_no": "MRKU9115832",
+      "container_type": null,
+      "seal_no": "ML-PH0507198 3,004.00 CASES TUNA CHUNKS IN",
+      "package_qty": null,
+      "package_type": null,
+      "gross_weight": null,
+      "measurement": null,
+      "goods_description": null
+    }
+  ],
+  "total_gross_weight": "40,539.73 KGS",
+  "total_measurement": "46.00 CBM",
+  "freight_charges": null,
+  "issue_place_and_date": "MANILA, PHILIPPINES 05-JUNE-2026",
+  "notify_same_as_consignee": false
+}

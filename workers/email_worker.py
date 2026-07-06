@@ -166,7 +166,7 @@ def _process_extraction_results(folder_name: str, extraction_results: list) -> d
                 "skip":             True,
                 "original_filename": pdf_name,
             }
-            with open(json_path / f"{safe_title}.json", "w") as f:
+            with open(json_path / f"{safe_title}.json", "w", encoding="utf-8") as f:
                 json.dump(doc_json, f, indent=2)
 
             # Rename PDF
@@ -210,7 +210,7 @@ def _process_extraction_results(folder_name: str, extraction_results: list) -> d
                 "skip":             True,
                 "original_filename": pdf_name,
             }
-            with open(json_path / f"{safe_title}.json", "w") as f:
+            with open(json_path / f"{safe_title}.json", "w", encoding="utf-8") as f:
                 json.dump(doc_json, f, indent=2)
 
             if pdf_file.exists() and pdf_name != f"{safe_title}{pdf_file.suffix}":
@@ -225,7 +225,7 @@ def _process_extraction_results(folder_name: str, extraction_results: list) -> d
             continue
 
         # Save JSON
-        with open(json_path / f"{new_base}.json", "w") as f:
+        with open(json_path / f"{new_base}.json", "w", encoding="utf-8") as f:
             json.dump(result, f, indent=2)
         results[f"{new_base}.json"] = result
         add_log("EXTRACTED", f"{new_base}.json saved ({doc_type})")
@@ -257,7 +257,7 @@ def _process_extraction_results(folder_name: str, extraction_results: list) -> d
 
     # Save file_map.json
     try:
-        with open(shipment_path / "file_map.json", "w") as f:
+        with open(shipment_path / "file_map.json", "w", encoding="utf-8") as f:
             json.dump(file_map, f, indent=2)
     except Exception:
         pass
@@ -369,8 +369,21 @@ def run_extraction_cycle(app=None):
 
             # Download PDF/DOC/DOCX attachments
             SUPPORTED_EXTS = (".pdf", ".docx", ".doc")
+            IMAGE_EXTS = (".jpg", ".jpeg", ".png")
+            BL_KEYWORDS = ("HBL", "OHBL", "MBL", "OMBL", "MBOL", "HBOL",
+                "BL", "B/L", "WAYBILL", "SWB", "BOL")
+
+            def _is_bl_image(filename):
+                """Check if an image file is likely a BL document based on filename."""
+                name_upper = filename.upper().rsplit(".", 1)[0]  # strip extension
+                return any(kw in name_upper for kw in BL_KEYWORDS)
+            
             attachments = get_attachments_info(msg_data.get("payload", {}), msg_id)
-            doc_files = [a for a in attachments if a["name"].lower().endswith(SUPPORTED_EXTS)]
+            doc_files = [
+                a for a in attachments
+                if a["name"].lower().endswith(SUPPORTED_EXTS)
+                or (a["name"].lower().endswith(IMAGE_EXTS) and _is_bl_image(a["name"]))
+            ]
 
             if not doc_files:
                 update_tracker(msg_id, status="no_pdfs", folder=folder_name,
@@ -425,28 +438,39 @@ def run_extraction_cycle(app=None):
             # Process results: rename, classify, save JSONs
             processed = _process_extraction_results(folder_name, extraction_results)
             results_dict = processed.get("results", {})
-            extracted_any = any(
-                k.endswith(".json") and not v.get("error") and not v.get("skip")
+            has_valid_bl = any(
+                k.startswith(("HBL", "MBL")) and k.endswith(".json") and not v.get("error") and not v.get("skip")
                 for k, v in results_dict.items()
                 if isinstance(v, dict)
             )
 
             # Update tracker
             update_tracker(msg_id,
-                          status="done" if extracted_any else "files_saved",
+                          status="done" if has_valid_bl else ("files_saved" if results_dict else "no_pdfs"),
                           folder=folder_name, subject=subject,
                           **{"from": sender_name},
                           files=saved_files,
                           timestamp=datetime.now().isoformat(),
-                          extracted=extracted_any)
+                          extracted=has_valid_bl)
 
             # ── ASYNC TRACKING DISPATCH (fire and forget) ──
-            if extracted_any:
+            if has_valid_bl:
                 valid_result = None
-                for res in results_dict.values():
-                    if isinstance(res, dict) and not res.get("error") and not res.get("skip"):
-                        valid_result = res
-                        break
+                
+                # PREFER MBL OVER HBL for valid_result
+                for k in ["MBL.json", "MBL1.json"]:
+                    if k in results_dict:
+                        res = results_dict[k]
+                        if isinstance(res, dict) and not res.get("error") and not res.get("skip"):
+                            valid_result = res
+                            break
+                
+                # Fallback to any valid result if no MBL found
+                if not valid_result:
+                    for res in results_dict.values():
+                        if isinstance(res, dict) and not res.get("error") and not res.get("skip"):
+                            valid_result = res
+                            break
 
                 if valid_result:
                     dispatch_tracking(folder_name, valid_result)

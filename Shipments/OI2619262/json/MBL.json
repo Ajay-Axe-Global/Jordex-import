@@ -1,0 +1,48 @@
+{
+  "document_type": "MASTER BILL OF LADING",
+  "bl_type": "SEA WAYBILL",
+  "reference_number": "OOLU2330067780",
+  "shipper": "SHANGHAI F S CONTAINER LINE S.A.\nROOM 4605, 46/F, LUMINA,\nNO.175,\nLONG YAO ROAD, XUHUI",
+  "consignee": "JORDEX SHIPPING & FORWARDING BV\nAMBACHTSWEG 6, 3161 GL RHOON\nTHE NETHERLANDS",
+  "notify": "JORDEX SHIPPING & FORWARDING BV\nAMBACHTSWEG 6, 3161 GL RHOON\nTHE NETHERLANDS",
+  "carrier_name": "OOCL",
+  "carrier_code": "OOLU",
+  "vessel": "CMA CGM PALAIS ROYAL",
+  "voyage": "OFMM6W",
+  "port_of_loading": "SHANGHAI",
+  "port_of_discharge": "ROTTERDAM",
+  "place_of_delivery": "ROTTERDAM, NETHERLANDS",
+  "marks_and_numbers": "M",
+  "number_and_type_of_packages": "7940 CARTONS",
+  "description": "bamboo tableware\nbamboo skewers",
+  "shipped_on_board_date": "2026-06-29",
+  "containers": [
+    {
+      "container_no": "FFAU8128650",
+      "container_type": "40HC",
+      "seal_no": "OOLKQB1549",
+      "package_qty": "3300",
+      "package_type": "CARTONS",
+      "gross_weight": "12870.000 KGS",
+      "measurement": "68.000 CBM",
+      "goods_description": "bamboo tableware",
+      "temperature": null
+    },
+    {
+      "container_no": "FFAU8129213",
+      "container_type": "40HC",
+      "seal_no": "OOLKOB1548",
+      "package_qty": "4640",
+      "package_type": "CARTONS",
+      "gross_weight": "8120.000 KGS",
+      "measurement": "68.000 CBM",
+      "goods_description": "bamboo skewers",
+      "temperature": null
+    }
+  ],
+  "total_gross_weight": "20990.000 KGS",
+  "total_measurement": "136.000 CBM",
+  "freight_charges": "PREPAID",
+  "issue_place_and_date": "SHANGHAI, CHINA 29 JUN 2026",
+  "notify_same_as_consignee": true
+}

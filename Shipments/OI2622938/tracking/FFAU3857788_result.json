@@ -1,0 +1,151 @@
+{
+  "carrier": "MSC",
+  "tracking_number": "FFAU3857788",
+  "status": "In Transit",
+  "container_type": null,
+  "pol": "Tekirdag (Asyaport)",
+  "pol_terminal": "N.A",
+  "etd": "08-07-2026",
+  "loaded_vessel": "MSC ELA",
+  "loaded_voyage": "NM628R",
+  "pod": "Rotterdam",
+  "pod_terminal": "N.A",
+  "eta": "24-07-2026",
+  "arrival_vessel": "HERMANN SCHULTE",
+  "arrival_voyage": "NH630A",
+  "direct": false,
+  "transshipments": [
+    {
+      "port": "Antwerpen",
+      "terminal": "N.A",
+      "arrival_terminal": "N.A",
+      "eta": "21-07-2026",
+      "etd": "23-07-2026",
+      "vessel_in": "MSC ELA",
+      "voyage_in": "NM628R",
+      "vessel_out": "HERMANN SCHULTE",
+      "voyage_out": "NH630A"
+    }
+  ],
+  "pre_carriage": [
+    {
+      "receipt_place": "Istanbul",
+      "departure_date": "02-07-2026",
+      "departure_terminal": "Medlog Istanbul Depot",
+      "transport_mode": "Truck"
+    }
+  ],
+  "carrier_on_carriage": [],
+  "all_events": [
+    {
+      "date": "02-07-2026",
+      "city": "ISTANBUL",
+      "terminal": "Medlog Istanbul Depot",
+      "type": "Empty to Shipper",
+      "event": "Empty to Shipper | Istanbul, TR",
+      "location": "ISTANBUL",
+      "vessel": null,
+      "voyage": null,
+      "is_vessel": false
+    },
+    {
+      "date": "02-07-2026",
+      "city": "ISTANBUL",
+      "terminal": "Medlog Istanbul Depot",
+      "type": "Export received at CY",
+      "event": "Export received at CY | Istanbul, TR",
+      "location": "ISTANBUL",
+      "vessel": null,
+      "voyage": null,
+      "is_vessel": false
+    },
+    {
+      "date": "03-07-2026",
+      "city": "ISTANBUL",
+      "terminal": "Medlog Istanbul Depot",
+      "type": "Export Loaded on Rail",
+      "event": "Export Loaded on Rail | Istanbul, TR",
+      "location": "ISTANBUL",
+      "vessel": null,
+      "voyage": null,
+      "is_vessel": false
+    },
+    {
+      "date": "03-07-2026",
+      "city": "TEKIRDAG (ASYAPORT)",
+      "terminal": "Tekirdag Rail Station",
+      "type": "Export Unloaded from Rail",
+      "event": "Export Unloaded from Rail | Tekirdag (Asyaport), TR",
+      "location": "TEKIRDAG (ASYAPORT)",
+      "vessel": null,
+      "voyage": null,
+      "is_vessel": false
+    },
+    {
+      "date": "04-07-2026",
+      "city": "TEKIRDAG (ASYAPORT)",
+      "terminal": "Tekirdag Rail Station",
+      "type": "Export Positioning Out",
+      "event": "Export Positioning Out | Tekirdag (Asyaport), TR",
+      "location": "TEKIRDAG (ASYAPORT)",
+      "vessel": null,
+      "voyage": null,
+      "is_vessel": false
+    },
+    {
+      "date": "04-07-2026",
+      "city": "TEKIRDAG (ASYAPORT)",
+      "terminal": "Asyaport",
+      "type": "Export Positioning In",
+      "event": "Export Positioning In | Tekirdag (Asyaport), TR",
+      "location": "TEKIRDAG (ASYAPORT)",
+      "vessel": null,
+      "voyage": null,
+      "is_vessel": false
+    },
+    {
+      "date": "08-07-2026",
+      "city": "TEKIRDAG (ASYAPORT)",
+      "terminal": "N.A",
+      "type": "Estimated Time of Departure",
+      "event": "Estimated Time of Departure | Tekirdag (Asyaport), TR",
+      "location": "TEKIRDAG (ASYAPORT)",
+      "vessel": "MSC ELA",
+      "voyage": "NM628R",
+      "is_vessel": true
+    },
+    {
+      "date": "21-07-2026",
+      "city": "ANTWERP",
+      "terminal": "N.A",
+      "type": "Estimated Time of Arrival",
+      "event": "Estimated Time of Arrival | Antwerp, BE",
+      "location": "ANTWERP",
+      "vessel": "MSC ELA",
+      "voyage": "NM630A",
+      "is_vessel": true
+    },
+    {
+      "date": "23-07-2026",
+      "city": "ANTWERP",
+      "terminal": "N.A",
+      "type": "Full Intended Transshipment",
+      "event": "Full Intended Transshipment | Antwerp, BE",
+      "location": "ANTWERP",
+      "vessel": "HERMANN SCHULTE",
+      "voyage": "NH630A",
+      "is_vessel": true
+    },
+    {
+      "date": "24-07-2026",
+      "city": "ROTTERDAM",
+      "terminal": "N.A",
+      "type": "Estimated Time of Arrival",
+      "event": "Estimated Time of Arrival | Rotterdam, NL",
+      "location": "ROTTERDAM",
+      "vessel": "HERMANN SCHULTE",
+      "voyage": "NH630A",
+      "is_vessel": true
+    }
+  ]
+}

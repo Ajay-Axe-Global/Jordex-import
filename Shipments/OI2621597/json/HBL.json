@@ -1,0 +1,37 @@
+{
+  "document_type": "HOUSE BILL OF LADING",
+  "bl_type": "ORIGINAL",
+  "reference_number": "FSSHS2603221",
+  "shipper": "HUANGSHAN XINYU BAMBOO AND WOOD PRODUCTS\nCO.,LTD\nHUAYANG INDUSTRIAL PARK, QIMEN, HUANGSHAN,\nANHUI, CHINA",
+  "consignee": "MOSO INTERNATIONAL BV\nADAM SMITHWEG 2 NL-1689 ZW ZWAAG THE\nNETHERLANDS",
+  "notify": "MOSO INTERNATIONAL BV\nADAM SMITHWEG 2 NL-1689 ZW ZWAAG THE\nNETHERLANDS",
+  "carrier_name": "SHANGHAI FS CONTAINER LINE S.A.",
+  "carrier_code": "SHANGHAI FS CONTAINER LINE S.A.",
+  "vessel": "DAMIETTA EXPRESS",
+  "voyage": "V.626W",
+  "port_of_loading": "SHANGHAI",
+  "port_of_discharge": "ROTTERDAM",
+  "place_of_delivery": "ROTTERDAM",
+  "marks_and_numbers": "N/M",
+  "number_and_type_of_packages": "32 PALLETS",
+  "description": "bamboo flooring",
+  "shipped_on_board_date": "2026-06-29",
+  "containers": [
+    {
+      "container_no": "MRSU2269309",
+      "container_type": "40HC",
+      "seal_no": "CN7956675",
+      "package_qty": "32",
+      "package_type": "PALLETS",
+      "gross_weight": "26157.000 KGS",
+      "measurement": "47.600 CBM",
+      "goods_description": "bamboo flooring",
+      "temperature": null
+    }
+  ],
+  "total_gross_weight": "26157.000 KGS",
+  "total_measurement": "47.600 CBM",
+  "freight_charges": "COLLECT",
+  "issue_place_and_date": "SHANGHAI 29-JUN-2026",
+  "notify_same_as_consignee": true
+}

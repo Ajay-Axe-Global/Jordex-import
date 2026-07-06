@@ -1,0 +1,89 @@
+{
+  "Parties": {
+    "shipper": {
+      "name": "",
+      "lines": [
+        ""
+      ],
+      "full": "",
+      "empty": true,
+      "address_book_match": "Bazhou Elite Import and Export Trading Co Ltd",
+      "address_book_address": "Room1704,JianyePlaza,GuangyangRoad",
+      "address_book_country": "CN",
+      "address_book_full": "Bazhou Elite Import and Export Trading Co Ltd, Room1704,JianyePlaza,GuangyangRoad, CN"
+    },
+    "consignee": {
+      "name": "POKETI Pokertische",
+      "lines": [
+        "POKETI Pokertische",
+        "Walther-Bothe-Strasse 4",
+        "D-48529, Nordhorn",
+        "Germany",
+        "Consignee ref:",
+        "EDP-0506-2"
+      ],
+      "full": "POKETI Pokertische, Walther-Bothe-Strasse 4, D-48529, Nordhorn, Germany, Consignee ref:, EDP-0506-2",
+      "empty": false
+    },
+    "notify_party": {
+      "name": "",
+      "lines": [
+        ""
+      ],
+      "full": "",
+      "empty": true,
+      "address_book_match": "No data",
+      "address_book_address": "",
+      "address_book_country": "",
+      "address_book_full": "No data"
+    }
+  },
+  "Carrier": {
+    "carrier": "MAERSK",
+    "masterBLNumber": "293961175",
+    "houseBLNumber": "",
+    "vesselName": "HAMBURG EXPRESS (9943865)",
+    "mblType": "Original",
+    "hblType": "Original"
+  },
+  "Cargo": [
+    {
+      "container_no": "",
+      "container_type": "40' high cube - 45G0",
+      "qty": "",
+      "package_type": "",
+      "volume": "",
+      "weight": "",
+      "goods_description": "",
+      "customs_reference": ""
+    }
+  ],
+  "Compliance": {
+    "customs_agent": ""
+  },
+  "Routing": {
+    "containers": [
+      {
+        "container_index": 0,
+        "sidebar_text": "40' high cube\n\n-",
+        "container_no": "",
+        "container_type": "40' high cube",
+        "lane": {
+          "departure_original": "24-06-2026 00:00",
+          "departure_update": "",
+          "arrival_original": "08-08-2026 00:00",
+          "arrival_update": "",
+          "port_of_loading": "Tianjin Xingang Pt, China (CNTXG)",
+          "port_of_discharge": "Rotterdam, Netherlands (NLRTM)",
+          "voyage": "624W",
+          "destination_terminal": "",
+          "arrival_voyage": "",
+          "pre_carriage": {
+            "date": "",
+            "place": ""
+          }
+        }
+      }
+    ]
+  }
+}
