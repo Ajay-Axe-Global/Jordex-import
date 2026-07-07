@@ -1,228 +1,54 @@
 {
-  "19f36de78aa043a9": {
-    "status": "done",
-    "folder": "OI2615982",
-    "subject": "NEW // OI2615982",
-    "from": "Team1",
-    "files": [
-      "HBL_FSGZS2603003.pdf",
-      "DL26070058HK-DEBIT NOTE.pdf",
-      "MBL_OOLU2329699211.pdf"
-    ],
-    "timestamp": "2026-07-06T15:53:08.459346",
-    "extracted": true
-  },
-  "19f36d8d07710d2c": {
-    "status": "done",
-    "folder": "OI2617871",
-    "subject": "new OI2617871",
-    "from": "Team1",
-    "files": [
-      "HBL_FSGZS2602998.pdf",
-      "DL26070059HK-DEBIT NOTE.pdf",
-      "MBL_OOLU2170125100.pdf"
-    ],
-    "timestamp": "2026-07-06T15:54:24.527115",
-    "extracted": true
-  },
-  "19f36cf9e35b35dd": {
-    "status": "done",
-    "folder": "OI2620571",
-    "subject": "new OI2620571",
-    "from": "Team1",
-    "files": [
-      "HBL_FSGZS2602977.pdf",
-      "DL26070064HK-DEBIT NOTE.pdf",
-      "MBL_OOLU2170846940.pdf"
-    ],
-    "timestamp": "2026-07-06T15:54:54.850843",
-    "extracted": true
-  },
-  "19f36cb71880dc50": {
-    "status": "done",
-    "folder": "OI2619988",
-    "subject": "new / OI2619988",
-    "from": "Import bookings",
-    "files": [
-      "N490415127 - MBL.pdf",
-      "00034 - HBL.pdf"
-    ],
-    "timestamp": "2026-07-06T16:00:13.991726",
-    "extracted": true
-  },
-  "19f36c710df58afe": {
-    "status": "done",
-    "folder": "OI2622359",
-    "subject": "NEW // OI2622359",
-    "from": "Team1",
-    "files": [
-      "HBL_FSGZS2602973.pdf",
-      "DL26070069HK-DEBIT NOTE.pdf",
-      "MBL_OOLU2329699210.pdf"
-    ],
-    "timestamp": "2026-07-06T16:00:44.418345",
-    "extracted": true
-  },
-  "19f36c65d2ec4b85": {
-    "status": "done",
-    "folder": "OI2618764",
-    "subject": "NEW // OI2618764",
-    "from": "Team1",
-    "files": [
-      "HBL_FSGZS2602959.pdf",
-      "DL26070030HK-DEBIT NOTE.pdf",
-      "MBL_OOLU2329699212.pdf"
-    ],
-    "timestamp": "2026-07-06T16:01:25.634323",
-    "extracted": true
-  },
-  "19f36c48ad6091e4": {
-    "status": "done",
-    "folder": "OI2613316",
-    "subject": "NEW OI2613316",
-    "from": "Demi van Overbeek",
-    "files": [
-      "271052176_Waybill.pdf",
-      "HOUSE BL - 271052176 FINAL (1).pdf"
-    ],
-    "timestamp": "2026-07-06T16:06:48.450620",
-    "extracted": true
-  },
-  "19f36c475c583b0f": {
-    "status": "done",
-    "folder": "OI2618082",
-    "subject": "NEW OI2618082",
-    "from": "Demi van Overbeek",
-    "files": [
-      "P216367- final bl (1) (1).pdf",
-      "271289556_Waybill.pdf"
-    ],
-    "timestamp": "2026-07-06T16:07:09.270974",
-    "extracted": true
-  },
-  "19f36c0cbf55d4ea": {
-    "status": "done",
-    "folder": "OI2616129",
-    "subject": "FW: OI2616129 / TJSE2600763 shipping advise for vsl 6.30 BOOK SHIPMENT EDP-0506-2  1*40HQ  CRD : 2026.05.30",
-    "from": "Floris van der Velden",
-    "files": [
-      "293961175_Waybill.pdf",
-      "FSTJS2600596-\u63d0\u5355\u786e\u8ba4\u4ef6DRAFT.pdf",
-      "DL26060219TJ-DEBIT NOTE.pdf"
-    ],
-    "timestamp": "2026-07-06T16:07:28.235656",
-    "extracted": true
-  },
-  "19f372c9c948fe94": {
-    "status": "done",
-    "folder": "OI2621597",
-    "subject": "OI2621597",
+  "19f3b731cc43eda3": {
+    "status": "files_saved",
+    "folder": "OI2623902",
+    "subject": "NEW / OI2623902",
     "from": "Britt de Geus",
     "files": [
-      "FSSHS2603221-DRAFT.pdf",
-      "DL26060760SH-DEBIT NOTE.pdf",
-      "272278275_Waybill.pdf"
+      "doc originals  for Client PLA010.pdf"
     ],
-    "timestamp": "2026-07-06T17:20:27.370019",
-    "extracted": true
+    "timestamp": "2026-07-07T12:55:25.462264",
+    "extracted": false
   },
-  "19f37231e79e9580": {
+  "19f3b6d70ae2dfa6": {
     "status": "done",
-    "folder": "OI2623058",
-    "subject": "NEW / OI2623058",
-    "from": "Stephan Gevaert",
+    "folder": "OI2620321",
+    "subject": "NIEUW / FW: PRE-ALERT 149604551134 - FSGZS2602985 - OI2620321",
+    "from": "Jordi Groene",
     "files": [
-      "MEDUXK913473_EBKG17595786_MSC BRITTANY_SWB_1.pdf",
-      "ES BL - Draft Copy.pdf"
+      "HBL_FSGZS2602985.pdf",
+      "DL26070066HK-DEBIT NOTE.pdf",
+      "MBL_149604551134.PDF"
     ],
-    "timestamp": "2026-07-06T17:20:41.611300",
+    "timestamp": "2026-07-07T12:55:47.898999",
     "extracted": true
   },
-  "19f371d4ce897101": {
+  "19f3b6d394aa6888": {
     "status": "done",
-    "folder": "OI2619262",
-    "subject": "FW: shipping advise SHSE2603950 NEW BOOKING S/Anhui Ancheng C/PACK-IT / OI2619262",
-    "from": "Floris van der Velden",
+    "folder": "OI2620316",
+    "subject": "NIEUW / FW: PRE-ALERT 149604551223 - FSGZS2602987 - OI2620316",
+    "from": "Jordi Groene",
     "files": [
-      "2330067780-20260703085335.PDF",
-      "DL26060764SH-DEBIT NOTE.pdf",
-      "FSSHS2603214-DRAFT.pdf"
+      "HBL_FSGZS2602987.pdf",
+      "DL26070065HK-DEBIT NOTE.pdf",
+      "MBL_149604551223.PDF"
     ],
-    "timestamp": "2026-07-06T17:20:58.680620",
+    "timestamp": "2026-07-07T12:56:14.392948",
     "extracted": true
   },
-  "19f371d0a5e03011": {
+  "19f3b66ecb58f503": {
     "status": "done",
-    "folder": "OI2621547",
-    "subject": "FW: shipping advise SHSE2604428 NEW BOOKING S/Able Packaging C/PACK-IT / OI2621547",
-    "from": "Floris van der Velden",
-    "files": [
-      "FSSHS2603213-DRAFT.pdf",
-      "DL26060765SH-DEBIT NOTE.pdf",
-      "2330068110-20260703085326.PDF"
-    ],
-    "timestamp": "2026-07-06T17:23:19.050222",
-    "extracted": true
-  },
-  "19f37190aa50cbba": {
-    "status": "done",
-    "folder": "OI2623058",
-    "subject": "NEW / OI2623058",
-    "from": "Jens de Looff",
-    "files": [
-      "MEDUXK913473_EBKG17595786_MSC BRITTANY_SWB_1.pdf",
-      "ES BL - Draft Copy.pdf"
-    ],
-    "timestamp": "2026-07-06T17:23:34.462270",
-    "extracted": true
-  },
-  "19f3715ec43ffc98": {
-    "status": "done",
-    "folder": "OI2621597",
-    "subject": "NEW // shipping advise OI2621597 // SHSE2604367 NEW BOOKING S/HUANGSHAN XINYU C/MOSO INTERNATIONAL",
+    "folder": "OI2621044",
+    "subject": "NEW // Pre-Alert Details : OI2621044 // BOOKING NO : 93948175  : Container Booking - 40 Feet for 17.06.2026 / ( Boekerman 2, The Netherlands) / MBL NO - HLCUDE1260653959 / HBL NO - AVKP00327 / JOB NO -",
     "from": "Damian van Hagen",
     "files": [
-      "FSSHS2603221-DRAFT.pdf",
-      "DL26060760SH-DEBIT NOTE.pdf",
-      "272278275_Waybill.pdf"
+      "171 Invoice.pdf",
+      "171 Packing List.pdf",
+      "doc11167220260617164440.pdf",
+      "MDRA0101_467894627.pdf",
+      "AVKP00327 SWB.pdf"
     ],
-    "timestamp": "2026-07-06T17:23:50.620175",
-    "extracted": true
-  },
-  "19f370db247de0c7": {
-    "status": "done",
-    "folder": "OI2622938",
-    "subject": "NEW / OI2622938",
-    "from": "Jens de Looff",
-    "files": [
-      "MEDUJX258489_EBKG17579671_MSC ELA_SWB_2.pdf",
-      "ES BL - Draft Copy.pdf"
-    ],
-    "timestamp": "2026-07-06T17:26:10.102120",
-    "extracted": true
-  },
-  "19f370da3039349a": {
-    "status": "done",
-    "folder": "OI2622938",
-    "subject": "NEW / OI2622938",
-    "from": "Stephan Gevaert",
-    "files": [
-      "MEDUJX258489_EBKG17579671_MSC ELA_SWB_2.pdf",
-      "ES BL - Draft Copy.pdf"
-    ],
-    "timestamp": "2026-07-06T17:26:27.656896",
-    "extracted": true
-  },
-  "19f370d73fc84f5e": {
-    "status": "done",
-    "folder": "OI2619366",
-    "subject": "NEW / OI2619366",
-    "from": "Jens de Looff",
-    "files": [
-      "FINAL HBL - MNLG23818600 (1).pdf",
-      "ONEYMNLG23818600_seaway_20260706182046.pdf"
-    ],
-    "timestamp": "2026-07-06T17:26:41.179729",
+    "timestamp": "2026-07-07T14:15:01.621103",
     "extracted": true
   }
 }

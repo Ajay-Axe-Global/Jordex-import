@@ -11,6 +11,8 @@ env.bak/
 venv.bak/
 
 .env
+.env.*
+*.env
 *.log
 
 # VS Code
@@ -19,3 +21,4 @@ venv.bak/
 # Ignore test screenshots or results if you want
 Screenshots/
 session_data/
+Shipments

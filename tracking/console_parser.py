@@ -1019,24 +1019,21 @@ CONSOLE_JS = {
             })).filter(i => i.milestone);
     }""",
 
-    "Hapag-Lloyd": """() => {
-    return [...document.querySelectorAll('tbody tr')]
-        .map(row => {
-            const cells = [...row.children];
-            if (cells.length !== 6) return null;
-            const date = (cells[2] || {}).innerText.trim();
-            if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return null;
-            return {
-                status: cells[0].innerText.trim(),
-                place: cells[1].innerText.trim(),
-                date: date,
-                time: cells[3].innerText.trim(),
-                transport: cells[4].innerText.trim(),
-                voyage: cells[5].innerText.trim()
-            };
-        })
-        .filter(Boolean);
-    }""",
+    # In CONSOLE_JS dict, replace the "Hapag-Lloyd" entry:
+
+"Hapag-Lloyd": """() => {
+    return [...document.querySelectorAll(".hal-event")].map(event => {
+        const cols = event.querySelectorAll(".hal-event__col");
+        return {
+            status: (cols[0] || {}).innerText.trim(),
+            place:  (cols[1] || {}).innerText.trim(),
+            date:   (cols[2] || {}).innerText.trim(),
+            time:   (cols[3] || {}).innerText.trim(),
+            transport: (cols[4] || {}).innerText.trim(),
+            voyage: (cols[5] || {}).innerText.trim()
+        };
+    }).filter(i => i.status);
+}""",
 
     "ONE": """() => {
         const rows = document.querySelectorAll('#sailing-table-wrap > div[class*="body"]');

@@ -364,8 +364,19 @@ def run_extraction_cycle(app=None):
             # Create directories
             files_path = cfg.SHIPMENTS_DIR / folder_name / "files"
             json_path  = cfg.SHIPMENTS_DIR / folder_name / "json"
+
+            # Clean existing files if folder already has documents (e.g. 2nd email for same OI)
+            if files_path.exists() and any(files_path.iterdir()):
+                log.info("Folder %s already has files — cleaning before new download", folder_name)
+                for old_file in files_path.iterdir():
+                    try:
+                        old_file.unlink()
+                    except Exception:
+                        pass
+
             files_path.mkdir(parents=True, exist_ok=True)
             json_path.mkdir(parents=True, exist_ok=True)
+
 
             # Download PDF/DOC/DOCX attachments
             SUPPORTED_EXTS = (".pdf", ".docx", ".doc")

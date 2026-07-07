@@ -692,6 +692,13 @@ def _compare_routing_with_ai(system_data: dict, tracking_results: dict, hbl_data
 
         all_routing = []
 
+        # Extract HBL data for routing comparison
+        hbl = hbl_data[0] if isinstance(hbl_data, list) and len(hbl_data) > 0 else (hbl_data if isinstance(hbl_data, dict) else {})
+        hbl_pol = (hbl.get("port_of_loading") or "").strip().upper()
+        hbl_por = (hbl.get("place_of_receipt") or "").strip().upper()
+        hbl_pod = (hbl.get("port_of_discharge") or "").strip().upper()
+        hbl_pdl = (hbl.get("place_of_delivery") or "").strip().upper()
+
         for rc in routing_containers:
             cno = rc.get("container_no", "")
             lane = rc.get("lane", {})
@@ -711,9 +718,27 @@ def _compare_routing_with_ai(system_data: dict, tracking_results: dict, hbl_data
                 "Compare Jordex terminal vs tracking pod_terminal."
             )
 
-            # Get place of receipt/loading to conditionally ignore pre-carriage
-            pre_carriage_rule = "If tracking has pre_carriage, output inside fields (Pre_Carriage_Place and Pre_Carriage_Date). The jordex_value is the Pre-Carriage location/date in Jordex if any, else empty."
+            # Dynamic Pre-Carriage Rule based on HBL
+            if hbl_por and hbl_pol and hbl_por == hbl_pol:
+                pre_carriage_rule = "SKIP Pre-Carriage entirely - do NOT include it, because Place of Receipt matches Port of Loading."
+            elif hbl_por and hbl_pol and hbl_por != hbl_pol:
+                pre_carriage_rule = (
+                    "OUTPUT Pre-Carriage fields (Pre_Carriage_Place and Pre_Carriage_Date). "
+                    f"If tracking has pre_carriage, use that. If tracking DOES NOT have pre_carriage, use '{hbl_por}' as the document_value for Pre_Carriage_Place."
+                )
+            else:
+                pre_carriage_rule = "If tracking has pre_carriage, output inside fields (Pre_Carriage_Place and Pre_Carriage_Date). The jordex_value is the Pre-Carriage location/date in Jordex if any, else empty."
 
+            # Dynamic On-Carriage Rule based on HBL
+            if hbl_pdl and hbl_pod and hbl_pdl == hbl_pod:
+                on_carriage_rule = "SKIP On-Carriage entirely - do NOT include it, because Place of Delivery matches Port of Discharge."
+            elif hbl_pdl and hbl_pod and hbl_pdl != hbl_pod:
+                on_carriage_rule = (
+                    "OUTPUT On-Carriage fields (Carrier_On_Carriage_Place and Carrier_On_Carriage_Date). "
+                    f"If tracking has carrier_on_carriage, use that. If tracking DOES NOT have carrier_on_carriage, use '{hbl_pdl}' as the document_value for Carrier_On_Carriage_Place."
+                )
+            else:
+                on_carriage_rule = "If tracking has carrier_on_carriage, output inside fields (Carrier_On_Carriage_Place and Carrier_On_Carriage_Date)."
 
             prompt = f"""Compare Jordex routing for container {cno or 'UNKNOWN'} against carrier tracking.
 
@@ -748,9 +773,7 @@ TRANSITS: If tracking has transshipments, you MUST output them inside a separate
   The Transshipment_Voyage document_value = tracking transshipments[i].voyage_out (the departing vessel's voyage code at the transshipment port).
   The jordex_value = the transit row's voyage value from Jordex routing (if any).
 
-ON-CARRIAGE: If tracking has carrier_on_carriage, output inside "fields":
-  {{"field": "Carrier_On_Carriage_Place", "jordex_value": "...", "document_value": "...", "status": "..."}}
-  {{"field": "Carrier_On_Carriage_Date", "jordex_value": "...", "document_value": "...", "status": "..."}}
+ON-CARRIAGE: {on_carriage_rule}
 
 PRE-CARRIAGE: {pre_carriage_rule}
 

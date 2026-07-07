@@ -339,44 +339,101 @@ CRITICAL — MBL/BL REFERENCES ARE NOT CONTAINERS:
       → This is a REFERENCE. GESG + 8 digits = NOT a container.
 
 =====================================================================
-STEP 6 — DESCRIPTION / GOODS CLEANUP
+STEP 6 — DESCRIPTION / GOODS CLEANUP (CRITICAL — READ CAREFULLY)
 =====================================================================
 
-Extract ONLY the actual product/commodity names. The goal is a clean, meaningful
-description like "NOTEBOOK & EXERCISE BOOK" or "GARMENTS" or "AUTO PARTS".
+YOUR GOAL: Extract ONLY the core product/commodity name(s). Nothing else.
+Think: "What is being shipped?" The answer is ONE short phrase per product.
+Examples of GOOD output: "candy", "tuna chunks in brine msc", "plastic toys",
+"cashew kernels grade ww240", "bamboo flooring", "furniture".
 
-STRIP ALL OF THESE (they are NOT product names):
-  - Shipping instructions: "SHIPPER'S LOAD & COUNT", "SAID TO CONTAIN",
-    "SHIPPER'S WEIGHT", "LOADED ON BOARD", "CLEAN ON BOARD"
-  - Movement types: "CY-CY", "CY/CY", "FCL/FCL", "CFS/CFS", "DOOR/DOOR"
-  - Container specs: "1X20'GP", "2X40'HQ", "S/40", "IN 20' CONTAINER"
-  - Quantity prefixes: "10PCS", "500 CTNS", "2020 CARTONS" (put these in package_qty/type instead)
-  - Reference numbers: "MBL#...", "S/C:...", "NAC NO:...", "PO#...", "REF NO:..."
+STRIP ALL OF THESE — they are NOT product names:
+  - Shipping boilerplate: "SHIPPER'S LOAD & COUNT", "SAID TO CONTAIN", "S.T.C",
+    "SHIPPER'S WEIGHT", "LOADED ON BOARD", "CLEAN ON BOARD", "SEAL"
+  - Movement types: "CY-CY", "CY/CY", "FCL/FCL", "CFS/CFS", "DOOR/DOOR", "IN ONE FCL"
+  - Container specs: "1X20'GP", "2X40'HQ", "S/40", "IN 20' CONTAINER", "2X20' GP CONTAINER SAID TO CONTAIN"
+  - Quantity prefixes: "10PCS", "500 CTNS", "2020 CARTONS", "3000 CASES" (put these in package_qty/type instead)
+  - Reference/order numbers: "MBL#...", "S/C:...", "NAC NO:...", "PO#...", "PO ...", "REF NO:...",
+    "CONTRACT NO:...", "LC NO:...", "ORDER ...", "PURCHASE ORDER NUMBER:..."
   - Contact info: "TEL:...", "EMAIL:...", "FAX:..."
-  - HS codes: "HS CODE: 4820.10", "H.S. CODE 8471"
+  - HS codes: "HS CODE: 4820.10", "H.S. CODE 8471", "HS:950300"
   - Freight terms: "FREIGHT PREPAID", "FREIGHT COLLECT", "*FREIGHT COLLECT*"
   - Boilerplate: "AS PER ATTACHED LIST", "SEE ATTACHED", "DETAILS AS ABOVE"
-    (if this appears, read the attachment pages for actual product names)
-  - Container/seal numbers and BL references that appear in the description area
-  - Weight/volume text: "19170.000KGS", "29.300CBM" (put these in weight/measurement)
+  - Container/seal numbers and BL references in description area
+  - Weight/volume text: "19170.000KGS", "29.300CBM" (put in weight/measurement)
+  - Product codes & barcodes: "PRODUCT CODE: 403405", "EAN:...", "UPC:...",
+    barcode-like digit sequences (e.g. "0 50 00232 95281 3")
+  - Best before / expiry dates: "BEST BEFORE: 30.11.2028", "EXPIRY:...", "USE BY:...", "BBE:..."
+  - Country of origin lines: "PRODUCT OF THE PHILIPPINES", "COUNTRY OF ORIGIN:...",
+    "EEC-APPROVAL NO.:...", "PHILIPPINES NO. 724"
+  - Company names & addresses in description area: "PRINCES FOODS B.V.",
+    "P.O. BOX 19157", "3001 BD, ROTTERDAM", "THE NETHERLANDS"
+  - Handling instructions: "HANDLE WITH CARE", "KEEP DRY", "FRAGILE", "THIS SIDE UP",
+    "STACK LIMIT", "DO NOT DROP"
+  - Packing details: "PACKING:", "PACKING IN...", "PACKED IN...", "VACUUM SEALED...",
+    "1 BAG/CARTON", "PER CARTON", "PER PAPER IBC", "IN NEW STRONG CARDBOARD CARTONS",
+    "GAS INFUSED BAG", "700 CARTONS"
+  - Quantity/size suffixes on product names: "500MLX24 BOTTLES", "2.27KGX6 TINS",
+    "510GX12 BOTTLES", "4 X 3030 G", "4/3030G/3000G" — strip these from the product name
+  - Brand names (unless they ARE the product): "PEARL RIVER BRIDGE BRAND"
+  - Certification codes: "MSC CERTIFIED", "MSC-C-54264", "ASC CERTIFIED"
+  - Shipment disclaimers: "THIS SHIPMENT DOES NOT CONTAIN...", "VENT: CLOSE",
+    "TEMP: 15'C", "NO PRE-COOLING", "MULTILINGUAL"
+  - Parenthesized sub-details: "(TRUCK WITH TRAILER AND SLIDING FUNCTION)" — strip these
+  - Generic text: "WITH SAMPLE CO-LOAD UNDER...", "CONNECTING VESSEL:..."
+  - Number-only lines or lines that are just codes: "0905-102", "7756486/7756487"
 
-WHAT TO KEEP — examples of valid goods descriptions:
-  - NOTEBOOK & EXERCISE BOOK
-  - GARMENTS, TEXTILES
-  - FURNITURE, WOODEN FURNITURE
-  - AUTO PARTS, SPARE PARTS
-  - ELECTRONIC COMPONENTS
-  - TOYS, PLASTIC TOYS
-  - FOOTWEAR, SHOES
-  - CERAMIC TILES
-  - HOUSEHOLD GOODS
+WHAT TO KEEP — ONLY the core commodity/product name:
+  - CANDY
+  - TUNA CHUNKS IN BRINE MSC
+  - CANNED SKIPJACK TUNA SOLID IN OLIVE OIL
+  - CASHEW KERNELS GRADE WW240
+  - PLASTIC TOYS
+  - BAMBOO FLOORING
+  - FURNITURE
+  - FROZEN PANGASIUS FILLET
+  - SUPERIOR LIGHT SOY SAUCE
+  - ORGANIC RBD COCONUT OIL
+
+CONCRETE EXAMPLES (study these carefully):
+
+  Document text: "SHIPPER'S LOAD & COUNT & SEAL S.T.C CANDY HS CODE: 170490"
+  → description: "candy"
+
+  Document text: "TUNA PP BRINE MSC 4/3030G/3000G MSC CERTIFIED - MSC-C-54264
+    CONTRACT NO : 1075454 PURCHASE ORDER NUMBER: 7756486 / 7756487
+    COUNTRY OF ORIGIN : PHILIPPINES EEC-APPROVAL NO. : 724
+    WITH SAMPLE CO-LOAD UNDER MRKU7354798 2 CASE CRS 26-024
+    CANNED SKIPJACK TUNA SOLID IN OLIVE OIL 2 CASE CRS 26-025
+    CANNED SKIPJACK TUNA SOLID IN SUNFLOWER OIL"
+  → description: "tuna pp brine msc\ncanned skipjack tuna solid in olive oil\ncanned skipjack tuna solid in sunflower oil"
+
+  Document text: "TUNA CHUNKS IN BRINE MSC PRODUCT CODE: 403405 MULTILINGUAL
+    4 X 3030 G 0 50 00232 95281 3 BEST BEFORE: 30.11.2028
+    PRODUCT OF THE PHILIPPINES PHILIPPINES NO. 724
+    PRINCES FOODS B.V. P.O. BOX 19157 3001 BD, ROTTERDAM THE NETHERLANDS
+    HANDLE WITH CARE 0905-102 PO 7756486/7756487"
+  → description: "tuna chunks in brine msc"
+
+  Document text: "CASHEW KERNELS GRADE WW240 PACKING IN 1X50 LBS NET VACUUMED
+    PLASTIC BAG, 1 BAG/CARTON, 700 CARTONS IN ONE FCL"
+  → description: "cashew kernels grade ww240"
+
+  Document text: "PEARL RIVER BRIDGE BRAND SUPERIOR LIGHT SOY SAUCE 500MLX24 BOTTLES
+    PREMIUM OYSTER FLAVOURED SAUCE 2.27KGX6 TINS
+    OYSTER FLAVOURED SAUCE 510GX12 BOTTLES"
+  → description: "superior light soy sauce\npremium oyster flavoured sauce\noyster flavoured sauce"
+
+  Document text: "SHIPPER'S LOAD & COUNT & SEAL S.T.C PLASTIC TOYS/RC CAR
+    HS CODE:950300 LC NO:00001LCH2602506 ORDER NL527692 M23000110"
+  → description: "plastic toys/rc car"
 
 FOR "description" FIELD: The main product name(s) for the entire shipment.
 FOR EACH container's "goods_description": The product name for that specific container.
 If all containers carry the same goods, each container's goods_description = same value.
 
-SEPARATOR: Use "\n" (newline) between multiple product names.
-  Example: "NOTEBOOK\nEXERCISE BOOK" not "NOTEBOOK&EXERCISE BOOK"
+SEPARATOR: Use "\n" (newline) between multiple DIFFERENT product names.
+  Example: "notebook\nexercise book" not "notebook&exercise book"
 
 =====================================================================
 STEP 7 — REMAINING RULES
@@ -448,15 +505,15 @@ CRITICAL RULES FOR CONTAINERS:
 {
   "document_type": "MASTER BILL OF LADING or HOUSE BILL OF LADING",
   "bl_type": "ORIGINAL or SEA WAYBILL (resolved value only, not raw text)",
-  "reference_number": "B/L OR WAYBILL NUMBER",
+  "reference_number": "B/L OR WAYBILL NUMBER (CRITICAL: If a carrier SCAC prefix like 'MAEU' is printed separately near the digits, COMBINE them e.g. MAEU293961175)",
   "shipper": "FULL SHIPPER NAME AND ADDRESS",
   "consignee": "FULL CONSIGNEE NAME AND ADDRESS",
-  "notify": "FULL NOTIFY PARTY NAME AND ADDRESS (if data is same as consignee then place the consinee address here)",
-  "carrier_name": "CARRIER NAME (only need to take Name  example : 
-HAPAG-LLOYD AKTIENGESELLSCHAFT, HAMBURG Then Value only HAPAG-LLOYD only)",
-  "carrier_code": "JORDEX DROPDOWN CODE e.g. OOLU for OOCL, HAPAG LLOYD for Hapag-Lloyd, MSCU for MSC, ZIMU for ZIM",
+  "notify": "FULL NOTIFY PARTY NAME AND ADDRESS (if data is same as consignee then place the consinee address here. If Notify party address contains 'Jordex', leave this field empty / null)",
+  "carrier_name": "CARRIER NAME (only need to take Name  example : \nHAPAG-LLOYD AKTIENGESELLSCHAFT, HAMBURG Then Value only HAPAG-LLOYD only)",
+  "carrier_code": "JORDEX DROPDOWN CODE e.g. OOLU for OOCL, HAPAG LLOYD for Hapag-Lloyd, MSCU for MSC, ZIMU for ZIM, MAEU for Maersk. If SCAC code is present, use it.",
   "vessel": "VESSEL NAME",
   "voyage": "VOYAGE NUMBER",
+  "place_of_receipt": "PLACE NAME OR null (related to pre-carriage before port of loading)",
   "port_of_loading": "PORT NAME",
   "port_of_discharge": "PORT NAME",
   "place_of_delivery": "PLACE NAME OR null",
@@ -470,7 +527,7 @@ HAPAG-LLOYD AKTIENGESELLSCHAFT, HAMBURG Then Value only HAPAG-LLOYD only)",
       "container_type": "e.g. 40HC or 40RH — or null if not found",
       "seal_no": "SEAL NUMBER — or null if not found",
       "package_qty": "NUMBER ONLY (e.g. 2020) — or null if not found",
-      "package_type": "e.g. CARTONS — or null if not found",
+      "package_type": "e.g. CARTONS (CRITICAL: If the document says 'TOTES', rename it to 'PACKAGE') — or null if not found",
       "gross_weight": "e.g. 13736.000 KGS — or null if not found",
       "measurement": "e.g. 67.590 CBM — or null if not found",
       "goods_description": "clean commodity names in lowercase — or null if not found",

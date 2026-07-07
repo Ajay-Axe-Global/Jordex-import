@@ -338,6 +338,15 @@ def process_email(msg_id):
     folder_name = extract_oi_number(subject) or f"MAIL_{msg_id[:12]}"
 
     files_path = cfg.SHIPMENTS_DIR / folder_name / "files"
+
+    # Clean existing files if folder already has documents (e.g. reprocessing)
+    if files_path.exists() and any(files_path.iterdir()):
+        for old_file in files_path.iterdir():
+            try:
+                old_file.unlink()
+            except Exception:
+                pass
+
     files_path.mkdir(parents=True, exist_ok=True)
     (cfg.SHIPMENTS_DIR / folder_name / "json").mkdir(parents=True, exist_ok=True)
 

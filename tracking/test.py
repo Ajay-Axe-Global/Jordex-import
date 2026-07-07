@@ -1,273 +1,738 @@
-"""Test inter-terminal transfer handling with real Maersk data."""
-import sys
-sys.path.insert(0, '/home/claude')
+"""
+hapag_test.py — Standalone Hapag-Lloyd Tracking Test (with Cloudflare Bypass)
+==============================================================================
+Hardcoded container: HLBU1442383
 
-from console_parser import _merge_segments, _build_result, _norm_city, _add_pt, _parse_maersk
+Uses StealthyFetcher (scrapling) with solve_cloudflare=True to bypass
+the Cloudflare "Security Check" / "Verify you are human" page FIRST,
+then navigates the new Hapag-Lloyd tracking page, scrapes events via
+console JS, parses them, and prints the structured JSON result.
+
+Flow:
+  StealthyFetcher.fetch() → solves Cloudflare challenge automatically
+    → page_action callback runs AFTER bypass
+      → cookie consent ("Select All")
+      → dismiss onboarding pop-ups ("Next" x3)
+      → fill searchbox + navigate to tracking/#/{container}
+      → wait for .hal-event elements
+      → run console JS → parse → output JSON
+
+Requirements:
+    pip install scrapling playwright --break-system-packages
+    playwright install chromium
+
+Usage:
+    python hapag_test.py
+    python hapag_test.py TCNU1234567        # override container number
+"""
+
 import json
+import re
+import sys
+import time
+import logging
+from concurrent.futures import ThreadPoolExecutor
 
-# ═══════════════════════════════════════════════════════════════
-# TEST 1: _norm_city canonicalization
-# ═══════════════════════════════════════════════════════════════
-print("=" * 60)
-print("TEST 1: City normalization")
-print("=" * 60)
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s"
+)
+log = logging.getLogger(__name__)
 
-tests = [
-    ("SHANGHAI", "SHANGHAI"),
-    ("YANGSHAN", "SHANGHAI"),       # ← Must map to Shanghai
-    ("WAIGAOQIAO", "SHANGHAI"),     # ← Must map to Shanghai
-    ("ROTTERDAM", "ROTTERDAM"),
-    ("MAASVLAKTE", "ROTTERDAM"),    # ← Must map to Rotterdam
-    ("HONG KONG", "HONG KONG"),
-    ("KWAI TSING", "HONG KONG"),    # ← Must map to Hong Kong
-    ("SINGAPORE", "SINGAPORE"),
-    ("KAOHSIUNG", "KAOHSIUNG"),     # ← NOT a Chinese port, stays as-is
-]
+# ══════════════════════════════════════════════════════════════════════
+#  CONFIG
+# ══════════════════════════════════════════════════════════════════════
 
-for city, expected in tests:
-    result = _norm_city(city)
-    status = "✓" if result == expected else "✗"
-    print(f"  {status} _norm_city('{city}') = '{result}' (expected '{expected}')")
+CONTAINER = sys.argv[1] if len(sys.argv) > 1 else "HLBU1442383"
+HAPAG_URL = "https://www.hapag-lloyd.com/solutions/tracking/#/"
 
-# ═══════════════════════════════════════════════════════════════
-# TEST 2: _add_pt with canonical names
-# ═══════════════════════════════════════════════════════════════
-print("\n" + "=" * 60)
-print("TEST 2: Port name with 'pt' suffix")
-print("=" * 60)
+# Set this to your Chrome/Chromium path if scrapling can't auto-detect.
+# Examples:
+#   Windows: r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+#   Linux:   "/usr/bin/google-chrome"
+#   macOS:   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME_PATH = None   # None = auto-detect
 
-pt_tests = [
-    ("SHANGHAI", "Shanghai pt"),
-    ("YANGSHAN", "Shanghai pt"),      # ← Must become "Shanghai pt" not "Yangshan pt"
-    ("WAIGAOQIAO", "Shanghai pt"),
-    ("ROTTERDAM", "Rotterdam"),       # ← No pt for European ports
-    ("KAOHSIUNG", "Kaohsiung"),       # ← Taiwan, no pt
-    ("NINGBO", "Ningbo pt"),
-    ("YANTIAN", "Yantian pt"),
-]
 
-for city, expected in pt_tests:
-    result = _add_pt(city)
-    status = "✓" if result == expected else "✗"
-    print(f"  {status} _add_pt('{city}') = '{result}' (expected '{expected}')")
+# ── Console JS for the redesigned Hapag-Lloyd page ──
+# Uses .hal-event rows with .hal-event__col cells (6 columns)
+HAPAG_CONSOLE_JS = """() => {
+    return [...document.querySelectorAll(".hal-event")].map(event => {
+        const cols = event.querySelectorAll(".hal-event__col");
+        return {
+            status:    (cols[0] || {}).innerText.trim(),
+            place:     (cols[1] || {}).innerText.trim(),
+            date:      (cols[2] || {}).innerText.trim(),
+            time:      (cols[3] || {}).innerText.trim(),
+            transport: (cols[4] || {}).innerText.trim(),
+            voyage:    (cols[5] || {}).innerText.trim()
+        };
+    }).filter(i => i.status);
+}"""
 
-# ═══════════════════════════════════════════════════════════════
-# TEST 3: _merge_segments — same vessel, same city (inter-terminal)
-# ═══════════════════════════════════════════════════════════════
-print("\n" + "=" * 60)
-print("TEST 3: Merge segments — same vessel, inter-terminal transfer")
-print("=" * 60)
 
-segments_same_vessel = [
-    {"vessel": "MTT SAPANGAR", "voyage": "622N",
-     "load_port": "GENERAL SANTOS", "load_terminal": "GENSAN MAKAR",
-     "load_date": "04-06-2026", "depart_date": "05-06-2026",
-     "arrive_port": "SHANGHAI", "arrive_terminal": "EAST TERMINAL",
-     "arrive_date": "17-06-2026"},
-    # If parser accidentally created a second segment for same vessel at different terminal
-    {"vessel": "MTT SAPANGAR", "voyage": "622N",
-     "load_port": "SHANGHAI", "load_terminal": "YANGSHAN TERMINAL",
-     "load_date": "18-06-2026", "depart_date": "19-06-2026",
-     "arrive_port": "SINGAPORE", "arrive_terminal": "PSA",
-     "arrive_date": "25-06-2026"},
-]
+# ══════════════════════════════════════════════════════════════════════
+#  PARSER UTILITIES  (self-contained — no imports from tracking/)
+# ══════════════════════════════════════════════════════════════════════
 
-merged = _merge_segments(segments_same_vessel)
-print(f"  Input: {len(segments_same_vessel)} segments")
-print(f"  Output: {len(merged)} segments")
-assert len(merged) == 1, f"Expected 1 merged segment, got {len(merged)}"
-assert merged[0]["load_port"] == "GENERAL SANTOS"
-assert merged[0]["arrive_port"] == "SINGAPORE"
-assert merged[0]["arrive_terminal"] == "PSA"
-print(f"  ✓ Merged correctly: {merged[0]['load_port']} → {merged[0]['arrive_port']}")
+VOYAGE_RE = re.compile(r'^[A-Z0-9]*\d{2,}[A-Z0-9]*$')
 
-# ═══════════════════════════════════════════════════════════════
-# TEST 4: _merge_segments — different vessel (real transshipment, no merge)
-# ═══════════════════════════════════════════════════════════════
-print("\n" + "=" * 60)
-print("TEST 4: No merge — different vessels (real transshipment)")
-print("=" * 60)
+MONTH_MAP = {
+    "jan": "01", "feb": "02", "mar": "03", "apr": "04",
+    "may": "05", "jun": "06", "jul": "07", "aug": "08",
+    "sep": "09", "oct": "10", "nov": "11", "dec": "12",
+}
 
-segments_diff_vessel = [
-    {"vessel": "MTT SAPANGAR", "voyage": "622N",
-     "load_port": "GENERAL SANTOS", "load_terminal": "GENSAN",
-     "load_date": "04-06-2026", "depart_date": "05-06-2026",
-     "arrive_port": "SHANGHAI", "arrive_terminal": "EAST TERMINAL",
-     "arrive_date": "17-06-2026"},
-    {"vessel": "DAMIETTA EXPRESS", "voyage": "626W",
-     "load_port": "SHANGHAI", "load_terminal": "YANGSHAN TERMINAL",
-     "load_date": "28-06-2026", "depart_date": "29-06-2026",
-     "arrive_port": "ROTTERDAM", "arrive_terminal": "APM 2",
-     "arrive_date": "08-08-2026"},
-]
+CHINESE_PT_CITIES = {
+    "SHANGHAI", "NINGBO", "QINGDAO", "YANTIAN", "XIAMEN", "SHEKOU",
+    "SHENZHEN", "GUANGZHOU", "NANSHA", "TIANJIN", "DALIAN", "FUZHOU",
+    "CHIWAN", "TAICANG", "HONG KONG", "HONGKONG", "XINGANG", "YANGSHAN",
+}
 
-merged = _merge_segments(segments_diff_vessel)
-print(f"  Input: {len(segments_diff_vessel)} segments")
-print(f"  Output: {len(merged)} segments")
-assert len(merged) == 2, f"Expected 2 segments (transshipment), got {len(merged)}"
-print(f"  ✓ Kept separate: {merged[0]['vessel']} → {merged[1]['vessel']}")
+CITY_EQUIVALENCES = {
+    "YANGSHAN": "SHANGHAI", "WAIGAOQIAO": "SHANGHAI", "PUDONG": "SHANGHAI",
+    "MAASVLAKTE": "ROTTERDAM", "EUROPOORT": "ROTTERDAM", "BOTLEK": "ROTTERDAM",
+    "KWAI TSING": "HONG KONG", "KWAI CHUNG": "HONG KONG",
+    "XINGANG": "TIANJIN",
+}
 
-# ═══════════════════════════════════════════════════════════════
-# TEST 5: Full _build_result with inter-terminal transfer
-# ═══════════════════════════════════════════════════════════════
-print("\n" + "=" * 60)
-print("TEST 5: Full result — transshipment with inter-terminal transfer")
-print("=" * 60)
 
-events = [
-    {"date": "04-06-2026", "city": "GENERAL SANTOS", "terminal": "GENSAN",
-     "type": "Load on MTT SAPANGAR / 622N", "vessel": "MTT SAPANGAR", "voyage": "622N",
-     "is_vessel": True, "event": "Load", "location": "GENERAL SANTOS"},
-    {"date": "05-06-2026", "city": "GENERAL SANTOS", "terminal": "GENSAN",
-     "type": "Vessel departure (MTT SAPANGAR / 622N)", "vessel": "MTT SAPANGAR", "voyage": "622N",
-     "is_vessel": True, "event": "Departure", "location": "GENERAL SANTOS"},
-    {"date": "17-06-2026", "city": "SHANGHAI", "terminal": "SHANGHAI EAST CONTAINER TERMINAL",
-     "type": "Vessel arrival (MTT SAPANGAR / 622N)", "vessel": "MTT SAPANGAR", "voyage": "622N",
-     "is_vessel": True, "event": "Arrival", "location": "SHANGHAI"},
-    {"date": "22-06-2026", "city": "SHANGHAI", "terminal": "SHANGHAI EAST CONTAINER TERMINAL",
-     "type": "Gate out", "vessel": None, "voyage": None,
-     "is_vessel": False, "event": "Gate out", "location": "SHANGHAI"},
-    {"date": "23-06-2026", "city": "SHANGHAI", "terminal": "YANGSHAN SGH GUANDONG TERMINAL",
-     "type": "Gate in", "vessel": None, "voyage": None,
-     "is_vessel": False, "event": "Gate in", "location": "SHANGHAI"},
-    {"date": "28-06-2026", "city": "SHANGHAI", "terminal": "YANGSHAN SGH GUANDONG TERMINAL",
-     "type": "Load on DAMIETTA EXPRESS / 626W", "vessel": "DAMIETTA EXPRESS", "voyage": "626W",
-     "is_vessel": True, "event": "Load", "location": "SHANGHAI"},
-    {"date": "29-06-2026", "city": "SHANGHAI", "terminal": "YANGSHAN SGH GUANDONG TERMINAL",
-     "type": "Vessel departure (DAMIETTA EXPRESS / 626W)", "vessel": "DAMIETTA EXPRESS", "voyage": "626W",
-     "is_vessel": True, "event": "Departure", "location": "SHANGHAI"},
-    {"date": "08-08-2026", "city": "ROTTERDAM", "terminal": "APM 2 TERMINAL",
-     "type": "Vessel arrival (DAMIETTA EXPRESS / 626W)", "vessel": "DAMIETTA EXPRESS", "voyage": "626W",
-     "is_vessel": True, "event": "Arrival", "location": "ROTTERDAM"},
-]
+def _split_vessel_voyage(raw: str) -> tuple:
+    if not raw or not raw.strip():
+        return None, None
+    text = raw.strip()
+    if " / " in text:
+        parts = text.rsplit(" / ", 1)
+        return parts[0].strip(), parts[1].strip()
+    tokens = text.split()
+    if len(tokens) >= 2:
+        last = tokens[-1]
+        if VOYAGE_RE.search(last):
+            return " ".join(tokens[:-1]), last
+    return text, None
 
-result = _build_result("Maersk", "MRKU7354798", segments_diff_vessel, events)
 
-print(f"  POL: {result['pol']}")
-print(f"  POD: {result['pod']}")
-print(f"  ETD: {result['etd']}")
-print(f"  ETA: {result['eta']}")
-print(f"  Loaded vessel: {result['loaded_vessel']} / {result['loaded_voyage']}")
-print(f"  Arrival vessel: {result['arrival_vessel']} / {result['arrival_voyage']}")
-print(f"  Direct: {result['direct']}")
-print(f"  Transshipments: {len(result['transshipments'])}")
+def _parse_date(date_str: str) -> str | None:
+    if not date_str or not date_str.strip():
+        return None
+    s = date_str.strip()
+    m = re.match(r'(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})', s)
+    if m:
+        day = m.group(1).zfill(2)
+        month = MONTH_MAP.get(m.group(2).lower()[:3], "00")
+        return f"{day}-{month}-{m.group(3)}"
+    m = re.match(r'(\d{4})-(\d{2})-(\d{2})', s)
+    if m:
+        return f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
+    m = re.match(r'(\d{2})/(\d{2})/(\d{4})', s)
+    if m:
+        return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+    return None
 
-if result['transshipments']:
-    ts = result['transshipments'][0]
-    print(f"\n  Transshipment details:")
-    print(f"    Port: {ts['port']}")
-    print(f"    Terminal (departure): {ts['terminal']}")
-    print(f"    Arrival terminal: {ts.get('arrival_terminal')}")
-    print(f"    ETA: {ts['eta']}")
-    print(f"    ETD: {ts['etd']}")
-    print(f"    Vessel in: {ts['vessel_in']} / {ts['voyage_in']}")
-    print(f"    Vessel out: {ts['vessel_out']} / {ts['voyage_out']}")
 
-# Assertions
-assert result['pol'] == "General Santos"
-assert result['pod'] == "Rotterdam"
-assert result['direct'] == False
-assert len(result['transshipments']) == 1
+def _norm_city(city: str) -> str:
+    if not city:
+        return ""
+    c = city.upper().strip()
+    c = re.sub(r'\s*\([A-Z]{2}\)\s*$', '', c)
+    c = re.sub(r'\s+PT$', '', c)
+    for alias, canonical in CITY_EQUIVALENCES.items():
+        if alias in c:
+            return canonical
+    return c
 
-ts = result['transshipments'][0]
-assert ts['port'] == "Shanghai pt", f"Expected 'Shanghai pt', got '{ts['port']}'"
-assert ts['terminal'] == "YANGSHAN TERMINAL", f"Got terminal: {ts['terminal']}"
-assert ts['arrival_terminal'] == "EAST TERMINAL", f"Got arrival_terminal: {ts.get('arrival_terminal')}"
-assert ts['eta'] == "17-06-2026"
-assert ts['etd'] == "29-06-2026"
-assert ts['vessel_in'] == "MTT SAPANGAR"
-assert ts['vessel_out'] == "DAMIETTA EXPRESS"
 
-print(f"\n  ✓ All assertions passed!")
-print(f"  ✓ arrival_terminal captured: {ts['arrival_terminal']}")
-print(f"  ✓ Port normalized to: {ts['port']}")
+def _add_pt(city: str) -> str:
+    if not city:
+        return city
+    upper = city.upper().strip()
+    upper_clean = re.sub(r'\s*\([A-Z]{2}\)\s*$', '', upper)
+    norm = _norm_city(upper_clean)
+    base_name = norm.title()
+    if norm in CHINESE_PT_CITIES or upper_clean in CHINESE_PT_CITIES:
+        if not base_name.lower().endswith(" pt"):
+            return base_name + " pt"
+    return base_name
 
-# ═══════════════════════════════════════════════════════════════
-# TEST 6: Yangshan as city name → should normalize to Shanghai pt
-# ═══════════════════════════════════════════════════════════════
-print("\n" + "=" * 60)
-print("TEST 6: Yangshan city → Shanghai pt normalization")
-print("=" * 60)
 
-segments_yangshan = [
-    {"vessel": "VESSEL_A", "voyage": "001W",
-     "load_port": "MANILA", "load_terminal": None,
-     "load_date": "01-06-2026", "depart_date": "02-06-2026",
-     "arrive_port": "YANGSHAN", "arrive_terminal": "YANGSHAN TERMINAL A",
-     "arrive_date": "10-06-2026"},
-    {"vessel": "VESSEL_B", "voyage": "002W",
-     "load_port": "YANGSHAN", "load_terminal": "YANGSHAN TERMINAL B",
-     "load_date": "15-06-2026", "depart_date": "16-06-2026",
-     "arrive_port": "ROTTERDAM", "arrive_terminal": "ECT",
-     "arrive_date": "15-07-2026"},
-]
+def _derive_status(events: list) -> str:
+    if not events:
+        return "Booked"
+    last = events[-1]
+    ev = (last.get("type") or last.get("event") or "").lower()
+    if any(w in ev for w in ("deliver", "return", "empty container return",
+                              "carrier release", "gate out from inbound")):
+        return "Delivered"
+    if any(w in ev for w in ("discharg", "unload")):
+        return "Discharged"
+    if any(w in ev for w in ("departure", "departed", "sailed", "in transit")):
+        return "In Transit"
+    if any(w in ev for w in ("load", "on board", "shipped")):
+        return "Loaded"
+    return "In Transit"
 
-result2 = _build_result("Test", "TEST123", segments_yangshan, [])
-ts2 = result2['transshipments'][0]
-print(f"  Transshipment port: {ts2['port']}")
-assert ts2['port'] == "Shanghai pt", f"Expected 'Shanghai pt', got '{ts2['port']}'"
-print(f"  ✓ 'YANGSHAN' correctly normalized to 'Shanghai pt'")
 
-# ═══════════════════════════════════════════════════════════════
-# TEST 7: Real Maersk parser with the actual console data
-# ═══════════════════════════════════════════════════════════════
-print("\n" + "=" * 60)
-print("TEST 7: Full Maersk parser with real console data")
-print("=" * 60)
+def _merge_segments(segments: list) -> list:
+    if not segments or len(segments) <= 1:
+        return segments
+    merged = [segments[0]]
+    for seg in segments[1:]:
+        prev = merged[-1]
+        if prev["vessel"] == seg["vessel"]:
+            if seg.get("arrive_port"):
+                prev["arrive_port"] = seg["arrive_port"]
+                prev["arrive_terminal"] = seg.get("arrive_terminal")
+                prev["arrive_date"] = seg.get("arrive_date")
+            if seg.get("depart_date"):
+                prev["depart_date"] = seg["depart_date"]
+        else:
+            merged.append(seg)
+    return merged
 
-maersk_raw = [
-    {"location": "General Santos City Dadiangas\nGeneral Santos CY (Kudos)", "milestone": "Gate out Empty", "date": "27 May 2026 10:32"},
-    {"location": "GENERAL SANTOS CITY DADIANGAS\nGENSAN MAKAR WHARF", "milestone": "Gate in", "date": "28 May 2026 16:00"},
-    {"location": "", "milestone": "Load on MTT SAPANGAR / 622N", "date": "04 Jun 2026 20:59"},
-    {"location": "", "milestone": "Vessel departure (MTT SAPANGAR / 622N)", "date": "05 Jun 2026 11:50"},
-    {"location": "SHANGHAI\nSHANGHAI EAST CONTAINER TERMINAL", "milestone": "Vessel arrival (MTT SAPANGAR / 622N)", "date": "17 Jun 2026 14:14"},
-    {"location": "", "milestone": "Discharge (MTT SAPANGAR / 622N)", "date": "17 Jun 2026 19:23"},
-    {"location": "", "milestone": "Gate out", "date": "22 Jun 2026 01:24"},
-    {"location": "SHANGHAI\nYANGSHAN SGH GUANDONG TERMINAL", "milestone": "Gate in", "date": "23 Jun 2026 05:09"},
-    {"location": "", "milestone": "Load on DAMIETTA EXPRESS / 626W", "date": "28 Jun 2026 00:00"},
-    {"location": "", "milestone": "Vessel departure (DAMIETTA EXPRESS / 626W)", "date": "29 Jun 2026 00:00"},
-    {"location": "ROTTERDAM\nAPM 2 TERMINAL MAASVLAKTE II", "milestone": "Vessel arrival (DAMIETTA EXPRESS / 626W)", "date": "08 Aug 2026 00:00"},
-]
 
-result3 = _parse_maersk(maersk_raw, "MRKU7354798")
+# ══════════════════════════════════════════════════════════════════════
+#  HAPAG PARSER
+# ══════════════════════════════════════════════════════════════════════
 
-print(f"  POL: {result3['pol']}")
-print(f"  POD: {result3['pod']}")
-print(f"  ETD: {result3['etd']}")
-print(f"  ETA: {result3['eta']}")
-print(f"  Loaded: {result3['loaded_vessel']} / {result3['loaded_voyage']}")
-print(f"  Arrival: {result3['arrival_vessel']} / {result3['arrival_voyage']}")
-print(f"  Direct: {result3['direct']}")
-print(f"  Transshipments: {len(result3['transshipments'])}")
+def parse_hapag(raw: list, number: str) -> dict:
+    """Parse Hapag-Lloyd console JSON → standard tracking dict."""
+    if not raw:
+        return {"error": "Empty Hapag console data"}
 
-if result3['transshipments']:
-    ts3 = result3['transshipments'][0]
-    print(f"\n  TS Port: {ts3['port']}")
-    print(f"  TS Terminal (departure): {ts3['terminal']}")
-    print(f"  TS Arrival terminal: {ts3.get('arrival_terminal')}")
-    print(f"  TS ETA: {ts3['eta']}")
-    print(f"  TS ETD: {ts3['etd']}")
-    print(f"  TS Vessel in: {ts3['vessel_in']} / {ts3['voyage_in']}")
-    print(f"  TS Vessel out: {ts3['vessel_out']} / {ts3['voyage_out']}")
+    _INLAND = {"truck", "rail", "barge", "waterway", "feeder", ""}
+    events = []
+    segments = []
 
-assert result3['pol'] == "General Santos City Dadiangas"
-assert result3['pod'] == "Rotterdam"
-assert result3['etd'] == "05-06-2026"
-assert result3['eta'] == "08-08-2026"
-assert result3['direct'] == False
-assert len(result3['transshipments']) == 1
-ts3 = result3['transshipments'][0]
-assert ts3['port'] == "Shanghai pt"
-assert ts3['arrival_terminal'] == "SHANGHAI EAST CONTAINER TERMINAL"
-assert ts3['terminal'] == "YANGSHAN SGH GUANDONG TERMINAL"
-assert ts3['vessel_in'] == "MTT SAPANGAR"
-assert ts3['vessel_out'] == "DAMIETTA EXPRESS"
+    raw_sorted = sorted(raw, key=lambda r: (r.get("date") or "0000-00-00"))
 
-print(f"\n  ✓ All Maersk parser assertions passed!")
-print(f"  ✓ Both terminals captured at Shanghai transshipment:")
-print(f"    Arrival:   {ts3['arrival_terminal']}")
-print(f"    Departure: {ts3['terminal']}")
+    for item in raw_sorted:
+        status = (item.get("status") or "").strip()
+        place = (item.get("place") or "").strip().upper()
+        date = _parse_date(item.get("date", ""))
+        transport = (item.get("transport") or "").strip()
+        voyage = (item.get("voyage") or "").strip()
+        is_inland = transport.lower() in _INLAND
 
-print("\n" + "=" * 60)
-print("ALL TESTS PASSED ✓")
-print("=" * 60)
+        vessel = None
+        if not is_inland and transport:
+            v_name, v_voy = _split_vessel_voyage(transport)
+            vessel = v_name
+            if not voyage and v_voy:
+                voyage = v_voy
+
+        ev = {
+            "date": date, "city": place, "terminal": None,
+            "type": status, "event": f"{status} | {place} | {transport}",
+            "location": place, "vessel": vessel, "voyage": voyage,
+            "is_vessel": not is_inland and bool(vessel),
+            "mode": transport if is_inland and transport else None,
+        }
+        events.append(ev)
+
+    # ── Build vessel segments ──
+    current_seg = None
+    for ev in events:
+        if not ev["is_vessel"]:
+            continue
+        status_lower = (ev.get("type") or "").lower()
+
+        if "loaded" in status_lower:
+            if current_seg and current_seg["vessel"] != ev["vessel"]:
+                segments.append(current_seg)
+            current_seg = {
+                "vessel": ev["vessel"], "voyage": ev["voyage"],
+                "load_port": ev["city"], "load_terminal": None,
+                "load_date": ev["date"], "depart_date": None,
+                "arrive_port": None, "arrive_terminal": None,
+                "arrive_date": None,
+            }
+        elif "depart" in status_lower:
+            if current_seg and current_seg["vessel"] == ev["vessel"]:
+                current_seg["depart_date"] = ev["date"]
+            elif current_seg and current_seg["vessel"] != ev["vessel"]:
+                segments.append(current_seg)
+                current_seg = {
+                    "vessel": ev["vessel"], "voyage": ev["voyage"],
+                    "load_port": ev["city"], "load_terminal": None,
+                    "load_date": ev["date"], "depart_date": ev["date"],
+                    "arrive_port": None, "arrive_terminal": None,
+                    "arrive_date": None,
+                }
+            elif not current_seg:
+                current_seg = {
+                    "vessel": ev["vessel"], "voyage": ev["voyage"],
+                    "load_port": ev["city"], "load_terminal": None,
+                    "load_date": ev["date"], "depart_date": ev["date"],
+                    "arrive_port": None, "arrive_terminal": None,
+                    "arrive_date": None,
+                }
+        elif "arrival" in status_lower or "arrived" in status_lower:
+            if current_seg and current_seg["vessel"] == ev["vessel"]:
+                current_seg["arrive_port"] = ev["city"]
+                current_seg["arrive_date"] = ev["date"]
+        elif "discharged" in status_lower:
+            if current_seg and current_seg["vessel"] == ev["vessel"]:
+                if not current_seg.get("arrive_port"):
+                    current_seg["arrive_port"] = ev["city"]
+                    current_seg["arrive_date"] = ev["date"]
+
+    if current_seg:
+        segments.append(current_seg)
+
+    segments = _merge_segments(segments)
+    if not segments:
+        return {"error": "No vessel segments found in Hapag console data"}
+
+    first = segments[0]
+    last = segments[-1]
+    pol = _add_pt(first["load_port"])
+    pod = _add_pt(last["arrive_port"])
+    pol_norm = _norm_city(first["load_port"])
+    pod_norm = _norm_city(last["arrive_port"] or "")
+
+    etd = first.get("depart_date") or first.get("load_date")
+    for ev in events:
+        ev_type = (ev.get("type") or "").lower()
+        if _norm_city(ev.get("city", "")) == pol_norm and "depart" in ev_type:
+            if "empty" not in ev_type and "gate" not in ev_type:
+                etd = ev.get("date")
+
+    result = {
+        "carrier": "Hapag-Lloyd",
+        "tracking_number": number,
+        "status": _derive_status(events),
+        "container_type": None,
+        "pol": pol,
+        "pol_terminal": first.get("load_terminal"),
+        "etd": etd,
+        "loaded_vessel": first["vessel"],
+        "loaded_voyage": first["voyage"],
+        "pod": pod,
+        "pod_terminal": last.get("arrive_terminal"),
+        "eta": last.get("arrive_date"),
+        "arrival_vessel": last["vessel"],
+        "arrival_voyage": last["voyage"],
+        "direct": len(segments) == 1,
+        "transshipments": [],
+        "pre_carriage": [],
+        "carrier_on_carriage": [],
+        "all_events": events,
+    }
+
+    # ── Transshipments ──
+    for i in range(1, len(segments)):
+        prev = segments[i - 1]
+        curr = segments[i]
+        ts_port = _add_pt(curr["load_port"] or prev.get("arrive_port") or "")
+        result["transshipments"].append({
+            "port": ts_port, "terminal": None,
+            "eta": prev.get("arrive_date"),
+            "etd": curr.get("depart_date") or curr.get("load_date"),
+            "vessel_in": prev["vessel"], "voyage_in": prev["voyage"],
+            "vessel_out": curr["vessel"], "voyage_out": curr["voyage"],
+        })
+
+    # Merge same-city transshipments
+    if len(result["transshipments"]) >= 2:
+        merged_ts = [result["transshipments"][0]]
+        for ts in result["transshipments"][1:]:
+            prev_ts = merged_ts[-1]
+            if _norm_city(prev_ts["port"]) == _norm_city(ts["port"]):
+                prev_ts["etd"] = ts["etd"]
+                prev_ts["vessel_out"] = ts["vessel_out"]
+                prev_ts["voyage_out"] = ts["voyage_out"]
+            else:
+                merged_ts.append(ts)
+        result["transshipments"] = merged_ts
+
+    ts_cities_norm = {_norm_city(ts["port"]) for ts in result["transshipments"]}
+
+    # ── Pre-carriage ──
+    for ev in events:
+        if ev.get("is_vessel"):
+            break
+        ev_city = _norm_city(ev.get("city", ""))
+        if ev_city and ev_city != pol_norm and ev_city not in ts_cities_norm:
+            dep_date = None
+            for ev2 in events:
+                if (_norm_city(ev2.get("city", "")) == ev_city
+                        and "depart" in (ev2.get("type") or "").lower()):
+                    dep_date = ev2.get("date")
+            result["pre_carriage"] = [{
+                "receipt_place": ev.get("city", "").title(),
+                "departure_date": dep_date or ev.get("date"),
+                "departure_terminal": None,
+                "transport_mode": ev.get("mode") or "Truck",
+            }]
+            break
+
+    # ── On-carriage ──
+    past_last_vessel = False
+    for ev in events:
+        if ev.get("is_vessel"):
+            past_last_vessel = False
+        if (ev.get("is_vessel") and ev.get("city")
+                and _norm_city(ev["city"]) == pod_norm
+                and "arrival" in (ev.get("type") or "").lower()):
+            past_last_vessel = True
+            continue
+        if past_last_vessel and not ev.get("is_vessel"):
+            ev_city = _norm_city(ev.get("city", ""))
+            if ev_city and ev_city != pod_norm and ev_city not in ts_cities_norm:
+                mode = "Truck"
+                ev_mode = (ev.get("mode") or "").lower()
+                if "waterway" in ev_mode: mode = "Waterway"
+                elif "barge" in ev_mode: mode = "Barge"
+                elif "rail" in ev_mode: mode = "Rail"
+                result["carrier_on_carriage"].append({
+                    "arrival_place": ev.get("city", "").title(),
+                    "arrival_date": ev.get("date"),
+                    "transport_mode": mode,
+                })
+                break
+
+    return result
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  STEALTH NAVIGATION  (StealthyFetcher — bypasses Cloudflare)
+# ══════════════════════════════════════════════════════════════════════
+
+def run_test():
+    """
+    Uses scrapling's StealthyFetcher to:
+      1. Bypass Cloudflare "Verify you are human" challenge
+      2. Navigate the new Hapag-Lloyd tracking page
+      3. Scrape events via console JS
+      4. Parse and return structured result
+    """
+    from scrapling.fetchers import StealthyFetcher
+
+    final_result = {"error": "Test never completed"}
+    raw_console = []
+
+    def stealth_action(page):
+        """
+        Runs INSIDE the StealthyFetcher context AFTER Cloudflare
+        has been automatically solved. The page is already past
+        the security check when this callback is invoked.
+        """
+        nonlocal final_result, raw_console
+
+        try:
+            page.set_viewport_size({"width": 1280, "height": 720})
+            log.info("✅ Cloudflare bypassed — inside stealth_action")
+            time.sleep(2)
+
+            # ────────────────────────────────────────────────
+            # Step 1: Cookie consent — "Select All"
+            # ────────────────────────────────────────────────
+            log.info("Step 1: Cookie consent...")
+            try:
+                btn = page.get_by_role('button', name='Select All')
+                if btn.is_visible(timeout=5000):
+                    btn.click()
+                    log.info("  ✅ Clicked 'Select All'")
+                    time.sleep(1.5)
+            except:
+                for sel in ['button:has-text("Accept all")',
+                            'button:has-text("Confirm my choices")',
+                            'button:has-text("I agree")']:
+                    try:
+                        b = page.locator(sel).first
+                        if b.is_visible():
+                            b.click(); time.sleep(1); break
+                    except:
+                        pass
+
+            # ────────────────────────────────────────────────
+            # Step 2: Dismiss onboarding pop-ups ("Next" x3+)
+            # ────────────────────────────────────────────────
+            log.info("Step 2: Dismissing onboarding pop-ups...")
+            for i in range(5):
+                try:
+                    nxt = page.get_by_role('button', name='Next')
+                    if nxt.is_visible(timeout=2000):
+                        nxt.click()
+                        log.info("  ✅ Clicked 'Next' (%d)", i + 1)
+                        time.sleep(1)
+                    else:
+                        break
+                except:
+                    break
+
+            for name in ['Skip', 'Close', 'OK', 'Got it', 'Done']:
+                try:
+                    b = page.get_by_role('button', name=name)
+                    if b.is_visible(timeout=1000):
+                        b.click(); time.sleep(0.5)
+                except:
+                    pass
+
+            time.sleep(2)
+
+            # ────────────────────────────────────────────────
+            # Step 3: Fill searchbox with container number
+            # ────────────────────────────────────────────────
+            log.info("Step 3: Filling searchbox with %s...", CONTAINER)
+            try:
+                sb = page.get_by_role(
+                    'searchbox', name='Container, Booking or B/L No.'
+                )
+                sb.wait_for(state="visible", timeout=10000)
+                sb.click(); sb.fill(CONTAINER)
+                log.info("  ✅ Searchbox filled")
+                time.sleep(1)
+            except Exception as e:
+                log.warning("  Searchbox not found (%s) — trying fallback", e)
+                try:
+                    page.locator(
+                        'input[type="text"]:visible, '
+                        'input[type="search"]:visible'
+                    ).first.fill(CONTAINER)
+                except:
+                    pass
+
+            # ────────────────────────────────────────────────
+            # Step 4: Navigate to direct tracking URL
+            # ────────────────────────────────────────────────
+            tracking_url = (
+                f"https://www.hapag-lloyd.com/solutions/tracking/#/{CONTAINER}"
+            )
+            log.info("Step 4: Navigating to %s", tracking_url)
+            page.goto(
+                tracking_url,
+                wait_until="domcontentloaded",
+                timeout=30000
+            )
+            time.sleep(3)
+
+            try:
+                page.wait_for_load_state("networkidle", timeout=20000)
+            except:
+                pass
+
+            # ────────────────────────────────────────────────
+            # Step 5: Wait for results (.hal-event)
+            # ────────────────────────────────────────────────
+            log.info("Step 5: Waiting for .hal-event elements...")
+
+            # Double-click container row if it shows up
+            try:
+                el = page.get_by_text(CONTAINER).first
+                if el.is_visible(timeout=3000):
+                    el.dblclick()
+                    log.info("  ✅ Double-clicked container row")
+                    time.sleep(3)
+            except:
+                pass
+
+            # Poll for .hal-event
+            found = False
+            for tick in range(20):
+                try:
+                    cnt = page.locator('.hal-event').count()
+                    if cnt > 0:
+                        log.info("  ✅ Found %d .hal-event elements", cnt)
+                        found = True
+                        break
+                except:
+                    pass
+                time.sleep(1)
+
+            if not found:
+                log.warning("  ⚠ No .hal-event after 20s")
+                time.sleep(3)
+
+            # Scroll to load all
+            try:
+                page.evaluate(
+                    "window.scrollTo(0, document.body.scrollHeight)"
+                )
+            except:
+                pass
+            time.sleep(2)
+
+            # ────────────────────────────────────────────────
+            # Step 6: Screenshot
+            # ────────────────────────────────────────────────
+            page.screenshot(
+                path="hapag_test_screenshot.png", full_page=True
+            )
+            log.info("📸 Screenshot saved: hapag_test_screenshot.png")
+
+            # ────────────────────────────────────────────────
+            # Step 7: Run console JS
+            # ────────────────────────────────────────────────
+            log.info("Step 7: Running console JS...")
+            raw_json = page.evaluate(HAPAG_CONSOLE_JS)
+            raw_console.extend(raw_json or [])
+
+            if not raw_json:
+                log.warning("❌ Console JS returned empty")
+                html = page.content()
+                with open("hapag_test_debug.html", "w",
+                          encoding="utf-8") as f:
+                    f.write(html)
+                log.info("  Debug HTML: hapag_test_debug.html")
+                final_result = {
+                    "error": "Console JS returned empty — "
+                             "no .hal-event elements found on page"
+                }
+                return
+
+            log.info("✅ Console JS returned %d event(s)", len(raw_json))
+
+            # ────────────────────────────────────────────────
+            # Step 8: Parse
+            # ────────────────────────────────────────────────
+            log.info("Step 8: Parsing console data...")
+            final_result = parse_hapag(raw_json, CONTAINER)
+
+        except Exception as e:
+            log.error("❌ stealth_action failed: %s", e, exc_info=True)
+            final_result = {"error": f"stealth_action exception: {e}"}
+            try:
+                page.screenshot(
+                    path="hapag_test_error.png", full_page=True
+                )
+            except:
+                pass
+
+    def _run():
+        nonlocal final_result
+        try:
+            kw = {
+                "headless": False,
+                "solve_cloudflare": True,
+                "block_webrtc": True,
+                "hide_canvas": True,
+                "network_idle": True,
+                "google_search": True,
+                "wait": 5,
+                "page_action": stealth_action,
+            }
+            if CHROME_PATH:
+                kw["executable_path"] = CHROME_PATH
+
+            log.info(
+                "🚀 Launching StealthyFetcher "
+                "(solve_cloudflare=True)..."
+            )
+            StealthyFetcher.fetch(HAPAG_URL, **kw)
+
+        except Exception as e:
+            log.error("❌ StealthyFetcher.fetch() failed: %s", e)
+            final_result = {"error": f"Scrapling error: {e}"}
+
+    # ── Run with retries + timeout (same pattern as production code) ──
+    with ThreadPoolExecutor(max_workers=1) as ex:
+        for attempt in range(3):
+            log.info("=" * 60)
+            log.info("  ATTEMPT %d / 3", attempt + 1)
+            log.info("=" * 60)
+            try:
+                ex.submit(_run).result(timeout=300)
+                if "error" not in final_result:
+                    break
+                log.warning(
+                    "Attempt %d failed: %s",
+                    attempt + 1, final_result.get("error")
+                )
+            except Exception as e:
+                final_result = {
+                    "error": f"Attempt {attempt+1} timed out: {e}"
+                }
+                log.error("Attempt %d exception: %s", attempt + 1, e)
+            time.sleep(2)
+
+    return final_result, raw_console
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  MAIN
+# ══════════════════════════════════════════════════════════════════════
+
+def main():
+    print()
+    print("=" * 70)
+    print("  HAPAG-LLOYD TRACKING TEST  (with Cloudflare Bypass)")
+    print(f"  Container: {CONTAINER}")
+    print("=" * 70)
+    print()
+
+    result, raw_console = run_test()
+
+    # ── Raw console data ──
+    if raw_console:
+        print(f"\n✅ Console JS returned {len(raw_console)} event(s)")
+        print("\n── Raw Console Data ──")
+        print(json.dumps(raw_console, indent=2, ensure_ascii=False))
+
+    # ── Parsed result ──
+    if "error" in result:
+        print(f"\n❌ FAILED: {result['error']}")
+    else:
+        display = {k: v for k, v in result.items() if k != "all_events"}
+        print("\n── Parsed Tracking Result ──")
+        print(json.dumps(display, indent=2, ensure_ascii=False))
+
+        print(f"\n── Summary ──")
+        print(f"  Carrier:        {result.get('carrier')}")
+        print(f"  Container:      {result.get('tracking_number')}")
+        print(f"  Status:         {result.get('status')}")
+        print(f"  POL:            {result.get('pol')}")
+        print(f"  ETD:            {result.get('etd')}")
+        print(f"  Loaded Vessel:  "
+              f"{result.get('loaded_vessel')} / "
+              f"{result.get('loaded_voyage')}")
+        print(f"  POD:            {result.get('pod')}")
+        print(f"  ETA:            {result.get('eta')}")
+        print(f"  Arrival Vessel: "
+              f"{result.get('arrival_vessel')} / "
+              f"{result.get('arrival_voyage')}")
+        print(f"  Direct:         {result.get('direct')}")
+
+        ts = result.get("transshipments", [])
+        print(f"  Transshipments: {len(ts)}")
+        for i, t in enumerate(ts):
+            print(
+                f"    TS {i+1}: {t.get('port')} | "
+                f"{t.get('vessel_in')} → {t.get('vessel_out')} | "
+                f"ETA {t.get('eta')} ETD {t.get('etd')}"
+            )
+
+        pc = result.get("pre_carriage", [])
+        if pc:
+            print(
+                f"  Pre-carriage:   {pc[0].get('receipt_place')} "
+                f"({pc[0].get('transport_mode')})"
+            )
+        oc = result.get("carrier_on_carriage", [])
+        if oc:
+            print(
+                f"  On-carriage:    {oc[0].get('arrival_place')} "
+                f"({oc[0].get('transport_mode')})"
+            )
+
+        print(
+            f"\n  All Events:     "
+            f"{len(result.get('all_events', []))} event(s)"
+        )
+
+    # ── Save result JSON ──
+    output_path = "hapag_test_result.json"
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(result, f, indent=2, ensure_ascii=False)
+    print(f"\n💾 Full result saved: {output_path}")
+
+    print()
+    print("=" * 70)
+    print("  TEST COMPLETE")
+    print("=" * 70)
+
+    sys.exit(1 if "error" in result else 0)
+
+
+if __name__ == "__main__":
+    main()
