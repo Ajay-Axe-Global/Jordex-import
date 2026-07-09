@@ -105,6 +105,27 @@ def _fill_routing_port(page: Page, locator, port_value: str) -> bool:
     return False
 
 
+def _count_search_ports(page: Page) -> int:
+    """Count visible 'Type to search port' inputs currently on the page."""
+    return page.evaluate("""() =>
+        [...document.querySelectorAll('input[placeholder*="search port"]')]
+            .filter(i => i.offsetParent !== null).length
+    """) or 0
+
+
+def _click_add_button(page: Page, button_text: str, timeout: int = 3000) -> bool:
+    """Click a '+ Add ...' button matched by visible text. Returns True if clicked."""
+    try:
+        btn = page.locator(f"button:has-text('{button_text}')").first
+        if btn.is_visible(timeout=timeout):
+            btn.scroll_into_view_if_needed(timeout=timeout)
+            btn.click(timeout=timeout)
+            return True
+    except Exception as e:
+        log.warning("_click_add_button('%s') failed: %s", button_text, e)
+    return False
+
+
 def _fill_routing_text(page: Page, locator, value: str) -> bool:
     if is_empty_value(value): return False
     try:
@@ -1079,63 +1100,58 @@ def update_routing(page: Page, folder_name: str, routing_containers: dict) -> di
                 fields.add("Arrival_Voyage")
                 page.wait_for_timeout(300)
  
-        # ═══════════════════════════════════════════════════════
-        # 1b. PRE-CARRIAGE (unchanged from current code)
-        # ═══════════════════════════════════════════════════════
+        # ═══════════════════════════════════════════════════════════
+        # 1b. PRE-CARRIAGE
+        # ═══════════════════════════════════════════════════════════
         pre_place = r_updates.get("Pre_Carriage_Place", "")
         pre_date  = r_updates.get("Pre_Carriage_Date", "")
-        if isinstance(pre_place, dict):
-            pre_place = pre_place.get("document_value", "")
-        if isinstance(pre_date, dict):
-            pre_date = pre_date.get("document_value", "")
- 
+        if isinstance(pre_place, dict): pre_place = pre_place.get("document_value", "")
+        if isinstance(pre_date,  dict): pre_date  = pre_date.get("document_value", "")
+
         if (pre_place and not is_empty_value(pre_place)) or (pre_date and not is_empty_value(pre_date)):
             log.info("  [PRE-CARRIAGE] place='%s' date='%s'", pre_place, pre_date)
- 
-            pre_exists = page.evaluate("""() => {
-                const labels = [...document.querySelectorAll('*')]
-                    .filter(el => el.childElementCount === 0 &&
-                                  (el.innerText || '').trim() === 'Place of receipt');
-                return labels.length > 0;
-            }""")
- 
-            if not pre_exists:
-                add_pc_ok = page.evaluate("""() => {
-                    const btn = [...document.querySelectorAll('button')]
-                        .find(b => b.textContent.trim().toLowerCase().includes('pre-carriage') ||
-                                   b.textContent.trim().toLowerCase().includes('pre carriage'));
-                    if (btn) { btn.scrollIntoView({block:'center'}); btn.click(); return true; }
-                    return null;
-                }""")
-                if add_pc_ok:
-                    for _pc in range(10):
-                        page.wait_for_timeout(400)
-                        appeared = page.evaluate("""() => {
-                            return [...document.querySelectorAll('*')]
-                                .filter(el => el.childElementCount === 0 &&
-                                              (el.innerText || '').trim() === 'Place of receipt')
-                                .length > 0;
-                        }""")
-                        if appeared:
-                            break
- 
-            if pre_date and not is_empty_value(pre_date):
+
+            # Check if section already exists (button gone = fields present)
+            def _btn_visible(text):
                 try:
+                    return page.get_by_role("button", name=text).first.is_visible(timeout=2000)
+                except Exception:
+                    return False
+
+            add_btn_visible = _btn_visible("+ Add carrier pre-carriage")
+            pre_carriage_ready = not add_btn_visible
+
+            if add_btn_visible:
+                count_before = _count_search_ports(page)
+                try:
+                    page.get_by_role("button", name="+ Add carrier pre-carriage").first.click(timeout=3000)
+                    log.info("  [PRE-CARRIAGE] Clicked Add button")
+                except Exception as e:
+                    log.warning("  [PRE-CARRIAGE] Add button click failed: %s", e)
+
+                for _pc in range(10):
+                    page.wait_for_timeout(400)
+                    if _count_search_ports(page) > count_before:
+                        pre_carriage_ready = True
+                        log.info("  [PRE-CARRIAGE] Field appeared after %d polls", _pc + 1)
+                        break
+                if not pre_carriage_ready:
+                    log.warning("  [PRE-CARRIAGE] Section did NOT appear — skipping")
+
+            if pre_carriage_ready:
+                # Date = TBD nth(2)  [0=cut-off, 1=docs-closing, 2=pre-carriage]
+                if pre_date and not is_empty_value(pre_date):
                     tbd_loc = page.get_by_role("textbox", name="TBD").nth(2)
                     if _fill_routing_date(page, tbd_loc, pre_date):
                         updated = True
                         fields.add("Pre_Carriage_Date")
-                except Exception as e:
-                    log.warning("  [PRE-CARRIAGE] Date fill error: %s", e)
- 
-            if pre_place and not is_empty_value(pre_place):
-                try:
+
+                # Place = first "Type to search port" (pre-carriage inserts before POL)
+                if pre_place and not is_empty_value(pre_place):
                     port_loc = page.get_by_role("textbox", name="Type to search port").first
                     if _fill_routing_port(page, port_loc, pre_place):
                         updated = True
                         fields.add("Pre_Carriage_Place")
-                except Exception as e:
-                    log.warning("  [PRE-CARRIAGE] Place fill error: %s", e)
  
         # ═══════════════════════════════════════════════════════
         # 2. TRANSIT — FIX 4/5/6
@@ -1657,87 +1673,55 @@ def update_routing(page: Page, folder_name: str, routing_containers: dict) -> di
         
         # ── On-carriage Place + Date ──
         oc_place = r_updates.get("Carrier_On_Carriage_Place", "")
-        oc_date = r_updates.get("Carrier_On_Carriage_Date", "")
-        if isinstance(oc_place, dict):
-            oc_place = oc_place.get("document_value", "")
-        if isinstance(oc_date, dict):
-            oc_date = oc_date.get("document_value", "")
+        oc_date  = r_updates.get("Carrier_On_Carriage_Date", "")
+        if isinstance(oc_place, dict): oc_place = oc_place.get("document_value", "")
+        if isinstance(oc_date,  dict): oc_date  = oc_date.get("document_value", "")
 
         if (oc_place and not is_empty_value(oc_place)) or (oc_date and not is_empty_value(oc_date)):
             log.info("  [ON-CARRIAGE] place='%s' date='%s'", oc_place, oc_date)
 
-            oc_exists = page.evaluate(
-                "() => (document.body.innerText || '').includes('CARRIER ON-CARRIAGE')"
-            )
+            add_btn_visible = _btn_visible("+ Add carrier on-carriage")
+            on_carriage_ready = not add_btn_visible
 
-            if not oc_exists:
-                # Click "+ Add carrier on-carriage" button
-                add_oc = page.evaluate("""() => {
-                    const btn = [...document.querySelectorAll('button')]
-                        .find(b => b.textContent.trim().toLowerCase().includes('on-carriage'));
-                    if (btn) { btn.scrollIntoView({block:'center'}); btn.click(); return true; }
-                    return false;
-                }""")
-                if add_oc:
-                    for _w in range(10):
-                        page.wait_for_timeout(400)
-                        if page.evaluate("() => (document.body.innerText||'').includes('CARRIER ON-CARRIAGE')"):
-                            break
+            if add_btn_visible:
+                count_before = _count_search_ports(page)
+                try:
+                    page.get_by_role("button", name="+ Add carrier on-carriage").first.click(timeout=3000)
+                    log.info("  [ON-CARRIAGE] Clicked Add button")
+                except Exception as e:
+                    log.warning("  [ON-CARRIAGE] Add button click failed: %s", e)
 
-            # On-carriage port = LAST "search port" input
-            if oc_place and not is_empty_value(oc_place):
-                total_after = page.evaluate("""() =>
-                    [...document.querySelectorAll('input[placeholder*="search port"]')]
-                        .filter(i => i.offsetParent !== null).length
-                """) or 1
-                oc_port_nth = total_after - 1
-                if _fill_routing_port(
-                    page,
-                    page.get_by_role("textbox", name="Type to search port").nth(oc_port_nth),
-                    oc_place,
-                ):
-                    updated = True
-                    fields.add("Carrier_On_Carriage_Place")
-
-            # On-carriage date = input just before the on-carriage port
-            if oc_date and not is_empty_value(oc_date):
-                oc_date_filled = page.evaluate("""(dateVal) => {
-                    const portInputs = [...document.querySelectorAll('input[placeholder*="search port"]')]
-                        .filter(i => i.offsetParent !== null);
-                    const allInputs = [...document.querySelectorAll('input.el-input__inner')]
-                        .filter(i => i.offsetParent !== null);
-                    const ocPort = portInputs[portInputs.length - 1];
-                    const idx = allInputs.indexOf(ocPort);
-                    if (idx > 0) {
-                        const dateInput = allInputs[idx - 1];
-                        dateInput.click();
-                        return true;
-                    }
-                    return false;
-                }""", oc_date)
-                if oc_date_filled:
-                    page.wait_for_timeout(800)
-                    # Fill via calendar flow
-                    page.evaluate("""(dateVal) => {
-                        const inputs = [...document.querySelectorAll('input.el-input__inner')]
-                            .filter(i => i.placeholder === 'Select date' && i.offsetParent !== null);
-                        if (inputs.length) {
-                            const inp = inputs[inputs.length - 1];
-                            const setter = Object.getOwnPropertyDescriptor(
-                                window.HTMLInputElement.prototype, 'value').set;
-                            setter.call(inp, dateVal);
-                            inp.dispatchEvent(new Event('input', {bubbles:true}));
-                            inp.dispatchEvent(new Event('change', {bubbles:true}));
-                        }
-                    }""", oc_date)
+                for _w in range(10):
                     page.wait_for_timeout(400)
-                    page.evaluate("""() => {
-                        const btns = [...document.querySelectorAll('button')]
-                            .filter(b => b.textContent.trim() === 'OK' && b.offsetParent !== null);
-                        if (btns.length) btns[btns.length - 1].click();
-                    }""")
-                    updated = True
-                    fields.add("Carrier_On_Carriage_Date")
+                    if _count_search_ports(page) > count_before:
+                        on_carriage_ready = True
+                        log.info("  [ON-CARRIAGE] Field appeared after %d polls", _w + 1)
+                        break
+                if not on_carriage_ready:
+                    log.warning("  [ON-CARRIAGE] Section did NOT appear — skipping")
+
+            if on_carriage_ready:
+                # Total port inputs after section appeared
+                total_after = _count_search_ports(page)
+
+                # Place = last "Type to search port"  (on-carriage appends after POD)
+                if oc_place and not is_empty_value(oc_place):
+                    port_loc = page.get_by_role("textbox", name="Type to search port").nth(total_after - 1)
+                    if _fill_routing_port(page, port_loc, oc_place):
+                        updated = True
+                        fields.add("Carrier_On_Carriage_Place")
+
+                # Date = TBD nth(3)  [0=cut-off, 1=docs-closing, 2=pre-carriage(if any), 3=on-carriage]
+                # More robust: use the placeholder-based nth from the recording
+                if oc_date and not is_empty_value(oc_date):
+                    # nth(3) matches recording when both pre+on-carriage exist;
+                    # if only on-carriage, it's nth(2). Count TBD inputs to decide.
+                    tbd_count = page.locator('input[placeholder="TBD"]').filter(visible=True).count()
+                    oc_tbd_nth = tbd_count - 1   # on-carriage date is always the LAST TBD
+                    tbd_loc = page.get_by_placeholder("TBD").nth(oc_tbd_nth)
+                    if _fill_routing_date(page, tbd_loc, oc_date):
+                        updated = True
+                        fields.add("Carrier_On_Carriage_Date")
  
     # ═══════════════════════════════════════════════════════
     # SAVE

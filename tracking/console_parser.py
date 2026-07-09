@@ -1094,9 +1094,22 @@ CONSOLE_JS = {
                 };
             }).filter(Boolean);
     }""",
+
+    # In CONSOLE_JS dict, add alongside "MSC":
+"MSC_delivery": """() => {
+    const items = document.querySelectorAll('.msc-flow-tracking__details li');
+    for (const item of items) {
+        const heading = item.querySelector('.msc-flow-tracking__details-heading');
+        if (heading && heading.textContent.trim() === 'Shipped To') {
+            const value = item.querySelector('.msc-flow-tracking__details-value');
+            return value ? value.textContent.trim() : null;
+        }
+    }
+    return null;
+}""",
 }
 
-CONSOLE_CARRIERS = set(CONSOLE_JS.keys())
+CONSOLE_CARRIERS = set(CONSOLE_JS.keys()) - {"MSC_delivery"}
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -1914,7 +1927,7 @@ def _parse_hmm(raw: list, number: str) -> dict:
 #  MSC PARSER
 # ══════════════════════════════════════════════════════════════════════
 
-def _parse_msc(raw: list, number: str) -> dict:
+def _parse_msc(raw: list, number: str, delivery_place: str = None) -> dict:
     """Parse MSC console JSON → standard tracking dict.
     CRITICAL: MSC console returns events in REVERSE order (newest first)."""
     if not raw:
@@ -2004,7 +2017,30 @@ def _parse_msc(raw: list, number: str) -> dict:
         segments.append(current_seg)
 
     # _merge_segments in _build_result handles inter-terminal merging
-    return _build_result("MSC", number, segments, events)
+    result = _build_result("MSC", number, segments, events)
+
+    # ── On-carriage from "Shipped To" (Place of Delivery) ──
+    # If delivery_place differs from POD city, it means cargo moves inland
+    if delivery_place and "error" not in result:
+        # Parse city from "Alphen aan den rijn,  NL" format
+        delivery_city = delivery_place.split(",")[0].strip()
+        pod_norm = _norm_city(result.get("pod", ""))
+        delivery_norm = _norm_city(delivery_city)
+        if delivery_norm and pod_norm and delivery_norm != pod_norm:
+            # Only add if on-carriage not already detected from events
+            if not result.get("carrier_on_carriage"):
+                result["carrier_on_carriage"] = [{
+                    "arrival_place": delivery_city.title(),
+                    "arrival_date": None,
+                    "transport_mode": "Truck",
+                }]
+                log.info("[MSC] On-carriage from Shipped To: '%s' (POD=%s)",
+                         delivery_city.title(), result.get("pod"))
+        else:
+            log.info("[MSC] Shipped To '%s' same city as POD '%s' — no on-carriage",
+                     delivery_city, result.get("pod"))
+
+    return result
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -2021,10 +2057,11 @@ _PARSERS = {
 }
 
 
-def parse_console(carrier_key: str, raw_json, tracking_number: str = "") -> dict | None:
+def parse_console(carrier_key: str, raw_json, tracking_number: str = "", **kwargs) -> dict | None:
     """
     Parse raw console JSON into standard tracking dict.
     Returns dict on success, None if carrier not supported or data empty.
+    Extra kwargs (e.g. delivery_place) are forwarded to the carrier parser.
     """
     parser = _PARSERS.get(carrier_key)
     if not parser:
@@ -2035,7 +2072,7 @@ def parse_console(carrier_key: str, raw_json, tracking_number: str = "") -> dict
         return None
 
     try:
-        result = parser(raw_json, tracking_number)
+        result = parser(raw_json, tracking_number, **kwargs)
         if "error" in result:
             log.warning("Console parse %s: %s", carrier_key, result["error"])
             return None

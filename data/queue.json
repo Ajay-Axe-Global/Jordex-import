@@ -19,5 +19,133 @@
     "status": "scraped",
     "queued_at": "2026-07-07T14:15:04.923631",
     "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2618351",
+    "folder": "OI2618351",
+    "status": "scraped",
+    "queued_at": "2026-07-07T15:25:55.541769",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2621167",
+    "folder": "OI2621167",
+    "status": "scraped",
+    "queued_at": "2026-07-07T15:27:35.562652",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2621162",
+    "folder": "OI2621162",
+    "status": "scraped",
+    "queued_at": "2026-07-07T15:31:23.026183",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2621721",
+    "folder": "OI2621721",
+    "status": "scraped",
+    "queued_at": "2026-07-07T15:31:23.071663",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2619702",
+    "folder": "OI2619702",
+    "status": "scraped",
+    "queued_at": "2026-07-07T17:34:06.132691",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2619195",
+    "folder": "OI2619195",
+    "status": "scraped",
+    "queued_at": "2026-07-07T17:38:50.302449",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2620068",
+    "folder": "OI2620068",
+    "status": "scraped",
+    "queued_at": "2026-07-08T12:02:17.207151",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2622033",
+    "folder": "OI2622033",
+    "status": "scraped",
+    "queued_at": "2026-07-08T12:04:02.282562",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2623111",
+    "folder": "OI2623111",
+    "status": "scraped",
+    "queued_at": "2026-07-08T12:04:02.298348",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2622034",
+    "folder": "OI2622034",
+    "status": "scraped",
+    "queued_at": "2026-07-08T12:09:59.006156",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2622040",
+    "folder": "OI2622040",
+    "status": "scraped",
+    "queued_at": "2026-07-08T12:09:59.024293",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2622042",
+    "folder": "OI2622042",
+    "status": "scraped",
+    "queued_at": "2026-07-08T12:09:59.040906",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2621100",
+    "folder": "OI2621100",
+    "status": "scraped",
+    "queued_at": "2026-07-08T13:50:34.224901",
+    "extraction_summary": {
+      "document_type": "MASTER BILL OF LADING",
+      "bl_type": "ORIGINAL",
+      "reference_number": "CH26S0001761",
+      "vessel": "SAN FELIPE -V-628W",
+      "port_of_loading": "ENNORE, INDIA",
+      "port_of_discharge": "ROTTERDAM",
+      "consignee": "JORDEX SHIPPING & FORWARDING BV\nAMBACHTSWEG 6 3161 GL,RHOON NL\nTEL NO.+31 (0)10 303 73 79,\nATTN: IMPORT@JORDEX.COM\nEORI NO.NL815340011",
+      "containers": 1
+    }
+  },
+  {
+    "oi_number": "OI2623206",
+    "folder": "OI2623206",
+    "status": "completed",
+    "queued_at": "2026-07-08T13:56:09.195312",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2624096",
+    "folder": "OI2624096",
+    "status": "scraped",
+    "queued_at": "2026-07-08T13:56:09.211631",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2620945",
+    "folder": "OI2620945",
+    "status": "scraped",
+    "queued_at": "2026-07-08T14:23:13.990512",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2623418",
+    "folder": "OI2623418",
+    "status": "scraped",
+    "queued_at": "2026-07-08T19:35:03.983249",
+    "extraction_summary": {}
   }
 ]

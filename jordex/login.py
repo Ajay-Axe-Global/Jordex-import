@@ -124,15 +124,43 @@ def _handle_auth0(page):
     page.wait_for_load_state("networkidle")
     page.wait_for_timeout(1000)
     
-    # Check if native email/password fields are visible
+    _set_status("auth0", "Clicking Continue with Microsoft/Azure...")
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    page.wait_for_timeout(1000)
+
+    clicked_oauth = False
+    for sel in [
+        'button:has-text("Continue with Microsoft")', 'a:has-text("Continue with Microsoft")',
+        'button:has-text("Continue with Azure")', 'a:has-text("Continue with Azure")',
+        '[data-provider="windowslive"]', '[data-provider="waad"]',
+        'button:has-text("Azure")', 'a:has-text("Azure")',
+    ]:
+        if _click_if_visible(page, sel, timeout=1500):
+            clicked_oauth = True
+            break
+
+    if clicked_oauth:
+        try:
+            page.wait_for_url(
+                lambda url: "login.microsoftonline" in url or "login.live" in url,
+                timeout=NAV_TIMEOUT,
+            )
+        except PlaywrightTimeout:
+            pass
+        return
+
+    # Fallback: Check if native email/password fields are visible
     email_sel = 'input[type="email"], input[name="username"]'
     pwd_sel = 'input[type="password"], input[name="password"]'
     
     if _visible(page, email_sel, timeout=2000):
         _set_status("auth0", "Entering direct Auth0 credentials...")
-        page.locator(email_sel).first.fill(cfg.JORDEX_IMPORT_EMAIL)
+        email = getattr(cfg, "JORDEX_EMAIL", "")
+        pwd = getattr(cfg, "JORDEX_PASSWORD", "")
+        
+        page.locator(email_sel).first.fill(email)
         if _visible(page, pwd_sel, timeout=1000):
-            page.locator(pwd_sel).first.fill(cfg.JORDEX_IMPORT_PASSWORD)
+            page.locator(pwd_sel).first.fill(pwd)
             
         # Click the Continue button
         btn_sel = 'button[type="submit"], button[name="action"], button:has-text("Continue")'
@@ -141,28 +169,6 @@ def _handle_auth0(page):
                 page.wait_for_load_state("networkidle", timeout=5000)
             except:
                 pass
-            return
-            
-    # Fallback to Azure
-    _set_status("auth0", "Clicking Continue with Azure...")
-    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-    page.wait_for_timeout(1000)
-
-    for sel in [
-        'button:has-text("Continue with Azure")', 'a:has-text("Continue with Azure")',
-        '[data-provider="windowslive"]', '[data-provider="waad"]',
-        'button:has-text("Azure")', 'a:has-text("Azure")',
-    ]:
-        if _click_if_visible(page, sel, timeout=EL_TIMEOUT):
-            break
-
-    try:
-        page.wait_for_url(
-            lambda url: "login.microsoftonline" in url or "login.live" in url,
-            timeout=NAV_TIMEOUT,
-        )
-    except PlaywrightTimeout:
-        pass
 
 
 # ─── Microsoft login ─────────────────────────────────────────────────

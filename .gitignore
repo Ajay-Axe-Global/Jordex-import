@@ -22,3 +22,6 @@ venv.bak/
 Screenshots/
 session_data/
 Shipments
+data/token.json
+session_import/
+session_update/

@@ -139,14 +139,19 @@ def _merge_hbl_containers(hbl_list: list, mbl: dict = None) -> dict:
                 "Multi-HBL merge: all %d HBL container(s) found in MBL → using MBL cargo data",
                 len(hbl_container_nos),
             )
-            result = dict(mbl)
-            result["_source"] = "MBL"
-            result["_hbl_count"] = len(hbl_list)
             # Collect HBL reference numbers (deduplicated, order-preserved)
             refs = list(dict.fromkeys(
                 h.get("reference_number", "") for h in hbl_list
                 if h.get("reference_number")
             ))
+            
+            result = dict(hbl_list[0])
+            for field in ["containers", "packages", "gross_weight", "volume", "vgm"]:
+                if field in mbl:
+                    result[field] = mbl[field]
+                    
+            result["_source"] = "MBL_CARGO_HBL_PARTIES"
+            result["_hbl_count"] = len(hbl_list)
             result["_hbl_refs"] = refs
             result["reference_number"] = "/".join(refs)
 
@@ -300,7 +305,8 @@ def scrape_one_item(page: Page, item: dict) -> bool:
         # or the summed HBL data (Case 3: partial/no MBL). Either way it has
         # the correct per-container totals. Passing raw hbl_list caused AI
         # to pick values from whichever individual HBL it read first.
-        hbl_for_ai = hbl_data
+        # Pass raw list so AI sees each HBL's individual reference_number + parties
+        hbl_for_ai = hbl_list
         try:
             # Still write HBL_ALL.json for audit/debug purposes
             hbl_all_path = cfg.SHIPMENTS_DIR / folder / "json" / "HBL_ALL.json"

@@ -166,16 +166,21 @@ def _click_filter_clear(page, index, timeout=3000):
     return False
  
  
+_last_filter_time = 0
+
 def _select_dropdown_option(page, option_text, timeout=3000):
-    """Select an option from the currently open dropdown."""
-    # Scope to main to avoid hitting unrelated text
+    """Select an option from the currently open dropdown if not already selected."""
     try:
-        page.get_by_role("main").locator("li").filter(
-            has_text=option_text
-        ).first.click(timeout=timeout)
+        loc = page.get_by_role("main").locator("li").filter(has_text=option_text).first
+        classes = loc.get_attribute("class") or ""
+        if "selected" not in classes:
+            loc.click(timeout=timeout)
     except Exception:
         # Fallback: any visible li
-        page.locator("li:visible").filter(has_text=option_text).first.click(timeout=timeout)
+        loc = page.locator("li:visible").filter(has_text=option_text).first
+        classes = loc.get_attribute("class") or ""
+        if "selected" not in classes:
+            loc.click(timeout=timeout)
     page.wait_for_timeout(500)
     _wait_loading(page)
  
@@ -186,6 +191,11 @@ def normalize_dashboard_filters(page, timeout=3000):
       Status=Active, Load type=All, Direction=Import
     Clear: From date, To date, Order by.
     """
+    global _last_filter_time
+    import time
+    if time.time() - _last_filter_time < 300:
+        return
+        
     try:
         page.wait_for_timeout(2000)
  
@@ -197,11 +207,14 @@ def normalize_dashboard_filters(page, timeout=3000):
         # ═══════════════════════════════════════════════════════
         if 'status' in fmap:
             try:
-                current = _get_filter_value(page, fmap['status']).strip().lower()
-                if current != 'active':
+                current_status = _get_filter_value(page, fmap['status']).strip().lower()
+                if current_status != 'active':
+                    _click_filter_clear(page, fmap['status'], timeout)
                     _click_filter_arrow(page, fmap['status'], timeout)
                     _select_dropdown_option(page, "Active", timeout)
-                    log.info("Filter: Status → Active (was '%s')", current)
+                    log.info("Filter: Status set to Active (was '%s')", current_status)
+                else:
+                    log.info("Filter: Status already Active — skipping")
             except Exception as e:
                 log.warning("Filter: Status set failed: %s", e)
  
@@ -259,6 +272,7 @@ def normalize_dashboard_filters(page, timeout=3000):
                 pass
  
         page.wait_for_timeout(1000)
+        _last_filter_time = time.time()
         log.info("Dashboard filters normalized")
  
     except Exception as e:

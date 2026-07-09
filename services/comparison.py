@@ -18,6 +18,7 @@ import os
 import re
 import json
 import time
+from datetime import datetime, timedelta
 from concurrent.futures import ThreadPoolExecutor
 
 from config import cfg, get_logger
@@ -668,6 +669,124 @@ def _postprocess_routing_voyages(parsed: dict, track: dict, lane: dict) -> dict:
     parsed["transshipments"] = transshipments_ai
     return parsed
 
+
+# ── Fallback offset when tracking gives a place but no date ──
+_CARRIAGE_FALLBACK_DAYS = 3
+
+_EMPTY_VALUES = ("", "--", "-", "N.A", "N/A", "N.A.", "NULL", "NONE")
+
+
+def _parse_track_date(date_str: str):
+    """Parse a tracking date string (DD-MM-YYYY, occasionally YYYY-MM-DD). Returns datetime or None."""
+    if not date_str or not isinstance(date_str, str):
+        return None
+    for fmt in ("%d-%m-%Y", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(date_str.strip(), fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def _postprocess_routing_carriage(parsed: dict, track: dict, lane: dict,
+                                   needs_pre: bool, needs_on: bool,
+                                   hbl_por: str, hbl_pdl: str) -> dict:
+    """
+    Validity check + fallback fill for Pre-Carriage / On-Carriage fields.
+
+    This does NOT blindly overwrite the AI's answer (unlike _postprocess_routing_voyages).
+    It only:
+      1. VALIDITY CHECK — if the AI already produced a non-empty document_value, leave it as-is.
+      2. FALLBACK SET — if the field is missing entirely, or the AI left document_value empty/
+         invalid, fill it deterministically from tracking data, then HBL place, then a computed
+         date offset (ETD-3d for pre-carriage, ETA+3d for on-carriage) as a last resort.
+
+    Tracking schema (tracking/tracking.py):
+      pre_carriage:        [{"receipt_place": ..., "departure_date": "DD-MM-YYYY", ...}]
+      carrier_on_carriage: [{"arrival_place": ..., "arrival_date": "DD-MM-YYYY", ...}]
+    """
+    if not parsed or not (needs_pre or needs_on):
+        return parsed
+    fields = parsed.get("fields", [])
+
+    def _norm(v):
+        return (v or "").strip().upper()
+
+    def _valid(v):
+        return bool(v) and _norm(v) not in _EMPTY_VALUES
+
+    def _status(jv, dv):
+        j, d = _norm(jv), _norm(dv)
+        if j in _EMPTY_VALUES and d in _EMPTY_VALUES:
+            return "MATCH"
+        if j in _EMPTY_VALUES:
+            return "ADDED" if d not in _EMPTY_VALUES else "MATCH"
+        if d in _EMPTY_VALUES:
+            return "MATCH"
+        return "MATCH" if j == d else "MISMATCH"
+
+    def _find(name):
+        return next((f for f in fields if f.get("field") == name), None)
+
+    def _ensure(name, jordex_value, fallback_document_value):
+        f = _find(name)
+        if f is None:
+            # AI omitted the field entirely — only add it if we have a real fallback value
+            if _valid(fallback_document_value):
+                fields.append({
+                    "field": name,
+                    "jordex_value": jordex_value or "",
+                    "document_value": fallback_document_value,
+                    "status": _status(jordex_value, fallback_document_value),
+                })
+            return
+        # AI produced the field — validity check: keep it unless it's empty/invalid
+        if not _valid(f.get("document_value")) and _valid(fallback_document_value):
+            f["document_value"] = fallback_document_value
+            if not _valid(f.get("jordex_value")):
+                f["jordex_value"] = jordex_value or f.get("jordex_value", "")
+            f["status"] = _status(f.get("jordex_value"), fallback_document_value)
+
+    # ── PRE-CARRIAGE ──
+    if needs_pre:
+        track_pre_list = track.get("pre_carriage") or []
+        track_pre = track_pre_list[0] if track_pre_list else {}
+        jdx_pre = lane.get("pre_carriage") or {}
+
+        pre_place_fallback = (track_pre.get("receipt_place") or "").strip() or (hbl_por or "")
+        pre_date_fallback = (track_pre.get("departure_date") or "").strip()
+        if not pre_date_fallback:
+            etd_dt = _parse_track_date(track.get("etd"))
+            if etd_dt:
+                pre_date_fallback = (etd_dt - timedelta(days=_CARRIAGE_FALLBACK_DAYS)).strftime("%d-%m-%Y")
+                log.info("Pre-Carriage date fallback: ETD - %dd = %s",
+                         _CARRIAGE_FALLBACK_DAYS, pre_date_fallback)
+
+        _ensure("Pre_Carriage_Place", (jdx_pre.get("place") or "").strip(), pre_place_fallback)
+        _ensure("Pre_Carriage_Date", (jdx_pre.get("date") or "").strip(), pre_date_fallback)
+
+    # ── ON-CARRIAGE ──
+    if needs_on:
+        track_oc_list = track.get("carrier_on_carriage") or []
+        track_oc = track_oc_list[0] if track_oc_list else {}
+        jdx_oc = lane.get("on_carriage") or {}
+
+        oc_place_fallback = (track_oc.get("arrival_place") or "").strip() or (hbl_pdl or "")
+        oc_date_fallback = (track_oc.get("arrival_date") or "").strip()
+        if not oc_date_fallback:
+            eta_dt = _parse_track_date(track.get("eta"))
+            if eta_dt:
+                oc_date_fallback = (eta_dt + timedelta(days=_CARRIAGE_FALLBACK_DAYS)).strftime("%d-%m-%Y")
+                log.info("On-Carriage date fallback: ETA + %dd = %s",
+                         _CARRIAGE_FALLBACK_DAYS, oc_date_fallback)
+
+        _ensure("Carrier_On_Carriage_Place", (jdx_oc.get("place") or "").strip(), oc_place_fallback)
+        _ensure("Carrier_On_Carriage_Date", (jdx_oc.get("date") or "").strip(), oc_date_fallback)
+
+    parsed["fields"] = fields
+    return parsed
+
+
 def _compare_routing_with_ai(system_data: dict, tracking_results: dict, hbl_data: dict | list) -> list:
     """AI routing comparison per container with transits/on-carriage support."""
     routing_system = system_data.get("Routing", {})
@@ -718,27 +837,51 @@ def _compare_routing_with_ai(system_data: dict, tracking_results: dict, hbl_data
                 "Compare Jordex terminal vs tracking pod_terminal."
             )
 
-            # Dynamic Pre-Carriage Rule based on HBL
-            if hbl_por and hbl_pol and hbl_por == hbl_pol:
+            # ── Determine whether Pre-/On-Carriage apply ──
+            # Tracking carriage data is the PRIMARY signal; HBL place mismatch is secondary.
+            # When HBL places are empty, tracking data alone should trigger carriage.
+            skip_pre = bool(hbl_por) and bool(hbl_pol) and hbl_por == hbl_pol
+            skip_on  = bool(hbl_pdl) and bool(hbl_pod) and hbl_pdl == hbl_pod
+            track_has_pre = bool(track.get("pre_carriage"))
+            track_has_on  = bool(track.get("carrier_on_carriage"))
+            hbl_pre_mismatch = bool(hbl_por) and bool(hbl_pol) and hbl_por != hbl_pol
+            hbl_on_mismatch  = bool(hbl_pdl) and bool(hbl_pod) and hbl_pdl != hbl_pod
+            needs_pre = (track_has_pre or hbl_pre_mismatch) and not skip_pre
+            needs_on  = (track_has_on  or hbl_on_mismatch)  and not skip_on
+
+            if skip_pre:
                 pre_carriage_rule = "SKIP Pre-Carriage entirely - do NOT include it, because Place of Receipt matches Port of Loading."
-            elif hbl_por and hbl_pol and hbl_por != hbl_pol:
+            elif needs_pre:
                 pre_carriage_rule = (
-                    "OUTPUT Pre-Carriage fields (Pre_Carriage_Place and Pre_Carriage_Date). "
+                    "REQUIRED: You MUST include Pre_Carriage_Place and Pre_Carriage_Date in the fields array "
+                    "(see schema below — they are NOT optional here). "
                     f"If tracking has pre_carriage, use that. If tracking DOES NOT have pre_carriage, use '{hbl_por}' as the document_value for Pre_Carriage_Place."
                 )
             else:
-                pre_carriage_rule = "If tracking has pre_carriage, output inside fields (Pre_Carriage_Place and Pre_Carriage_Date). The jordex_value is the Pre-Carriage location/date in Jordex if any, else empty."
+                pre_carriage_rule = "No Pre-Carriage signal detected — omit Pre_Carriage_Place/Date from fields."
 
-            # Dynamic On-Carriage Rule based on HBL
-            if hbl_pdl and hbl_pod and hbl_pdl == hbl_pod:
+            if skip_on:
                 on_carriage_rule = "SKIP On-Carriage entirely - do NOT include it, because Place of Delivery matches Port of Discharge."
-            elif hbl_pdl and hbl_pod and hbl_pdl != hbl_pod:
+            elif needs_on:
                 on_carriage_rule = (
-                    "OUTPUT On-Carriage fields (Carrier_On_Carriage_Place and Carrier_On_Carriage_Date). "
+                    "REQUIRED: You MUST include Carrier_On_Carriage_Place and Carrier_On_Carriage_Date in the fields array "
+                    "(see schema below — they are NOT optional here). "
                     f"If tracking has carrier_on_carriage, use that. If tracking DOES NOT have carrier_on_carriage, use '{hbl_pdl}' as the document_value for Carrier_On_Carriage_Place."
                 )
             else:
-                on_carriage_rule = "If tracking has carrier_on_carriage, output inside fields (Carrier_On_Carriage_Place and Carrier_On_Carriage_Date)."
+                on_carriage_rule = "No On-Carriage signal detected — omit Carrier_On_Carriage_Place/Date from fields."
+
+            # Build a concrete schema anchor for these fields ONLY when applicable —
+            # this is what makes the LLM actually emit them (free-text rules alone are
+            # unreliable in strict JSON mode without a matching example key).
+            extra_field_examples = []
+            if needs_pre:
+                extra_field_examples.append('{"field": "Pre_Carriage_Place", "jordex_value": "...", "document_value": "...", "status": "..."}')
+                extra_field_examples.append('{"field": "Pre_Carriage_Date", "jordex_value": "...", "document_value": "...", "status": "..."}')
+            if needs_on:
+                extra_field_examples.append('{"field": "Carrier_On_Carriage_Place", "jordex_value": "...", "document_value": "...", "status": "..."}')
+                extra_field_examples.append('{"field": "Carrier_On_Carriage_Date", "jordex_value": "...", "document_value": "...", "status": "..."}')
+            extra_fields_json = (",\n    " + ",\n    ".join(extra_field_examples)) if extra_field_examples else ""
 
             prompt = f"""Compare Jordex routing for container {cno or 'UNKNOWN'} against carrier tracking.
 
@@ -773,6 +916,8 @@ TRANSITS: If tracking has transshipments, you MUST output them inside a separate
   The Transshipment_Voyage document_value = tracking transshipments[i].voyage_out (the departing vessel's voyage code at the transshipment port).
   The jordex_value = the transit row's voyage value from Jordex routing (if any).
 
+DATE FORMAT RULE: If a jordex_value contains a time (e.g., '08-07-26 13:55' or '2026-07-08 13:55') but the document_value only contains the date (e.g., '08-07-26' or '2026-07-08'), you MUST consider it a MATCH as long as the dates match. Do not output a mismatch purely because of the time difference.
+
 ON-CARRIAGE: {on_carriage_rule}
 
 PRE-CARRIAGE: {pre_carriage_rule}
@@ -787,7 +932,7 @@ Return ONLY valid JSON object. Keep values short.
     {{"field": "Port_of_Loading", "jordex_value": "...", "document_value": "...", "status": "..."}},
     {{"field": "Port_of_Discharge", "jordex_value": "...", "document_value": "...", "status": "..."}},
     {{"field": "Voyage", "jordex_value": "...", "document_value": "...", "status": "..."}},
-    {{"field": "Destination_Terminal", "jordex_value": "...", "document_value": "...", "status": "..."}}
+    {{"field": "Destination_Terminal", "jordex_value": "...", "document_value": "...", "status": "..."}}{extra_fields_json}
   ],
   "transshipments": [
     {{"field": "Transshipment_Port", "jordex_value": "...", "document_value": "...", "status": "..."}},
@@ -842,6 +987,8 @@ Return ONLY valid JSON object. Keep values short.
             if parsed:
                 # Deterministic post-processing: fix voyage fields
                 parsed = _postprocess_routing_voyages(parsed, track, lane)
+                # Validity check + fallback fill for Pre-Carriage / On-Carriage
+                parsed = _postprocess_routing_carriage(parsed, track, lane, needs_pre, needs_on, hbl_por, hbl_pdl)
                 all_routing.append(parsed)
             else:
                 log.warning("AI routing completely failed for %s after 3 attempts.", cno)

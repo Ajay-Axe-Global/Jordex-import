@@ -64,17 +64,10 @@ def _update_comparison_json(folder_name: str, updated_fields: set):
                 json.dump(comp, f, indent=2)
             log.info("Comparison updated: %d field(s) → UPDATED", len(updated_fields))
             
-            # Check if all fields are now MATCH or UPDATED
-            all_resolved = True
-            for section in ["Parties", "Carrier", "Compliance"]:
-                for item in comp.get(section, []):
-                    if item.get("status") not in ("MATCH", "UPDATED"):
-                        all_resolved = False
-            for section in ["Cargo", "Routing"]:
-                for container_entry in comp.get(section, []):
-                    for field in container_entry.get("fields", []):
-                        if field.get("status") not in ("MATCH", "UPDATED"):
-                            all_resolved = False
+            # Check if all fields are now MATCH or UPDATED — use compute_oi_status
+            # which already correctly checks transshipments (unlike the old inline check)
+            from services.db import compute_oi_status as _compute_status
+            all_resolved = _compute_status(comp) == "completed"
             
             if all_resolved:
                 from workers.queue_manager import load_tracker, update_tracker, update_item_status
@@ -203,7 +196,7 @@ def run_import_update(page: Page, folder_name: str, fields: dict) -> bool:
     # ── ROUTING ──
     routing_fields = fields.get("Routing", {})
 
-    # Flatten transshipments from comparison JSON into each container's dict
+    # Flatten transshipments, pre_carriage, on_carriage from comparison JSON into each container's dict
     try:
         comp_path = cfg.SHIPMENTS_DIR / folder_name / "json" / "Comparison_Result.json"
         if comp_path.exists():
@@ -218,6 +211,16 @@ def run_import_update(page: Page, folder_name: str, fields: dict) -> bool:
                             routing_fields[container_no][ts["field"]] = ts["document_value"]
                             log.info("  Flattened transshipment '%s' = '%s' into container '%s'",
                                     ts["field"], ts["document_value"], container_no)
+                    for pc in container_block.get("pre_carriage", []):
+                        if pc.get("status") in ("ADDED", "UPDATED", "MISMATCH") and pc.get("document_value"):
+                            routing_fields[container_no][pc["field"]] = pc["document_value"]
+                            log.info("  Flattened pre_carriage '%s' = '%s' into container '%s'",
+                                    pc["field"], pc["document_value"], container_no)
+                    for oc in container_block.get("on_carriage", []):
+                        if oc.get("status") in ("ADDED", "UPDATED", "MISMATCH") and oc.get("document_value"):
+                            routing_fields[container_no][oc["field"]] = oc["document_value"]
+                            log.info("  Flattened on_carriage '%s' = '%s' into container '%s'",
+                                    oc["field"], oc["document_value"], container_no)
     except Exception as e:
         log.warning("Transshipment flatten failed: %s", e)
 

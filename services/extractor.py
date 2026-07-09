@@ -173,6 +173,11 @@ Read the CONSIGNEE box on the document:
     document_type = "HOUSE BILL OF LADING"
     Example: "UNDIES INTERNATIONAL B.V., PROF. EYKMANWEG 21-23, 5144 ND WAALWIJK"
 
+  RULE C (OVERRIDE): If the document features a prominent, massive ocean carrier logo 
+  (e.g., CMA CGM, Maersk, MSC, Hapag-Lloyd) prominently at the top or in the header/background, 
+  it indicates a direct ocean carrier bill of lading. In this case, set `has_prominent_carrier_logo` 
+  to `true`. NVOCC logos (like "Jordex" or small forwarder logos) do NOT count; it must be an ocean carrier.
+
 - "FOR DELIVERY, PLEASE APPLY TO" is a DELIVERY AGENT section, NOT the consignee.
   - If the document has both a CONSIGNEE box AND a "FOR DELIVERY" box,
     ONLY read the CONSIGNEE box. IGNORE the "FOR DELIVERY" section entirely.
@@ -181,7 +186,7 @@ Read the CONSIGNEE box on the document:
 CRITICAL:
   - The document header (e.g. "SEA WAYBILL") does NOT determine MBL vs HBL.
   - JORDEX in Delivery Agent, Notify, or Also Notify does NOT count.
-  - ONLY the CONSIGNEE box determines MBL vs HBL.
+  - ONLY the CONSIGNEE box and the presence of a PROMINENT CARRIER LOGO determine MBL vs HBL.
   - NEVER output "SEA WAYBILL" or any other text as document_type.
 
 =====================================================================
@@ -504,6 +509,7 @@ CRITICAL RULES FOR CONTAINERS:
 
 {
   "document_type": "MASTER BILL OF LADING or HOUSE BILL OF LADING",
+  "has_prominent_carrier_logo": "true if prominent ocean carrier logo exists, else false (boolean)",
   "bl_type": "ORIGINAL or SEA WAYBILL (resolved value only, not raw text)",
   "reference_number": "B/L OR WAYBILL NUMBER (CRITICAL: If a carrier SCAC prefix like 'MAEU' is printed separately near the digits, COMBINE them e.g. MAEU293961175)",
   "shipper": "FULL SHIPPER NAME AND ADDRESS",
@@ -884,13 +890,18 @@ def extract_document(pdf_path: str) -> dict:
                     except Exception as e:
                         log.warning("PyPDF2 text extraction failed for invoice: %s", e)
                 
-                # Use raw PDF text to check for Jordex
-                if "JORDEX" in raw_pdf_text:
+                # Check for JORDEX in raw PDF text AND in LLM-extracted data
+                jordex_in_parsed = any(
+                    "JORDEX" in str(v).upper()
+                    for v in parsed.values()
+                    if isinstance(v, str)
+                )
+                if "JORDEX" in raw_pdf_text or jordex_in_parsed:
                     parsed["document_title"] = "AGENT INVOICE"
-                    log.info("Invoice override: INVOICE → AGENT (JORDEX found in PDF text)")
+                    log.info("Invoice override: INVOICE → AGENT (JORDEX found in PDF text or parsed data)")
                 elif parsed.get("document_title", "").strip().upper() == "INVOICE":
                     parsed["document_title"] = "COMMERCIAL INVOICE"
-                    log.info("Invoice override: INVOICE → COMMERCIAL (JORDEX not found in PDF text)")
+                    log.info("Invoice override: INVOICE → COMMERCIAL (JORDEX not found)")
             return parsed
 
     # Post-processing
@@ -1020,6 +1031,14 @@ def _fix_document_type(data, pdf_path=""):
     # Case 1: Jordex in consignee → standard MBL
     if "JORDEX" in consignee:
         data["document_type"] = "MASTER BILL OF LADING"
+        return data
+
+    # Case 1.5: Prominent carrier logo detected → direct MBL
+    if data.get("has_prominent_carrier_logo") is True:
+        data["document_type"] = "MASTER BILL OF LADING"
+        data["is_direct"] = True
+        log.info("Direct MBL detected via prominent carrier logo: ref='%s', consignee='%s'",
+                 ref_num[:20], consignee[:30])
         return data
 
     # Case 2: Reference number has known ocean carrier SCAC prefix → direct MBL
