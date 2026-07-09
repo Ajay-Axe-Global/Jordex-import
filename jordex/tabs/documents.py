@@ -157,8 +157,8 @@ def process_documents_tab(page: Page, oi: str, folder: str, hbl_list: list, mbl:
         # Pick dropdown type — fallback to Additional Files if not in known list
         type_label = raw_doc_type if raw_doc_type.lower() in KNOWN_DOC_TYPES else "Additional Files"
 
-        # Use lowercase for comment text (e.g. "debit note" instead of "DEBIT NOTE")
-        comment_text = (raw_doc_type if raw_doc_type else display_name).lower()
+        # Use lowercase for comment text ONLY if it's a debit note
+        comment_text = "debit note" if raw_doc_type.lower() == "debit note" else ""
 
         if any(display_name.upper() in ed.get("name", "").upper() for ed in existing_docs):
             log.info("  '%s' already exists — skipping", display_name)

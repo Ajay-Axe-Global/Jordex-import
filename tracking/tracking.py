@@ -338,6 +338,14 @@ def yangming_navigate(page: Page, number: str):
     try: page.get_by_role('button', name='Agree').click(timeout=5000)
     except: pass
     page.wait_for_timeout(2000)
+    
+    if detect_number_type(number) != "container":
+        try:
+            # Yang Ming usually has a dropdown or radio for B/L
+            page.locator('label:has-text("Bill of Lading"), label:has-text("B/L")').first.click(timeout=2000)
+        except:
+            pass
+            
     inp = page.get_by_role('textbox').first; inp.click(); inp.fill(number)
     page.get_by_role('button', name='Search').click()
     page.wait_for_timeout(5000)
@@ -541,39 +549,46 @@ def _hapag_wait_for(page, js_condition, timeout=15, interval=0.5):
                 return result
         except:
             pass
+        import time
         time.sleep(interval)
     return None
- 
- 
+
+
 def _hapag_hide_chat(page):
-    """Kill Hapag 'Hello' chat widget via CSS injection."""
+    """Kill the Hapag 'Hello' chat widget — click X then hide via CSS."""
     try:
-        page.evaluate("""() => {
-            // Click close buttons on chat popups
+        page.evaluate('''() => {
             document.querySelectorAll(
-                '[class*="chat"] button, button[title="Close"], [id*="chat"] button'
+                '[class*="chat"] button[aria-label="Close"], ' +
+                '[class*="chat"] .close, [class*="Chat"] button, ' +
+                'button[title="Close"], [id*="chat"] button'
             ).forEach(b => { try { b.click(); } catch(e) {} });
-            // Hide all chat widget containers
-            const s = document.createElement('style');
-            s.textContent = `
+            const style = document.createElement('style');
+            style.textContent = `
                 [class*="chat-widget"], [class*="chatWidget"],
                 [class*="LiveChat"], [id*="chat-widget"],
-                [id*="livechat"], iframe[title*="chat"],
+                [id*="livechat"], [id*="hubspot"],
+                iframe[title*="chat"], iframe[title*="Chat"],
                 iframe[src*="chat"], iframe[src*="livechat"],
+                [class*="intercom"], [id*="intercom"],
+                .zEWidget-launcher, #launcher,
+                [class*="drift"], [id*="drift"],
+                [class*="tawk"], [id*="tawk"],
                 div[style*="z-index"][style*="fixed"][style*="bottom"]
-                { display:none!important; visibility:hidden!important; }
+            { display: none !important; visibility: hidden !important;
+              pointer-events: none !important; opacity: 0 !important; }
             `;
-            document.head.appendChild(s);
-        }""")
+            document.head.appendChild(style);
+        }''')
     except:
         pass
- 
- 
+
+
 def _hapag_dismiss_overlays(page, max_rounds=12):
-    """Dismiss sequential onboarding popups."""
+    """Dismiss sequential onboarding popups (Select All → Next → … → Done)."""
     BUTTONS = ["Select All", "Next", "Skip", "Close", "OK", "Got it", "Done", "Accept"]
     for _ in range(max_rounds):
-        clicked = page.evaluate("""(btnNames) => {
+        clicked = page.evaluate('''(btnNames) => {
             for (const name of btnNames) {
                 for (const el of document.querySelectorAll(
                     'button, [role="button"], a.btn, .q-btn, .hal-btn'
@@ -586,66 +601,119 @@ def _hapag_dismiss_overlays(page, max_rounds=12):
                 }
             }
             return null;
-        }""", BUTTONS)
+        }''', BUTTONS)
         if clicked:
             log.info("Hapag overlay dismissed: '%s'", clicked)
+            import time
             time.sleep(0.8)
         else:
             break
- 
- 
-# ══════════════════════════════════════════════════════════════════════
-#  REPLACEMENT: _hapag_vessel_terminal
-# ══════════════════════════════════════════════════════════════════════
- 
-def _hapag_vessel_terminal(page, tracking_number, vessel_name, arrival_place,
-                           final_result, save_dir):
-    """
-    Navigate Hapag vessel tracker to get terminal + ETA.
-    Uses the proven polling + JS flow from hapag_track.py.
-    Modifies final_result in-place AND re-saves result.json.
-    """
-    log.info("Hapag vessel tracking: vessel=%s port=%s", vessel_name, arrival_place)
- 
-    # ── Step 1: Click Vessel Tracker → navigates to new page ──
-    try:
-        with page.expect_navigation(wait_until="domcontentloaded", timeout=30000):
-            page.get_by_role("link", name="Vessel Tracker").first.click()
-        log.info("Navigated to Vessel Tracker: %s", page.url)
-    except Exception as e:
-        log.warning("Vessel Tracker navigation failed: %s", e)
-        return
- 
-    # Handle Cloudflare on new page
-    for attempt in range(5):
+
+
+def _hapag_handle_cloudflare(page, max_attempts=5):
+    """Minimal Cloudflare handler."""
+    import time
+    for attempt in range(max_attempts):
         try:
             cf = page.frame_locator('iframe[src*="challenges.cloudflare.com"]').first
             cf.locator("body").click(timeout=1500)
-            log.info("Clicked Cloudflare Turnstile (attempt %d)", attempt)
+            log.info("Hapag Cloudflare Turnstile clicked (attempt %d)", attempt)
             time.sleep(2)
         except:
             break
         time.sleep(0.5)
- 
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  HAPAG-LLOYD NAVIGATE (non-stealth path)
+# ══════════════════════════════════════════════════════════════════════
+
+def hapaglloyd_navigate(page: Page, number: str):
+    """Navigate Hapag-Lloyd's redesigned tracking page."""
+    import time
+    try:
+        page.goto(CARRIERS["Hapag-Lloyd"], wait_until="domcontentloaded", timeout=60000)
+    except:
+        pass
+    time.sleep(2)
+
     _hapag_dismiss_overlays(page)
- 
-    # ── Step 2: Find and fill vessel search input via JS ──
+    _hapag_hide_chat(page)
+    time.sleep(1)
+
+    # Navigate directly to tracking URL — skip the searchbox fill (redundant)
+    tracking_url = f"https://www.hapag-lloyd.com/solutions/tracking/#/{number}"
+    page.goto(tracking_url, wait_until="domcontentloaded", timeout=30000)
+    time.sleep(3)
+
+    # Wait for container rows, then click matching row — mirrors test.py exactly
+    row_clicked = _hapag_wait_for(page, f'''() => {{
+        const row = [...document.querySelectorAll("tr.q-tr.q-tr--hal")]
+            .find(r => r.textContent.includes("{number}"));
+        if (row) {{ row.click(); return true; }}
+        return false;
+    }}''', timeout=15)
+
+    if not row_clicked:
+        log.warning("Hapag: container row not found via JS click")
+
+    # Wait for .hal-event rows to appear (row click triggers expand)
+    _hapag_wait_for(page, "() => document.querySelectorAll('.hal-event').length > 0", timeout=15)
+    time.sleep(1)
+    _hapag_hide_chat(page)
+
+    try:
+        page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    except:
+        pass
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  HAPAG-LLOYD VESSEL TERMINAL — SINGLE DEFINITION
+#  Exact same flow as the working hapag_track.py test code
+# ══════════════════════════════════════════════════════════════════════
+
+def _hapag_vessel_terminal(page, tracking_number, vessel_name, arrival_place,
+                           final_result, save_dir):
+    """
+    Navigate Hapag vessel tracker → get terminal + ETA.
+    Mirrors do_vessel_tracking() from hapag_track.py exactly.
+    Modifies final_result in-place AND re-saves result.json.
+    """
+    import time, json, re
+    log.info("=== Hapag Vessel Terminal: vessel='%s' port='%s' ===", vessel_name, arrival_place)
+
+    # ── Step 1: Click "Vessel Tracker" → navigates to new page ──
+    try:
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=30000):
+            page.get_by_role("link", name="Vessel Tracker").first.click()
+        log.info("Step 1 OK: Navigated to Vessel Tracker: %s", page.url)
+    except Exception as e:
+        log.error("Step 1 FAIL: Vessel Tracker link: %s", e)
+        return
+
+    _hapag_handle_cloudflare(page)
+    _hapag_dismiss_overlays(page)
+
+    # ── Step 2: Find vessel search input ──
     search_text = vessel_name.upper()
- 
-    input_found = _hapag_wait_for(page, """() => {
+    input_found = _hapag_wait_for(page, '''() => {
         const inp = document.querySelector('input.inputCombo')
             || document.querySelector('input.sizeGiganticCombo')
             || document.querySelector('#ext-gen146');
         return inp ? true : false;
-    }""", timeout=10)
- 
+    }''', timeout=10)
+
     if not input_found:
-        log.warning("Vessel search input not found")
-        save_screenshot(page.screenshot(full_page=True), tracking_number,
-                        "vessel_no_input", save_dir)
+        log.error("Step 2 FAIL: Vessel search input not found")
+        try:
+            save_screenshot(page.screenshot(full_page=True), tracking_number, "vt_no_input", save_dir)
+        except:
+            pass
         return
- 
-    page.evaluate(f"""() => {{
+
+    # ── Step 3: Type vessel name (JS fill + dispatchEvent — same as test code) ──
+    page.evaluate(f'''() => {{
         const inp = document.querySelector('input.inputCombo')
             || document.querySelector('input.sizeGiganticCombo')
             || document.querySelector('#ext-gen146');
@@ -654,70 +722,70 @@ def _hapag_vessel_terminal(page, tracking_number, vessel_name, arrival_place,
         inp.value = '{search_text[:4]}';
         inp.dispatchEvent(new Event('input', {{ bubbles: true }}));
         inp.dispatchEvent(new Event('change', {{ bubbles: true }}));
-    }}""")
-    log.info("Typed '%s' into vessel input", search_text[:4])
+    }}''')
+    log.info("Step 3 OK: Typed '%s' into vessel input", search_text[:4])
     time.sleep(2)
- 
-    # ── Step 3: Pick matching dropdown item via JS ──
-    dropdown_found = _hapag_wait_for(page, f"""() => {{
-        const items = [...document.querySelectorAll(
-            '.x-combo-list-item, [role="option"], .x-boundlist-item'
-        )];
-        const match = items.find(
-            i => i.textContent.trim().toUpperCase().includes('{search_text}')
-        );
+
+    # ── Step 4: Pick matching dropdown item ──
+    dropdown_found = _hapag_wait_for(page, f'''() => {{
+        const items = [...document.querySelectorAll('.x-combo-list-item, [role="option"], .x-boundlist-item')];
+        const match = items.find(i => i.textContent.trim().toUpperCase().includes('{search_text}'));
         if (match) {{ match.click(); return true; }}
         return false;
-    }}""", timeout=8)
- 
+    }}''', timeout=8)
+
     if not dropdown_found:
         try:
             page.get_by_text(search_text, exact=True).first.click(timeout=5000)
-            log.info("Selected '%s' via text fallback", search_text)
+            log.info("Step 4 OK: Selected '%s' via text fallback", search_text)
         except:
-            log.warning("Dropdown item '%s' not found", search_text)
-            save_screenshot(page.screenshot(full_page=True), tracking_number,
-                            "vessel_dropdown_fail", save_dir)
+            log.error("Step 4 FAIL: Dropdown item '%s' not found", search_text)
+            try:
+                save_screenshot(page.screenshot(full_page=True), tracking_number, "vt_dropdown_fail", save_dir)
+            except:
+                pass
             return
- 
-    log.info("Selected vessel from dropdown")
+    else:
+        log.info("Step 4 OK: Selected vessel from dropdown")
+
     time.sleep(1)
- 
-    # ── Step 4: Click "Find" ──
+
+    # ── Step 5: Click "Find" ──
     page.get_by_role("button", name="Find").click()
-    log.info("Clicked 'Find'")
- 
-    # ── Step 5: Wait for results table (poll, no fixed sleep) ──
-    table_ready = _hapag_wait_for(page, """() => {
+    log.info("Step 5 OK: Clicked 'Find'")
+
+    # ── Step 6: Wait for results table ──
+    table_ready = _hapag_wait_for(page, '''() => {
         return document.querySelector("th") &&
-            [...document.querySelectorAll("th")].some(
-                th => th.textContent.includes("Port")
-            );
-    }""", timeout=20)
- 
+            [...document.querySelectorAll("th")].some(th => th.textContent.includes("Port"));
+    }''', timeout=20)
+
     if not table_ready:
-        log.warning("Vessel results table did not load")
-        save_screenshot(page.screenshot(full_page=True), tracking_number,
-                        "vessel_no_table", save_dir)
+        log.error("Step 6 FAIL: Results table did not load")
+        try:
+            save_screenshot(page.screenshot(full_page=True), tracking_number, "vt_no_table", save_dir)
+        except:
+            pass
         return
- 
-    log.info("Vessel results table loaded")
- 
-    # ── Step 6: Find port row and click its radio via JS ──
-    ap_upper = arrival_place.strip().upper()
- 
-    click_result = page.evaluate(f"""() => {{
+
+    log.info("Step 6 OK: Results table loaded")
+
+    # ── Step 7: Find port row and click its radio via JS ──
+    # Strip " pt" suffix for matching
+    ap_clean = arrival_place.strip()
+    if ap_clean.lower().endswith(" pt"):
+        ap_clean = ap_clean[:-3].strip()
+    ap_upper = ap_clean.upper()
+
+    click_result = page.evaluate(f'''() => {{
         const rows = document.querySelectorAll(
             '#schedules_vessel_tracing_f\\\\:hl68 tbody tr'
         );
         for (const row of rows) {{
             const texts = [...row.querySelectorAll('.nonEditableContent')]
                 .map(x => x.innerText.trim().toUpperCase());
-            const portMatch = texts.some(
-                t => t === '{ap_upper}' ||
-                     t.includes('{ap_upper}') ||
-                     '{ap_upper}'.includes(t)
-            );
+            const portMatch = texts.some(t => t === '{ap_upper}' ||
+                t.includes('{ap_upper}') || '{ap_upper}'.includes(t));
             if (portMatch) {{
                 const label = row.querySelector('label');
                 if (label) {{ label.click(); return 'label'; }}
@@ -733,30 +801,32 @@ def _hapag_vessel_terminal(page, tracking_number, vessel_name, arrival_place,
             }}
         }}
         return false;
-    }}""")
- 
+    }}''')
+
     if not click_result:
-        log.warning("Port '%s' not found in vessel table", ap_upper)
-        save_screenshot(page.screenshot(full_page=True), tracking_number,
-                        "vessel_row_not_found", save_dir)
+        log.error("Step 7 FAIL: Port '%s' not found in table", ap_upper)
+        try:
+            save_screenshot(page.screenshot(full_page=True), tracking_number, "vt_row_not_found", save_dir)
+        except:
+            pass
         return
- 
-    log.info("Clicked port row via: %s", click_result)
+
+    log.info("Step 7 OK: Clicked port row via: %s", click_result)
     time.sleep(1)
- 
-    # ── Step 7: Click "Terminal" ──
+
+    # ── Step 8: Click "Terminal" ──
     try:
         page.get_by_role("button", name="Terminal").click()
     except:
         try:
             page.locator("input[value='Terminal']").first.click()
         except:
-            log.warning("Terminal button not found")
+            log.error("Step 8 FAIL: Terminal button not found")
             return
-    log.info("Clicked 'Terminal'")
- 
-    # ── Step 8: Wait for terminal results and scrape (poll) ──
-    terminal_data_str = _hapag_wait_for(page, """() => {
+    log.info("Step 8 OK: Clicked 'Terminal'")
+
+    # ── Step 9: Wait for terminal results and scrape ──
+    terminal_data_str = _hapag_wait_for(page, '''() => {
         const row = document.querySelector(
             '#schedules_vessel_tracing_f\\\\:hl40 tbody tr'
         );
@@ -770,134 +840,174 @@ def _hapag_vessel_terminal(page, tracking_number, vessel_name, arrival_place,
             if (terminal) return JSON.stringify({terminal: terminal, date: date});
         }
         return false;
-    }""", timeout=15)
- 
-    # Take screenshot
+    }''', timeout=15)
+
+    # Screenshot
     _hapag_hide_chat(page)
-    save_screenshot(page.screenshot(full_page=True), tracking_number,
-                    "vessel_terminal", save_dir)
- 
+    try:
+        save_screenshot(page.screenshot(full_page=True), tracking_number, "vessel_terminal", save_dir)
+    except:
+        pass
+
     if not terminal_data_str:
-        log.warning("Terminal results not found after polling")
+        log.error("Step 9 FAIL: Terminal results not found")
         return
- 
+
     terminal_data = json.loads(terminal_data_str)
     new_terminal = terminal_data.get("terminal")
     new_date_raw = terminal_data.get("date")
- 
+
     if not new_terminal:
         log.warning("Terminal value is empty")
         return
- 
-    log.info("Vessel tracker result: terminal=%s date=%s", new_terminal, new_date_raw)
- 
-    # ── Step 9: Override final_result with new terminal and ETA ──
+
+    log.info("SUCCESS — Terminal: %s | Date: %s", new_terminal, new_date_raw)
+
+    # ── Step 10: Override final_result ──
     final_result["pod_terminal"] = new_terminal
- 
-    if new_date_raw:
-        # Parse the date — try common formats
-        new_eta = None
-        # "YYYY-MM-DD" → "DD-MM-YYYY"
-        m = re.match(r'(\d{4})-(\d{2})-(\d{2})', new_date_raw)
-        if m:
-            new_eta = f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
-        # "DD-MM-YYYY" already correct
-        elif re.match(r'\d{2}-\d{2}-\d{4}', new_date_raw):
-            new_eta = new_date_raw
-        # "DD/MM/YYYY"
-        elif re.match(r'(\d{2})/(\d{2})/(\d{4})', new_date_raw):
-            m2 = re.match(r'(\d{2})/(\d{2})/(\d{4})', new_date_raw)
-            new_eta = f"{m2.group(1)}-{m2.group(2)}-{m2.group(3)}"
- 
-        if new_eta:
-            final_result["eta"] = new_eta
-            log.info("Overrode ETA → %s", new_eta)
- 
+
+    # We only override pod_terminal here.
+    # The ETA extracted by the console parser from the container's Discharged/Arrival event is more accurate.
+    # The vessel schedule often shows past voyages, which leads to incorrect ETA overrides.
+
     log.info("Overrode pod_terminal → %s", new_terminal)
- 
-    # ── Step 10: Re-save result.json with updated terminal + ETA ──
+
+    # ── Step 11: Re-save result.json ──
     save_result_json(tracking_number, final_result, save_dir)
     log.info("Re-saved result.json with vessel terminal data")
 
-def hapaglloyd_navigate(page: Page, number: str):
-    """Navigate Hapag-Lloyd's redesigned tracking page."""
-    try:
-        page.goto(CARRIERS["Hapag-Lloyd"], wait_until="domcontentloaded",
-                  timeout=60000)
-    except:
-        pass
-    time.sleep(2)
- 
-    # ── Dismiss all overlays (cookie consent + onboarding popups) ──
-    _hapag_dismiss_overlays(page)
-    _hapag_hide_chat(page)
- 
-    time.sleep(1)
- 
-    # ── Enter container number in the searchbox ──
-    try:
-        searchbox = page.get_by_role(
-            'searchbox', name='Container, Booking or B/L No.'
-        )
-        searchbox.wait_for(state="visible", timeout=10000)
-        searchbox.click()
-        searchbox.fill(number)
-        time.sleep(0.5)
-    except:
+
+# ══════════════════════════════════════════════════════════════════════
+#  HAPAG-LLOYD STEALTH SEARCH
+# ══════════════════════════════════════════════════════════════════════
+
+def hapaglloyd_stealth_search(tracking_number: str, save_dir: str = None) -> dict:
+    log.info("Hapag-Lloyd: Starting Stealth Bypass for %s...", tracking_number)
+    final_result = {"error": "Search failed or timed out"}
+    import time
+    def stealth_action(page):
+        nonlocal final_result
         try:
-            page.locator(
-                'input[type="text"]:visible, input[type="search"]:visible'
-            ).first.fill(number)
-        except:
-            pass
- 
-    # ── Navigate directly to tracking URL ──
-    tracking_url = (
-        f"https://www.hapag-lloyd.com/solutions/tracking/#/{number}"
-    )
-    page.goto(tracking_url, wait_until="domcontentloaded", timeout=30000)
-    time.sleep(2)
- 
-    # ── Wait for results ──
-    try:
-        page.wait_for_selector(
-            '.hal-event, [class*="tracking-result"], [class*="hal-event__col"]',
-            timeout=20000
-        )
-    except:
-        pass
- 
-    # ── Click container row via JS to expand events ──
-    _hapag_wait_for(page, f"""() => {{
-        const row = [...document.querySelectorAll("tr.q-tr.q-tr--hal")]
-            .find(r => r.textContent.includes("{number}"));
-        if (row) {{ row.click(); return true; }}
-        return false;
-    }}""", timeout=10)
- 
-    # Also try chevron button fallback
-    try:
-        page.evaluate("""
-            const btn = document.querySelector("tr.q-tr.q-tr--hal button");
-            if (btn) btn.click();
-        """)
-    except:
-        pass
- 
-    # ── Wait for event rows ──
-    _hapag_wait_for(page, """() => {
-        return document.querySelectorAll('.hal-event').length > 0;
-    }""", timeout=15)
- 
-    time.sleep(1)
- 
-    # ── Hide chat widget before any screenshots ──
-    _hapag_hide_chat(page)
- 
-    try:
-        page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-    except:
-        pass
+            page.set_viewport_size({"width": 1280, "height": 720})
+            time.sleep(2)
+
+            # ── Dismiss overlays + hide chat ──
+            _hapag_dismiss_overlays(page)
+            _hapag_hide_chat(page)
+            time.sleep(1)
+
+            # ── Fill searchbox ──
+            try:
+                sb = page.get_by_role('searchbox', name='Container, Booking or B/L No.')
+                sb.wait_for(state="visible", timeout=10000)
+                sb.click()
+                sb.fill(tracking_number)
+                time.sleep(1)
+            except:
+                try:
+                    page.locator('input[type="text"]:visible, input[type="search"]:visible').first.fill(tracking_number)
+                except:
+                    pass
+
+            # ── Navigate directly to tracking URL ──
+            tracking_url = f"https://www.hapag-lloyd.com/solutions/tracking/#/{tracking_number}"
+            page.goto(tracking_url, wait_until="domcontentloaded", timeout=30000)
+            time.sleep(2)
+
+            try:
+                page.wait_for_load_state("networkidle", timeout=20000)
+            except:
+                pass
+
+            # ── Click container row to expand — mirrors test.py exactly ──
+            row_clicked = _hapag_wait_for(page, f'''() => {{
+                const row = [...document.querySelectorAll("tr.q-tr.q-tr--hal")]
+                    .find(r => r.textContent.includes("{tracking_number}"));
+                if (row) {{ row.click(); return true; }}
+                return false;
+            }}''', timeout=15)
+
+            if not row_clicked:
+                log.warning("Hapag stealth: container row not found via JS click")
+
+            # ── Poll for .hal-event rows ──
+            events_found = _hapag_wait_for(page, "() => document.querySelectorAll('.hal-event').length > 0", timeout=20)
+            if not events_found:
+                time.sleep(5)
+
+            # Scroll
+            try:
+                page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+            except:
+                pass
+            time.sleep(1)
+
+            # ── Try console extraction first (no Gemini) ──
+            console_result = _try_console_extract(page, "Hapag-Lloyd", tracking_number, save_dir)
+            if console_result:
+                final_result = console_result
+            else:
+                final_result = extract_with_vision(page, "Hapag-Lloyd", tracking_number, save_dir=save_dir)
+
+            if "error" in final_result:
+                log.warning("Hapag-Lloyd: extraction failed: %s", final_result["error"])
+                return
+
+            # ── Container screenshot ──
+            _hapag_hide_chat(page)
+            save_screenshot(page.screenshot(full_page=True), tracking_number, "tracking_container", save_dir)
+
+            # ── Vessel Terminal Enrichment ──
+            vessel_name = final_result.get("arrival_vessel") or final_result.get("loaded_vessel")
+            arrival_place = final_result.get("pod")
+
+            if vessel_name and arrival_place:
+                try:
+                    _hapag_vessel_terminal(page, tracking_number, vessel_name,
+                                           arrival_place, final_result, save_dir)
+                    # _hapag_vessel_terminal already re-saves result.json
+                except Exception as e:
+                    log.warning("Hapag vessel/terminal failed: %s", e)
+            else:
+                log.info("Hapag: skipping vessel tracker (vessel=%s, port=%s)", vessel_name, arrival_place)
+
+        except Exception as e:
+            final_result = {"error": str(e)}
+            log.error("Hapag-Lloyd stealth_action failed: %s", e)
+
+    def _run():
+        nonlocal final_result
+        try:
+            kw = {
+                "headless": False,
+                "solve_cloudflare": True,
+                "block_webrtc": True,
+                "hide_canvas": True,
+                "network_idle": True,
+                "google_search": True,
+                "wait": 5,
+                "page_action": stealth_action,
+            }
+            chrome = None
+            if chrome and os.path.exists(chrome):
+                kw["executable_path"] = chrome
+            from scrapling.fetchers import StealthyFetcher
+            StealthyFetcher.fetch(CARRIERS["Hapag-Lloyd"], **kw)
+        except Exception as e:
+            final_result = {"error": f"Scrapling error: {e}"}
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as ex:
+        for attempt in range(3):
+            try:
+                ex.submit(_run).result(timeout=300)
+                if "error" not in final_result:
+                    break
+            except Exception as e:
+                final_result = {"error": f"Hapag stealth failed: {e}"}
+                time.sleep(2)
+
+    return final_result
 
 
 def zim_navigate(page: Page, number: str):
@@ -971,369 +1081,6 @@ def hmm_stealth_search(tracking_number: str, save_dir: str = None) -> dict:
                 final_result = {"error": f"HMM stealth failed: {e}"}
                 time.sleep(2)
     return final_result
-
-
-# def hapaglloyd_stealth_search(tracking_number: str, save_dir: str = None) -> dict:
-#     log.info("Hapag-Lloyd: Starting Stealth Bypass...")
-#     final_result = {"error": "Search failed or timed out"}
-
-#     def stealth_action(page):
-#         nonlocal final_result
-#         try:
-#             page.set_viewport_size({"width": 1280, "height": 720}); time.sleep(2)
-#             for sel in ['button:has-text("Confirm my choices")', 'button:has-text("Accept all")',
-#                         'button:has-text("I agree")']:
-#                 btn = page.locator(sel).first
-#                 if btn.is_visible(): btn.click(); time.sleep(1.5); break
-#             try: page.wait_for_load_state("networkidle", timeout=15000)
-#             except: pass
-#             time.sleep(3)
-#             tab = page.locator('span.bs-sidebar-nav__sublink-label:has-text("by Container")')
-#             tab.wait_for(state="visible", timeout=10000); tab.click(); time.sleep(1.5)
-#             inp = page.locator('input.hal-olb-input[maxlength="13"]').first
-#             inp.wait_for(state="visible", timeout=15000); inp.click(); time.sleep(0.3)
-#             page.keyboard.press("Control+A"); page.keyboard.press("Delete")
-#             inp.fill(tracking_number); time.sleep(0.5)
-#             page.locator('button.hal-button--primary:has-text("Find")').first.click()
-            
-#             # Wait for vessel name / tracking results to load
-#             try:
-#                 page.wait_for_load_state("networkidle", timeout=15000)
-#             except:
-#                 pass
-            
-#             # Wait for specific result indicators if possible, or fallback to sleep
-#             for _ in range(10):
-#                 if page.locator('table').count() > 0 or page.locator('.hal-table, .hal-tracking-result').is_visible():
-#                     break
-#                 time.sleep(1)
-#             time.sleep(5)
-            
-#             final_result = extract_with_vision(page, "Hapag-Lloyd", tracking_number, save_dir=save_dir)
-
-#             # Vessel tracker for terminal info
-#             if "error" not in final_result:
-#                 arrival_place = final_result.get("pod")
-#                 vessel_name = final_result.get("arrival_vessel")
-#                 if arrival_place and vessel_name:
-#                     try:
-#                         _hapag_vessel_terminal(page, tracking_number, vessel_name,
-#                                                 arrival_place, final_result, save_dir)
-#                     except Exception as e:
-#                         log.warning("Hapag vessel/terminal failed: %s", e)
-#         except Exception as e:
-#             final_result = {"error": str(e)}
-
-#     def _run():
-#         nonlocal final_result
-#         try:
-#             chrome = cfg.BROWSER_CHROME_PATH
-#             StealthyFetcher.fetch(
-#                 CARRIERS["Hapag-Lloyd"], headless=False, solve_cloudflare=True,
-#                 browser_type="chromium", executable_path=chrome,
-#                 block_webrtc=True, hide_canvas=True, network_idle=True,
-#                 google_search=True, wait=3, page_action=stealth_action)
-#         except Exception as e:
-#             final_result = {"error": f"Scrapling error: {e}"}
-
-#     with ThreadPoolExecutor(max_workers=1) as ex:
-#         for attempt in range(3):
-#             try:
-#                 ex.submit(_run).result(timeout=300)
-#                 if "error" not in final_result: break
-#             except Exception as e:
-#                 final_result = {"error": f"Hapag stealth failed: {e}"}
-#                 time.sleep(2)
-#     return final_result
-
-def hapaglloyd_stealth_search(tracking_number: str, save_dir: str = None) -> dict:
-    log.info("Hapag-Lloyd: Starting Stealth Bypass for %s...", tracking_number)
-    final_result = {"error": "Search failed or timed out"}
- 
-    def stealth_action(page):
-        nonlocal final_result
-        try:
-            page.set_viewport_size({"width": 1280, "height": 720})
-            time.sleep(2)
- 
-            # ── Dismiss all overlays (cookie consent + onboarding) ──
-            _hapag_dismiss_overlays(page)
-            _hapag_hide_chat(page)
- 
-            time.sleep(1)
- 
-            # ── Fill searchbox ──
-            try:
-                sb = page.get_by_role(
-                    'searchbox', name='Container, Booking or B/L No.'
-                )
-                sb.wait_for(state="visible", timeout=10000)
-                sb.click()
-                sb.fill(tracking_number)
-                time.sleep(1)
-            except:
-                try:
-                    page.locator(
-                        'input[type="text"]:visible, '
-                        'input[type="search"]:visible'
-                    ).first.fill(tracking_number)
-                except:
-                    pass
- 
-            # ── Navigate to tracking URL ──
-            tracking_url = (
-                f"https://www.hapag-lloyd.com/solutions/tracking/#/{tracking_number}"
-            )
-            page.goto(tracking_url, wait_until="domcontentloaded", timeout=30000)
-            time.sleep(2)
- 
-            try:
-                page.wait_for_load_state("networkidle", timeout=20000)
-            except:
-                pass
- 
-            # ── Click chevron to expand container row ──
-            try:
-                page.evaluate("""
-                    const btn = document.querySelector("tr.q-tr.q-tr--hal button");
-                    if (btn) btn.click();
-                """)
-                time.sleep(1)
-            except:
-                pass
- 
-            # ── Also try the JS row-click pattern ──
-            _hapag_wait_for(page, f"""() => {{
-                const row = [...document.querySelectorAll("tr.q-tr.q-tr--hal")]
-                    .find(r => r.textContent.includes("{tracking_number}"));
-                if (row) {{ row.click(); return true; }}
-                return false;
-            }}""", timeout=10)
- 
-            # ── Poll for .hal-event rows ──
-            events_found = _hapag_wait_for(page, """() => {
-                return document.querySelectorAll('.hal-event').length > 0;
-            }""", timeout=20)
- 
-            if not events_found:
-                time.sleep(5)
- 
-            # Scroll to load all events
-            try:
-                page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-            except:
-                pass
-            time.sleep(1)
- 
-            # ── Try console extraction first (no Gemini) ──
-            console_result = _try_console_extract(
-                page, "Hapag-Lloyd", tracking_number, save_dir
-            )
-            if console_result:
-                final_result = console_result
-            else:
-                final_result = extract_with_vision(
-                    page, "Hapag-Lloyd", tracking_number, save_dir=save_dir
-                )
- 
-            if "error" in final_result:
-                log.warning("Hapag-Lloyd: extraction failed: %s",
-                            final_result["error"])
-                return
- 
-            # ── Container screenshot (full page, no chat widget) ──
-            _hapag_hide_chat(page)
-            save_screenshot(
-                page.screenshot(full_page=True),
-                tracking_number, "tracking_container", save_dir
-            )
- 
-            # ── Vessel Terminal Enrichment ──
-            vessel_name = (
-                final_result.get("arrival_vessel")
-                or final_result.get("loaded_vessel")
-            )
-            arrival_place = final_result.get("pod")
- 
-            if vessel_name and arrival_place:
-                try:
-                    _hapag_vessel_terminal(
-                        page, tracking_number, vessel_name,
-                        arrival_place, final_result, save_dir
-                    )
-                    # _hapag_vessel_terminal already re-saves result.json
-                except Exception as e:
-                    log.warning("Hapag vessel/terminal failed: %s", e)
-            else:
-                log.info("Hapag: skipping vessel tracker "
-                         "(vessel=%s, port=%s)", vessel_name, arrival_place)
- 
-        except Exception as e:
-            final_result = {"error": str(e)}
-            log.error("Hapag-Lloyd stealth_action failed: %s", e)
- 
-    def _run():
-        nonlocal final_result
-        try:
-            kw = {
-                "headless": False,
-                "solve_cloudflare": True,
-                "block_webrtc": True,
-                "hide_canvas": True,
-                "network_idle": True,
-                "google_search": True,
-                "wait": 5,
-                "page_action": stealth_action,
-            }
-            chrome = None
-            if chrome and os.path.exists(chrome):
-                kw["executable_path"] = chrome
-            StealthyFetcher.fetch(CARRIERS["Hapag-Lloyd"], **kw)
-        except Exception as e:
-            final_result = {"error": f"Scrapling error: {e}"}
- 
-    with ThreadPoolExecutor(max_workers=1) as ex:
-        for attempt in range(3):
-            try:
-                ex.submit(_run).result(timeout=300)
-                if "error" not in final_result:
-                    break
-            except Exception as e:
-                final_result = {"error": f"Hapag stealth failed: {e}"}
-                time.sleep(2)
- 
-    return final_result
-
-
-def _hapag_vessel_terminal(page, tracking_number, vessel_name, arrival_place, final_result, save_dir):
-    """Navigate Hapag vessel tracker to get terminal info."""
-    log.info("Hapag-Lloyd: Starting vessel tracking for terminal. Vessel: %s", vessel_name)
-    try:
-        # Click Vessel Tracker
-        page.get_by_role("link", name="Vessel Tracker").first.click()
-        time.sleep(3)
-
-        # Bypass Cloudflare if it appears on the new page
-        for _ in range(8):
-            try:
-                cf_frame = page.frame_locator('iframe[src*="challenges.cloudflare.com"]').first
-                if cf_frame:
-                    cf_frame.locator("body").click(timeout=1500)
-                    log.info("Hapag-Lloyd: Clicked Cloudflare Turnstile in Vessel Tracker via frame_locator")
-                    time.sleep(2)
-            except: pass
-            time.sleep(1)
-        time.sleep(3)
-
-        # Search for vessel using JS
-        vessel_js = """(vname) => {
-            return new Promise((resolve) => {
-                const input = document.querySelector('input[type="text"]') || document.querySelector("#ext-gen146");
-                if (!input) { resolve("Input not found"); return; }
-                
-                input.focus();
-                input.value = vname;
-                input.dispatchEvent(new Event("input", { bubbles: true }));
-                input.dispatchEvent(new Event("keyup", { bubbles: true }));
-                
-                setTimeout(() => {
-                    const item = [...document.querySelectorAll(".x-combo-list-item")]
-                        .find(el => el.textContent.trim().toUpperCase() === vname.toUpperCase());
-                    
-                    if (item) item.click();
-                    
-                    setTimeout(() => {
-                        let findBtn = document.querySelector('button[id*="schedules_vessel_tracing"]');
-                        if (!findBtn) {
-                            const btns = Array.from(document.querySelectorAll('button, input[type="submit"], input[type="button"], a'));
-                            findBtn = btns.find(b => {
-                                const text = (b.textContent || b.value || '').trim().toUpperCase();
-                                return text === 'FIND' || text === 'SEARCH';
-                            });
-                        }
-                        if (findBtn) {
-                            findBtn.click();
-                            resolve("Success");
-                        } else {
-                            resolve("Find button not found");
-                        }
-                    }, 500);
-                }, 1500);
-            });
-        }"""
-        
-        js_res = page.evaluate(vessel_js, vessel_name)
-        log.info("Hapag-Lloyd: JS Vessel Search execution result: %s", js_res)
-        
-        # Wait for results table to load
-        for _ in range(15):
-            if page.locator("table[id*='schedules_vessel_tracing'] tbody tr").count() > 0:
-                break
-            time.sleep(1)
-        time.sleep(2)
-
-        # Find arrival place row and select its radio button
-        ap_upper = arrival_place.strip().upper()
-        
-        found_row = page.evaluate("""(apUpper) => {
-            const rows = document.querySelectorAll("table[id*='schedules_vessel_tracing'] tbody tr");
-            for (const row of rows) {
-                const portCell = row.querySelector("td:nth-child(3) .nonEditableContent");
-                if (portCell && portCell.textContent.trim().toUpperCase().includes(apUpper)) {
-                    const radio = row.querySelector('input[type="radio"]');
-                    if (radio) {
-                        radio.click();
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }""", ap_upper)
-
-        if found_row:
-            log.info("Hapag-Lloyd: Selected row for %s via JS.", ap_upper)
-            time.sleep(1)
-            
-            # Click terminal button
-            try: page.get_by_role("button", name="Terminal").first.click()
-            except: page.locator("input[value='Terminal']").first.click()
-            
-            time.sleep(3)
-            
-            # Extract terminal and date via JS
-            result = page.evaluate("""() => {
-                const tables = document.querySelectorAll("table[id*='schedules_vessel_tracing']");
-                if (tables.length === 0) return null;
-                const lastTable = tables[tables.length - 1];
-                const row = lastTable.querySelector("tbody tr");
-                if (row) {
-                    const terminal = row.querySelector("td:nth-child(2) .nonEditableContent")?.textContent.trim();
-                    const date = row.querySelector("td:nth-child(3) .nonEditableContent")?.textContent.trim();
-                    return { terminal, date };
-                }
-                return null;
-            }""")
-            
-            if result and result.get("terminal"):
-                final_result["pod_terminal"] = result["terminal"]
-                tdate = result["date"]
-                
-                # Parse date format if needed
-                m = re.match(r'(\d{4})-(\d{2})-(\d{2})', tdate)
-                if m:
-                    tdate = f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
-                if re.match(r'\d{2}-\d{2}-\d{4}', tdate):
-                    final_result["eta"] = tdate
-                log.info("Hapag-Lloyd: Extracted terminal: %s, ETA: %s", final_result["pod_terminal"], final_result.get("eta"))
-            else:
-                log.warning("Hapag-Lloyd: Terminal data not found in result page.")
-        else:
-            log.warning("Hapag-Lloyd: Row for %s not found in table.", ap_upper)
-                    
-        # Screenshot
-        save_screenshot(page.screenshot(full_page=True), tracking_number + "_terminal", "vessel_terminal", save_dir)
-    except Exception as e:
-        log.warning("Terminal extraction error: %s", e)
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -4079,8 +3826,8 @@ def run_tracking_for_folder(folder_name: str, shipments_dir: str, add_log_fn=Non
 
     primary = containers[0]
     
-    # Use MBL instead of Container for Evergreen and COSCO tracking
-    if carrier_code in ["EVERGREEN", "COSCO"]:
+    # Use MBL instead of Container for Evergreen, COSCO, and Yang Ming tracking
+    if carrier_code in ["EVERGREEN", "COSCO", "YANG MING"]:
         mbl_source = mbl_data or {}
         mbl_no = (mbl_source.get("reference_number") or mbl_source.get("bl_no") or mbl_source.get("master_bl_no") or mbl_source.get("mbl_number") or "").strip()
         if mbl_no:

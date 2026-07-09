@@ -1049,17 +1049,23 @@ CONSOLE_JS = {
     }""",
 
     "Yang Ming": """() => {
-        return [...document.querySelectorAll('tbody tr')].map(row => {
-            const cells = row.querySelectorAll('td');
-            if (cells.length < 5) return null;
-            return {
-                dateTime: (cells[0] || {}).innerText.trim(),
-                status: (cells[1] || {}).innerText.trim(),
-                location: (cells[2] || {}).innerText.trim(),
-                destination: (cells[3] || {}).innerText.trim(),
-                transport: (cells[4] || {}).innerText.trim()
-            };
-        }).filter(Boolean);
+        return [...document.querySelectorAll(".relative.flex.items-start.mb-6")].map(item => {
+            const location = item.querySelector(".font-semibold")?.childNodes[0]?.textContent.trim() || "";
+            const dateTime = item.querySelector(".font-medium")?.textContent.trim() || "";
+            const type = item.querySelector(".text-blue-600")?.textContent.replace(/[()]/g, "").trim() || "";
+            const berthingText = [...item.querySelectorAll(".text-sm.text-gray-600.mb-1")]
+                .find(el => el.textContent.includes("Berthing time"));
+            let berthingTime = "";
+            let berthingType = "";
+            if (berthingText) {
+                const match = berthingText.textContent.match(/Berthing time at terminal:\\s*(.*?)\\s*\\((.*?)\\)/);
+                if (match) {
+                    berthingTime = match[1].trim();
+                    berthingType = match[2].trim();
+                }
+            }
+            return { location, dateTime, status: type, berthingTime, berthingStatus: berthingType };
+        });
     }""",
 
     "HMM": """() => {
@@ -1348,7 +1354,7 @@ def _merge_segments(segments: list) -> list:
     for seg in segments[1:]:
         prev = merged[-1]
 
-        same_vessel = prev["vessel"] == seg["vessel"]
+        same_vessel = prev["vessel"] == seg["vessel"] and prev["vessel"] not in ("TBA", None, "")
 
         if same_vessel:
             # Same vessel — extend the previous segment to final destination
@@ -1480,15 +1486,24 @@ def _build_result(carrier: str, number: str, segments: list, events: list) -> di
             # Also skip if the city is a known transshipment port
             if ev_city in ts_cities_norm:
                 continue
+            # Find the last event at this pre-carriage city before vessel load
+            last_pc_event = ev
+            for ev2 in events:
+                if ev2.get("is_vessel"):
+                    break
+                if _norm_city(ev2.get("city", "")) == ev_city:
+                    last_pc_event = ev2
+
             dep_date = None
             for ev2 in events:
                 if _norm_city(ev2.get("city", "")) == ev_city and "depart" in (ev2.get("type") or "").lower():
                     dep_date = ev2.get("date")
+
             result["pre_carriage"] = [{
                 "receipt_place": ev.get("city", "").title(),
-                "departure_date": dep_date or ev.get("date"),
-                "departure_terminal": ev.get("terminal"),
-                "transport_mode": ev.get("mode") or "Truck",
+                "departure_date": dep_date or last_pc_event.get("date"),
+                "departure_terminal": last_pc_event.get("terminal") or ev.get("terminal"),
+                "transport_mode": last_pc_event.get("mode") or ev.get("mode") or "Truck",
             }]
             break
 
@@ -1811,71 +1826,50 @@ def _parse_one(raw, number: str) -> dict:
 
 def _parse_yangming(raw: list, number: str) -> dict:
     """Parse Yang Ming console JSON → standard tracking dict.
-    Events are in REVERSE chronological order — reverse first."""
+    Uses the routing timeline extracted by JS.
+    Creates contiguous segments where transit stops serve as arrivals."""
     if not raw:
         return {"error": "Empty Yang Ming console data"}
 
-    items = list(reversed(raw))
-
-    events = []
     segments = []
+    events = []
 
-    for item in items:
-        date = _parse_date((item.get("dateTime") or "").split("\n")[0])
-        status = (item.get("status") or "").strip()
-        location = (item.get("location") or "").strip()
-        destination = (item.get("destination") or "").strip()
-        transport_raw = (item.get("transport") or "").strip()
+    # raw is in chronological order from the JS
+    for i in range(len(raw) - 1):
+        item_curr = raw[i]
+        item_next = raw[i+1]
 
-        city, terminal = _extract_city_terminal(location)
-        vessel, voyage = _split_vessel_voyage(transport_raw) if transport_raw else (None, None)
-        is_vessel = vessel is not None and voyage is not None
+        load_city, load_term = _extract_city_terminal((item_curr.get("location") or "").strip())
+        arr_city, arr_term = _extract_city_terminal((item_next.get("location") or "").strip())
 
-        eta_match = re.search(r'ETA at\s+\w+:\s*([\d/]+)', destination)
-        dest_eta = _parse_date(eta_match.group(1)) if eta_match else None
-        dest_city = None
-        if destination:
-            dest_city = destination.split("\n")[0].split("ETA")[0].strip().upper()
+        load_date = _parse_date((item_curr.get("dateTime") or "").split(" ")[0])
+        arr_date = _parse_date((item_next.get("dateTime") or "").split(" ")[0])
 
-        ev = {
-            "date": date, "city": city, "terminal": terminal,
-            "type": status, "event": f"{status} | {location}",
-            "location": city, "vessel": vessel, "voyage": voyage,
-            "is_vessel": is_vessel, "dest_city": dest_city, "dest_eta": dest_eta,
-        }
-        events.append(ev)
+        segments.append({
+            "vessel": "TBA", "voyage": "TBA",
+            "load_port": load_city, "load_terminal": load_term,
+            "load_date": load_date if i == 0 else None, "depart_date": load_date if i == 0 else None,
+            "arrive_port": arr_city, "arrive_terminal": arr_term,
+            "arrive_date": arr_date,
+        })
 
-    current_seg = None
-    for ev in events:
-        status_lower = (ev.get("type") or "").lower()
+        if i == 0:
+            events.append({
+                "date": load_date, "city": load_city, "terminal": load_term,
+                "type": item_curr.get("status", "Departure"),
+                "event": f"{item_curr.get('status', 'Departure')} | {load_city}",
+                "location": load_city, "vessel": "TBA", "voyage": "TBA", "is_vessel": True
+            })
 
-        if "on board" in status_lower and ev.get("vessel"):
-            if current_seg and current_seg["vessel"] != ev["vessel"]:
-                segments.append(current_seg)
+        events.append({
+            "date": arr_date, "city": arr_city, "terminal": arr_term,
+            "type": item_next.get("status", "Arrival"),
+            "event": f"{item_next.get('status', 'Arrival')} | {arr_city}",
+            "location": arr_city, "vessel": "TBA", "voyage": "TBA", "is_vessel": True
+        })
 
-            arrive_port = ev.get("dest_city")
-            arrive_date = ev.get("dest_eta")
-
-            current_seg = {
-                "vessel": ev["vessel"], "voyage": ev["voyage"],
-                "load_port": ev["city"], "load_terminal": ev["terminal"],
-                "load_date": ev["date"], "depart_date": ev["date"],
-                "arrive_port": arrive_port, "arrive_terminal": None,
-                "arrive_date": arrive_date,
-            }
-
-        elif ("vessel departure" in status_lower or "departure" in status_lower) and ev.get("vessel"):
-            if current_seg and current_seg["vessel"] == ev["vessel"]:
-                current_seg["depart_date"] = ev["date"]
-
-        elif ("vessel arrival" in status_lower or "discharged" in status_lower) and ev.get("vessel"):
-            if current_seg and current_seg["vessel"] == ev["vessel"]:
-                current_seg["arrive_port"] = ev["city"]
-                current_seg["arrive_terminal"] = ev["terminal"]
-                current_seg["arrive_date"] = ev["date"]
-
-    if current_seg:
-        segments.append(current_seg)
+    if not segments:
+        return {"error": "No segments built from Yang Ming routing data"}
 
     # _merge_segments in _build_result handles inter-terminal merging
     return _build_result("Yang Ming", number, segments, events)

@@ -232,7 +232,7 @@ STEP 4 — COUNTRY CHECK:
 
 STEP 5 — FINAL DECISION:
   ✅ MATCH if: Name matches (Step 3) AND Country matches (Step 4).
-     → Different street addresses, different cities WITHIN same country = still MATCH.
+     → CRITICAL: If Name and Country match, status MUST be "MATCH". You MUST NOT check street number, city, or other address details. Ignore them entirely!
   ❌ MISMATCH ONLY if: Companies are fundamentally different entities
      (e.g., "ABC Logistics" vs "XYZ Transport").
 
@@ -834,7 +834,7 @@ def _compare_routing_with_ai(system_data: dict, tracking_results: dict, hbl_data
             terminal_rule = (
                 "SKIP Terminal entirely - do NOT include it, because carrier_on_carriage exists."
                 if has_on_carriage else
-                "Compare Jordex terminal vs tracking pod_terminal."
+                "Compare Jordex Destination_Terminal vs tracking pod_terminal. CRITICAL: If tracking has a pod_terminal, you MUST output it as the document_value. Do not leave it empty!"
             )
 
             # ── Determine whether Pre-/On-Carriage apply ──

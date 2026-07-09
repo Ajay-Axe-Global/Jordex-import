@@ -191,6 +191,8 @@ def _process_extraction_results(folder_name: str, extraction_results: list) -> d
         elif "MASTER" in doc_type:
             mbl_count += 1
             new_base = f"MBL{'' if mbl_count == 1 else mbl_count}"
+        elif "SHIPPING ADVICE" in doc_type:
+            new_base = "SHIPPING_ADVICE"
         else:
             # Non-BL that wasn't flagged as skip — save classification anyway
             doc_title = result.get("document_type") or "OTHER_DOCUMENT"
@@ -450,7 +452,7 @@ def run_extraction_cycle(app=None):
             processed = _process_extraction_results(folder_name, extraction_results)
             results_dict = processed.get("results", {})
             has_valid_bl = any(
-                k.startswith(("HBL", "MBL")) and k.endswith(".json") and not v.get("error") and not v.get("skip")
+                (k.startswith(("HBL", "MBL")) or k.startswith("SHIPPING_ADVICE")) and k.endswith(".json") and not v.get("error") and not v.get("skip")
                 for k, v in results_dict.items()
                 if isinstance(v, dict)
             )
@@ -469,7 +471,7 @@ def run_extraction_cycle(app=None):
                 valid_result = None
                 
                 # PREFER MBL OVER HBL for valid_result
-                for k in ["MBL.json", "MBL1.json"]:
+                for k in ["MBL.json", "MBL1.json", "SHIPPING_ADVICE.json"]:
                     if k in results_dict:
                         res = results_dict[k]
                         if isinstance(res, dict) and not res.get("error") and not res.get("skip"):

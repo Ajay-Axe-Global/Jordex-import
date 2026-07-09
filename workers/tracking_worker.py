@@ -79,7 +79,7 @@ def _get_carrier_from_folder(folder_name: str) -> tuple:
 
         # Check MBL files first
         mbl_found = False
-        for name in ["MBL.json", "MBL1.json"]:
+        for name in ["MBL.json", "MBL1.json", "SHIPPING_ADVICE.json"]:
             p = json_dir / name
             if p.exists():
                 mbl_found = True

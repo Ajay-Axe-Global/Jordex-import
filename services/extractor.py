@@ -147,13 +147,15 @@ Financial documents reference shipments. Only actual BL documents should be extr
 
 ONLY if NONE of the above non-BL indicators are found, proceed to Step 2.
 
-A document IS a BL if it has ALL of these together:
+A document IS a BL (or should be extracted like one) if it has ALL of these together:
   - A dedicated Shipper box with a company name/address
   - A dedicated Consignee box with a company name/address
   - A B/L No., Sea Waybill No., or Bill of Lading No. field
   - Vessel/Voyage, Port of Loading, Port of Discharge fields
   - "Shipped on Board" date and carrier signature
   - Header/title containing "BILL OF LADING" or "WAYBILL" or "B/L"
+
+OR if the document header explicitly says "SHIPPING ADVICE" (it must be extracted exactly like a BL. Do NOT skip it).
 
 IMPORTANT: "SEA WAYBILL" IS a type of Bill of Lading. Do NOT skip it.
 
@@ -177,6 +179,9 @@ Read the CONSIGNEE box on the document:
   (e.g., CMA CGM, Maersk, MSC, Hapag-Lloyd) prominently at the top or in the header/background, 
   it indicates a direct ocean carrier bill of lading. In this case, set `has_prominent_carrier_logo` 
   to `true`. NVOCC logos (like "Jordex" or small forwarder logos) do NOT count; it must be an ocean carrier.
+
+  RULE D: If the document header explicitly says "SHIPPING ADVICE" → 
+    document_type = "SHIPPING ADVICE"
 
 - "FOR DELIVERY, PLEASE APPLY TO" is a DELIVERY AGENT section, NOT the consignee.
   - If the document has both a CONSIGNEE box AND a "FOR DELIVERY" box,
@@ -508,7 +513,7 @@ CRITICAL RULES FOR CONTAINERS:
      In this example, the FIRST matching pattern (4 letters+7 digits) is container_no=XXXX1111111, and seal_no=ML-ID1040329.
 
 {
-  "document_type": "MASTER BILL OF LADING or HOUSE BILL OF LADING",
+  "document_type": "MASTER BILL OF LADING, HOUSE BILL OF LADING, or SHIPPING ADVICE",
   "has_prominent_carrier_logo": "true if prominent ocean carrier logo exists, else false (boolean)",
   "bl_type": "ORIGINAL or SEA WAYBILL (resolved value only, not raw text)",
   "reference_number": "B/L OR WAYBILL NUMBER (CRITICAL: If a carrier SCAC prefix like 'MAEU' is printed separately near the digits, COMBINE them e.g. MAEU293961175)",
@@ -970,6 +975,7 @@ REF_PREFIX_TO_CARRIER = {
     "ONEY": ("ONE",         "ONEY"),
     "EGLV": ("EVERGREEN",   "EGLV"),
     "YMLU": ("YANG MING",   "YMJA"),
+    "YMJA": ("YANG MING",   "YMJA"),
     "ZIMU": ("ZIM",         "ZIMU"),
     "SUDU": ("HAMBURG SUD", "SUDU"),
     "HDMU": ("HMM",         "HDMU"),
@@ -1015,6 +1021,26 @@ def _fix_carrier_code(data):
 
     data["carrier_name"] = name
     data["carrier_code"] = code or name
+
+    # 3. MBL Reference Number SCAC Prepending
+    doc_type = (data.get("document_type") or "").upper()
+    is_mbl = "MASTER" in doc_type
+    ref = (data.get("reference_number") or "").upper().strip()
+    
+    if is_mbl and ref and code:
+        import re
+        # If the reference number starts with a digit, it lacks a carrier prefix.
+        if re.match(r'^\d', ref):
+            scac_prefix = None
+            if re.match(r'^[A-Z]{4}$', code):
+                scac_prefix = code
+            elif code == "HAPAG LLOYD":
+                scac_prefix = "HLCU"
+            
+            if scac_prefix:
+                data["reference_number"] = scac_prefix + ref
+                log.info("Prepended SCAC prefix to MBL reference: %s -> %s", ref, data["reference_number"])
+
     return data
 
 
