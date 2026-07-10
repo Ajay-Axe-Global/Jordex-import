@@ -2102,7 +2102,7 @@ SECTION 2 — "Basic Information: Original B/L" TABLE:
   KEY FIELDS TO EXTRACT:
     pol = Port of Loading city (strip terminal name and country code)
     pod = Port of Discharge city (strip country code)
-    etd = Estimated On Board Date (this is the loading/departure date)
+    etd = Estimated On Board Date (this is the loading/departure date). CRITICAL: ALWAYS ignore "Price Calculation Date" completely. Do not use it for anything.
     Place of Receipt = potential pre-carriage origin (compare with POL)
     Place of Delivery = potential on-carriage destination (compare with POD)
 
@@ -2230,38 +2230,36 @@ CONVERSION METHOD:
 EVERGREEN VESSEL + VOYAGE FORMAT (CRITICAL)
 ═══════════════════════════════════════════════════════════════
 
-Evergreen uses a UNIQUE vessel/voyage format:
+Evergreen uses a UNIQUE vessel/voyage format with a 4-digit route number in the middle:
   "EVER VERT 2080-019N"
   "EVER ART 1407-015W"
   "EVER GLOBE 2082-022E"
-  "EVER GLORY 2080-020N"
-  "EVER DECENT 1688-044W"
+  "ARKADIA 1270-152N"
+  "EVER ARIA 1410-015W"
 
 SPLITTING RULE:
-  The format is: VESSEL_NAME ROUTE_NUMBER-VOYAGE_CODE
-  Split on the LAST HYPHEN in the combined string.
-  Everything BEFORE the last hyphen = vessel name (including route number)
-  Everything AFTER the last hyphen = voyage code
+  The format is: VESSEL_NAME ROUTENUMBER-VOYAGE_CODE
+  You must completely DROP the 4-digit route number.
+  vessel = the name BEFORE the 4-digit route number
+  voyage = everything AFTER the hyphen
 
-  "EVER VERT 2080-019N"    → vessel = "EVER VERT 2080",   voyage = "019N"
-  "EVER ART 1407-015W"     → vessel = "EVER ART 1407",    voyage = "015W"
-  "EVER GLOBE 2082-022E"   → vessel = "EVER GLOBE 2082",  voyage = "022E"
-  "EVER DECENT 1688-044W"  → vessel = "EVER DECENT 1688", voyage = "044W"
+  "EVER VERT 2080-019N"    → vessel = "EVER VERT",   voyage = "019N" (Ignore the '2080' route number)
+  "EVER ART 1407-015W"     → vessel = "EVER ART",    voyage = "015W"
+  "ARKADIA 1270-152N"      → vessel = "ARKADIA",     voyage = "152N"
+  "EVER ARIA 1410-015W"    → vessel = "EVER ARIA",   voyage = "015W"
 
   METHOD:
-    1. Find the LAST hyphen in the string
-    2. vessel = everything before that hyphen (trimmed)
-    3. voyage = everything after that hyphen (trimmed)
+    1. Look at the string: "ARKADIA 1270-152N"
+    2. Extract vessel: "ARKADIA" (strip the "1270")
+    3. Extract voyage: "152N"
 
-  CRITICAL: The route number (2080, 1407, etc.) is PART OF the vessel name.
-  Do NOT strip it. Do NOT put it in the voyage.
-    WRONG: vessel = "EVER VERT",      voyage = "2080-019N"  ← route number must stay with vessel
-    WRONG: vessel = "EVER VERT 2080", voyage = "2080-019N"  ← duplicated route number
-    WRONG: vessel = "EVER",           voyage = "VERT 2080-019N"  ← only split on LAST hyphen
+  CRITICAL: Do NOT include the route number (2080, 1407, 1270, 1410) in the vessel name or the voyage.
+    WRONG: vessel = "EVER VERT 2080"  ← route number should be dropped!
+    WRONG: voyage = "2080-019N" ← route number should be dropped!
 
   Voyage codes are typically 3-4 characters: digits + direction letter
     N = Northbound, S = Southbound, E = Eastbound, W = Westbound
-    Examples: 019N, 015W, 022E, 044W, 020N
+    Examples: 019N, 015W, 022E, 044W, 020N, 152N
 
 
 ═══════════════════════════════════════════════════════════════
@@ -2308,9 +2306,10 @@ TRANSSHIPMENT EXTRACTION RULES:
     voyage_in = voyage of vessel_in
     voyage_out = voyage of vessel_out
 
-  CRITICAL DATE FALLBACK: If only ONE date is visible for a transshipment port
-  (e.g., only a discharge date), use that date for BOTH eta AND etd.
-  Do NOT leave either as null if at least one date is known.
+  CRITICAL DATE HANDLING: If only ONE date is visible for a transshipment port in the Current Status (e.g., "Date: JUL-08-2026"):
+  - Set `etd` (departure date) to this date.
+  - Leave `eta` (arrival date) as null (empty).
+  - DO NOT duplicate the date. EVERGREEN DOES NOT PROVIDE AN ARRIVAL DATE FOR TRANSSHIPMENTS. ALWAYS LEAVE IT EMPTY.
 
 TRANSSHIPMENT PORT IDENTIFICATION:
   Common Evergreen transshipment hubs:
@@ -2444,11 +2443,11 @@ STEP-BY-STEP EXTRACTION:
 
   8. TRANSSHIPMENT: Status says "waiting for transshipping at KAOHSIUNG (TW)"
      → transshipment port = "Kaohsiung"
-     → vessel_in = "EVER VERT 2080" (brought container to Kaohsiung)
-     → vessel_out = "EVER ART 1407" (will take container from Kaohsiung)
+     → vessel_in = "EVER VERT" (brought container to Kaohsiung, route 2080 dropped)
+     → vessel_out = "EVER ART" (will take container from Kaohsiung, route 1407 dropped)
      → voyage_in = "019N", voyage_out = "015W"
-     → eta at Kaohsiung = "04-07-2026" (discharge date from Current Status Date column)
-     → etd at Kaohsiung = "04-07-2026" (only one date known, use same for both)
+     → etd at Kaohsiung = "04-07-2026" (single date provided in Current Status)
+     → eta at Kaohsiung = null (leave empty for Evergreen transshipment)
 
   9. PRE-CARRIAGE: Place of Receipt = "MANILA (NORTH PORT)" vs POL = "Manila"
      → Same city → pre_carriage = []
@@ -2470,39 +2469,39 @@ CORRECT JSON:
   "pol": "Manila",
   "pol_terminal": null,
   "etd": "02-07-2026",
-  "loaded_vessel": "EVER VERT 2080",
+  "loaded_vessel": "EVER VERT",
   "loaded_voyage": "019N",
   "pod": "Rotterdam",
   "pod_terminal": null,
   "eta": "05-08-2026",
-  "arrival_vessel": "EVER ART 1407",
+  "arrival_vessel": "EVER ART",
   "arrival_voyage": "015W",
   "direct": false,
   "transshipments": [
     {
       "port": "Kaohsiung",
       "terminal": null,
-      "eta": "04-07-2026",
+      "eta": null,
       "etd": "04-07-2026",
-      "vessel_in": "EVER VERT 2080",
+      "vessel_in": "EVER VERT",
       "voyage_in": "019N",
-      "vessel_out": "EVER ART 1407",
+      "vessel_out": "EVER ART",
       "voyage_out": "015W"
     }
   ],
   "pre_carriage": [],
   "carrier_on_carriage": [],
   "all_events": [
-    {"date": "02-07-2026", "location": "Manila", "event": "Loaded on board", "vessel": "EVER VERT 2080", "voyage": "019N", "terminal": null},
-    {"date": "04-07-2026", "location": "Kaohsiung", "event": "Discharged from vessel, waiting for transshipment", "vessel": "EVER VERT 2080", "voyage": "019N", "terminal": null},
-    {"date": "05-08-2026", "location": "Rotterdam", "event": "Estimated Arrival", "vessel": "EVER ART 1407", "voyage": "015W", "terminal": null}
+    {"date": "02-07-2026", "location": "Manila", "event": "Loaded on board", "vessel": "EVER VERT", "voyage": "019N", "terminal": null},
+    {"date": "04-07-2026", "location": "Kaohsiung", "event": "Discharged from vessel, waiting for transshipment", "vessel": "EVER VERT", "voyage": "019N", "terminal": null},
+    {"date": "05-08-2026", "location": "Rotterdam", "event": "Estimated Arrival", "vessel": "EVER ART", "voyage": "015W", "terminal": null}
   ]
 }
 
 WRONG EXTRACTIONS TO AVOID:
   ✗ etd = "12-06-2026" — completely wrong. JUL-02-2026 = 02-07-2026
   ✗ eta = "29-07-2026" — fabricated. AUG-05-2026 = 05-08-2026
-  ✗ arrival_vessel = "EVER VERT 2080" — wrong. Plan Moves says EVER ART 1407
+  ✗ arrival_vessel = "EVER ART 1407" — wrong. Strip the "1407" route number.
   ✗ loaded_voyage = "2080-019N" — wrong split. Voyage is only "019N"
   ✗ direct = true — wrong. Two different vessels = transshipment
   ✗ transshipments = [] — wrong. Kaohsiung is explicitly mentioned as transshipment
@@ -2534,11 +2533,11 @@ EXTRACTION:
   pod = "Rotterdam"
   etd = "28-06-2026"   ← JUN-28-2026: JUN=06, day=28
   eta = "25-07-2026"   ← JUL-25-2026: JUL=07, day=25
-  loaded_vessel = "EVER GLOBE 2082"   ← from status text + last-hyphen split
+  loaded_vessel = "EVER GLOBE"   ← from status text, drop 2082
   loaded_voyage = "022E"
-  arrival_vessel = "EVER GLOBE 2082"  ← from Plan Moves + last-hyphen split
+  arrival_vessel = "EVER GLOBE"  ← from Plan Moves, drop 2082
   arrival_voyage = "022E"
-  direct = true   ← EVER GLOBE 2082 == EVER GLOBE 2082
+  direct = true   ← EVER GLOBE == EVER GLOBE
   transshipments = []
   container_type = "40HC"  ← "40'(HC)"
   pre_carriage = []   ← Shanghai == Shanghai
@@ -2610,11 +2609,11 @@ Container Moves (expanded):
 EXTRACTION:
   pol = "Chennai" (first "Loaded on board" with vessel)
   etd = "12-06-2026" (Vessel departure at Chennai, NOT Gate in date)
-  loaded_vessel = "EVER SHINE 2080", loaded_voyage = "019N"
+  loaded_vessel = "EVER SHINE", loaded_voyage = "019N"
 
   pod = "Felixstowe" (last vessel arrival)
   eta = "28-07-2026"
-  arrival_vessel = "EVER DECENT 1688", arrival_voyage = "044W"
+  arrival_vessel = "EVER DECENT", arrival_voyage = "044W"
 
   direct = false (EVER SHINE ≠ EVER DECENT, 3 different vessels)
 
@@ -2624,16 +2623,16 @@ EXTRACTION:
       "terminal": null,
       "eta": "16-06-2026",
       "etd": "21-06-2026",
-      "vessel_in": "EVER SHINE 2080", "voyage_in": "019N",
-      "vessel_out": "EVER GLOBE 2082", "voyage_out": "022E"
+      "vessel_in": "EVER SHINE", "voyage_in": "019N",
+      "vessel_out": "EVER GLOBE", "voyage_out": "022E"
     },
     {
       "port": "Colombo",
       "terminal": null,
       "eta": "28-06-2026",
       "etd": "03-07-2026",
-      "vessel_in": "EVER GLOBE 2082", "voyage_in": "022E",
-      "vessel_out": "EVER DECENT 1688", "voyage_out": "044W"
+      "vessel_in": "EVER GLOBE", "voyage_in": "022E",
+      "vessel_out": "EVER DECENT", "voyage_out": "044W"
     }
   ]
 
@@ -2667,9 +2666,9 @@ Before returning your JSON, verify:
   Re-check: JUL = 07 (not 06!), AUG = 08 (not 05!), JUN = 06, MAY = 05
   Double-check by reading the month abbreviation letter by letter.
 
-□ VESSEL SPLITTING: Split on LAST HYPHEN only.
-  Vessel name includes the route number (e.g., "EVER ART 1407").
-  Voyage is after the last hyphen (e.g., "015W").
+□ VESSEL SPLITTING: Drop the 4-digit route number completely.
+  Vessel name is everything BEFORE the route number (e.g., "EVER ART").
+  Voyage is after the hyphen (e.g., "015W").
 
 □ TRANSSHIPMENT: If loaded_vessel ≠ arrival_vessel → direct = false
   AND transshipments must not be empty.

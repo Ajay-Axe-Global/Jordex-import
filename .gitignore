@@ -23,5 +23,6 @@ Screenshots/
 session_data/
 Shipments
 data/token.json
+token.json
 session_import/
 session_update/

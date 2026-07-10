@@ -4,6 +4,10 @@ jordex/scraper.py — Autonomous scrape orchestrator
 Manages the scrape queue: opens each OI, scrapes all tabs,
 runs AI comparison, saves results.
 
+v2 CHANGES:
+  - LCL detection: checks load type BEFORE opening OI, skips scrape for LCL
+  - Uses detect_load_type() from the shipment list row
+
 Usage:
     from jordex.scraper import (
         run_scrape_queue, scrape_one_item,
@@ -59,6 +63,130 @@ def get_status() -> dict:
     return dict(process_status)
 
 
+# ─── LCL Detection ───────────────────────────────────────────────────
+
+def detect_load_type(page: Page, oi: str) -> str:
+    """
+    Detect FCL or LCL from the shipment list row BEFORE clicking into the OI.
+
+    Reads from the load type badge in the list row. The selector is:
+        .mf-l-simple-container .mf-l-mode-text span
+
+    Must be called AFTER the OI appears in the search results table
+    (i.e. after typing the OI number in search and waiting for results).
+
+    Returns: "FCL", "LCL", or "" if undetectable.
+    """
+    try:
+        # Type OI in search box to filter the list
+        search_filled = page.evaluate("""(oi) => {
+            // Find the search input in the shipments table header
+            const inputs = [...document.querySelectorAll('input')]
+                .filter(i => i.offsetParent !== null &&
+                    (i.placeholder || '').toLowerCase().includes('search'));
+            if (inputs.length === 0) {
+                // Try the main search bar
+                const mainSearch = document.querySelector('.el-input__inner[placeholder*="Search"]') ||
+                                   document.querySelector('input[placeholder*="search"]');
+                if (mainSearch) {
+                    mainSearch.focus();
+                    mainSearch.value = '';
+                    const setter = Object.getOwnPropertyDescriptor(
+                        window.HTMLInputElement.prototype, 'value').set;
+                    setter.call(mainSearch, oi);
+                    mainSearch.dispatchEvent(new Event('input', {bubbles: true}));
+                    mainSearch.dispatchEvent(new Event('change', {bubbles: true}));
+                    return true;
+                }
+                return false;
+            }
+            const inp = inputs[0];
+            inp.focus();
+            const setter = Object.getOwnPropertyDescriptor(
+                window.HTMLInputElement.prototype, 'value').set;
+            setter.call(inp, oi);
+            inp.dispatchEvent(new Event('input', {bubbles: true}));
+            inp.dispatchEvent(new Event('change', {bubbles: true}));
+            return true;
+        }""", oi)
+
+        if not search_filled:
+            log.warning("detect_load_type: could not fill search for %s", oi)
+            return ""
+
+        # Wait for table to refresh
+        page.wait_for_timeout(2000)
+        try:
+            page.locator(".el-loading-mask").wait_for(state="hidden", timeout=5000)
+        except:
+            pass
+        page.wait_for_timeout(1000)
+
+        # Read load type from the visible row
+        load_type = page.evaluate("""(oi) => {
+            // Strategy 1: Find the specific row containing this OI and read its mode text
+            const rows = document.querySelectorAll('.el-table__row, tr');
+            for (const row of rows) {
+                const rowText = (row.innerText || '').trim();
+                if (rowText.includes(oi)) {
+                    const modeEl = row.querySelector('.mf-l-mode-text span');
+                    if (modeEl) return modeEl.textContent.trim();
+                }
+            }
+
+            // Strategy 2: Global selector (works when only one row visible after search)
+            const el = document.querySelector('.mf-l-simple-container .mf-l-mode-text span');
+            if (el) return el.textContent.trim();
+
+            // Strategy 3: Look for FCL/LCL text in any mode indicator
+            const modeEls = document.querySelectorAll('.mf-l-mode-text span, .mode-text span');
+            for (const m of modeEls) {
+                const t = (m.textContent || '').trim().toUpperCase();
+                if (t === 'FCL' || t === 'LCL') return t;
+            }
+
+            return '';
+        }""", oi) or ""
+
+        result = load_type.strip().upper()
+        log.info("detect_load_type(%s) = '%s'", oi, result)
+        return result
+
+    except Exception as e:
+        log.warning("detect_load_type failed for %s: %s", oi, str(e)[:120])
+        return ""
+
+
+def _mark_as_lcl(oi: str, folder: str):
+    """Mark an OI as LCL in queue, tracker, and database. No scrape needed."""
+    _log("running", f"{oi}: LCL shipment — skipping scrape, marking as LCL.")
+
+    # Update queue.json
+    try:
+        from workers.queue_manager import update_item_status
+        update_item_status(folder, "lcl")
+    except Exception as e:
+        log.warning("LCL queue update failed for %s: %s", oi, e)
+
+    # Update tracker
+    try:
+        from workers.queue_manager import load_tracker, update_tracker
+        tracker = load_tracker()
+        for k, v in tracker.items():
+            if v.get("folder") == folder:
+                update_tracker(k, status="lcl")
+                break
+    except Exception as e:
+        log.warning("LCL tracker update failed for %s: %s", oi, e)
+
+    # Update SQLite
+    try:
+        from services.db import upsert_oi
+        upsert_oi(oi, status="lcl", scraped_at=datetime.now().isoformat())
+    except Exception as e:
+        log.debug("LCL SQLite update failed for %s: %s", oi, e)
+
+
 # ─── Data loaders ─────────────────────────────────────────────────────
 
 def _load_extraction(folder_name: str) -> dict:
@@ -72,7 +200,6 @@ def _load_extraction(folder_name: str) -> dict:
         if f.suffix != ".json":
             continue
         try:
-            # Skip the merged HBL_ALL.json generated by scraper to prevent loading a list of lists
             if name_upper == "HBL_ALL":
                 continue
             with open(f, "r", encoding="utf-8") as fh:
@@ -139,7 +266,6 @@ def _merge_hbl_containers(hbl_list: list, mbl: dict = None) -> dict:
                 "Multi-HBL merge: all %d HBL container(s) found in MBL → using MBL cargo data",
                 len(hbl_container_nos),
             )
-            # Collect HBL reference numbers (deduplicated, order-preserved)
             refs = list(dict.fromkeys(
                 h.get("reference_number", "") for h in hbl_list
                 if h.get("reference_number")
@@ -155,20 +281,14 @@ def _merge_hbl_containers(hbl_list: list, mbl: dict = None) -> dict:
             result["_hbl_refs"] = refs
             result["reference_number"] = "/".join(refs)
 
-            # ── Enrich goods_description from HBLs ───────────────────────
-            # MBL descriptions are always generic ("fcl / fcl / 40hq" etc).
-            # Real product descriptions live only in HBLs. Build a per-
-            # container description map from all HBLs, then overlay onto
-            # the MBL container entries.
             _GENERIC_LINE_TOKENS = {
                 "fcl", "lcl", "40hq", "40gp", "20gp", "40hc", "40rf", "40rh",
                 "part of", "cy-cy", "cy/cy", "shipper's load", "said to contain",
                 "s.t.c", "clean on board", "freight", "po nbr", "po number",
             }
-            _PO_PATTERN = re.compile(r'^[a-z0-9]{5,12}[a-z]$')   # e.g. 143499a, 140040a
+            _PO_PATTERN = re.compile(r'^[a-z0-9]{5,12}[a-z]$')
 
             def _clean_desc_lines(desc: str) -> str:
-                """Keep only product-name lines; strip PO numbers and generic phrases."""
                 good_lines = []
                 for line in desc.splitlines():
                     s = line.strip().lower()
@@ -176,12 +296,12 @@ def _merge_hbl_containers(hbl_list: list, mbl: dict = None) -> dict:
                         continue
                     if any(tok in s for tok in _GENERIC_LINE_TOKENS):
                         continue
-                    if _PO_PATTERN.match(s):   # looks like a PO code (e.g. 143499a)
+                    if _PO_PATTERN.match(s):
                         continue
                     good_lines.append(line.strip())
                 return "\n".join(good_lines)
 
-            hbl_desc_map: dict[str, list] = {}   # cno → [cleaned_desc, ...]
+            hbl_desc_map: dict[str, list] = {}
             for hbl in hbl_list:
                 for c in hbl.get("containers", []):
                     cno = (c.get("container_no") or "").strip()
@@ -212,7 +332,7 @@ def _merge_hbl_containers(hbl_list: list, mbl: dict = None) -> dict:
         len(hbl_list),
     )
     merged = dict(hbl_list[0])
-    container_map = {}  # cno → accumulated entry
+    container_map = {}
 
     for hbl in hbl_list:
         for c in hbl.get("containers", []):
@@ -234,7 +354,6 @@ def _merge_hbl_containers(hbl_list: list, mbl: dict = None) -> dict:
             try: entry["_volume"] += float(strip_units(str(c.get("measurement") or "0")))
             except: pass
 
-            # Merge goods descriptions — keep unique non-empty values
             desc = (c.get("goods_description") or "").strip()
             if desc and desc not in entry["_descs"]:
                 entry["_descs"].append(desc)
@@ -285,7 +404,12 @@ def _load_all_tracking_data(oi: str) -> dict:
 # ─── Scrape one item ──────────────────────────────────────────────────
 
 def scrape_one_item(page: Page, item: dict) -> bool:
-    """Open OI, scrape all tabs, enrich parties, save system_data + comparison."""
+    """Open OI, scrape all tabs, enrich parties, save system_data + comparison.
+
+    v2 CHANGES:
+      - LCL detection: checks load type from the list row BEFORE opening.
+        If LCL → marks status as "lcl" and skips all scraping.
+    """
     oi = item["oi_number"]
     folder = item["folder"]
     process_status["current_oi"] = oi
@@ -294,21 +418,30 @@ def scrape_one_item(page: Page, item: dict) -> bool:
 
     _log("running", f"{oi}: Starting autonomous scrape...")
 
+    # ══════════════════════════════════════════════════════════════
+    #  NEW: LCL DETECTION — check load type BEFORE opening OI
+    # ══════════════════════════════════════════════════════════════
+    load_type = detect_load_type(page, oi)
+    if load_type == "LCL":
+        _mark_as_lcl(oi, folder)
+        item["status"] = "lcl"
+        return True  # not an error — just skipped
+
+    if load_type:
+        log.info("%s: Load type = %s — proceeding with scrape", oi, load_type)
+    else:
+        log.info("%s: Load type undetected — proceeding with scrape (assuming FCL)", oi)
+
+    # ══════════════════════════════════════════════════════════════
+
     # Load extraction data
     ext = _load_extraction(folder)
     hbl_list = ext.get("hbl") or []
     mbl = ext.get("mbl") or {}
     if len(hbl_list) > 1:
         hbl_data = _merge_hbl_containers(hbl_list, mbl=mbl)
-        # Use the merged result for AI comparison — NOT the raw hbl_list.
-        # hbl_data is either MBL data (Case 2: all containers subset of MBL)
-        # or the summed HBL data (Case 3: partial/no MBL). Either way it has
-        # the correct per-container totals. Passing raw hbl_list caused AI
-        # to pick values from whichever individual HBL it read first.
-        # Pass raw list so AI sees each HBL's individual reference_number + parties
         hbl_for_ai = hbl_list
         try:
-            # Still write HBL_ALL.json for audit/debug purposes
             hbl_all_path = cfg.SHIPMENTS_DIR / folder / "json" / "HBL_ALL.json"
             hbl_all_path.parent.mkdir(parents=True, exist_ok=True)
             with open(hbl_all_path, "w", encoding="utf-8") as f:
@@ -364,7 +497,6 @@ def scrape_one_item(page: Page, item: dict) -> bool:
         routing_count = len(comparison.get("Routing") or [])
         _log("running", f"{oi}: Comparison saved ({comparison.get('mismatch_count', 0)} mismatches, {routing_count} routing container(s)).")
 
-        # ── Update OI status in SQLite (non-critical) ──────────────
         try:
             from services.db import upsert_oi, compute_oi_status
             oi_status = compute_oi_status(comparison)
@@ -383,7 +515,6 @@ def scrape_one_item(page: Page, item: dict) -> bool:
 
     except Exception as e:
         _log("error", f"{oi}: Comparison failed: {e}")
-        # Log failed OI as scraped (comparison errored, not completed)
         try:
             from services.db import upsert_oi
             upsert_oi(oi, status='scraped', has_comparison=0, scraped_at=datetime.now().isoformat())
@@ -437,8 +568,10 @@ def run_scrape_queue(page: Page):
 
         try:
             success = scrape_one_item(page, item)
-            item["status"] = "scraped" if success else "scrape_failed"
-            _log("running", f"{oi}: {'Scraped' if success else 'Failed'} ({i+1}/{len(pending)})")
+            # item["status"] is set inside scrape_one_item for LCL
+            if item.get("status") != "lcl":
+                item["status"] = "scraped" if success else "scrape_failed"
+            _log("running", f"{oi}: {item['status'].upper()} ({i+1}/{len(pending)})")
         except Exception as e:
             item["status"] = "scrape_failed"
             _log("running", f"{oi}: Error — {str(e)[:120]}")
@@ -503,7 +636,6 @@ def _persistent_scraper_loop():
     _log("running", "Persistent scraper: opening browser...")
 
     try:
-        # Retry login up to 5 times with increasing delay (handles network blips)
         success = False
         for login_attempt in range(1, 6):
             if _scraper_stop.is_set():
@@ -531,7 +663,6 @@ def _persistent_scraper_loop():
 
         apply_zoom(page)
 
-        # Navigate to shipments and set filter once
         page.goto(cfg.JORDEX_OCEAN_URL, wait_until="load", timeout=30000)
         page.wait_for_timeout(3000)
         apply_zoom(page)
@@ -544,12 +675,10 @@ def _persistent_scraper_loop():
         _log("running", "Persistent scraper: ready, watching queue...")
 
         while not _scraper_stop.is_set():
-            # Check queue for pending items
             queue = load_queue()
             pending = [q for q in queue if q.get("status") == "pending"]
 
             if not pending:
-                # No work — wait and check again
                 _scraper_stop.wait(SCRAPER_POLL_INTERVAL)
                 continue
 
@@ -559,7 +688,6 @@ def _persistent_scraper_loop():
             process_status["current_oi"] = oi
             process_status["progress"] += 1
 
-            # Navigate to shipments list before each scrape
             try:
                 page.goto(cfg.JORDEX_OCEAN_URL, wait_until="load", timeout=30000)
                 page.wait_for_timeout(3000)
@@ -580,14 +708,17 @@ def _persistent_scraper_loop():
                 _log("running", f"Navigation error: {e}")
                 continue
 
-            # Scrape
             try:
                 success = scrape_one_item(page, item)
-                item["status"] = "scraped" if success else "scrape_failed"
-                _log("running", f"{oi}: {'Scraped' if success else 'Failed'}")
-                if success:
+                if item.get("status") != "lcl":
+                    item["status"] = "scraped" if success else "scrape_failed"
+                _log("running", f"{oi}: {item['status'].upper()}")
+                if success and item["status"] != "lcl":
                     from workers.queue_manager import add_log
                     add_log("SCRAPE", f"{oi} scraped successfully")
+                elif item["status"] == "lcl":
+                    from workers.queue_manager import add_log
+                    add_log("SCRAPE", f"{oi} is LCL — skipped")
             except Exception as e:
                 item["status"] = "scrape_failed"
                 _log("running", f"{oi}: Error — {str(e)[:120]}")
@@ -596,8 +727,6 @@ def _persistent_scraper_loop():
                     break
 
             save_queue(queue)
-
-            # Brief pause before checking queue again
             page.wait_for_timeout(2000)
 
     except Exception as e:
@@ -633,7 +762,6 @@ def _on_demand_scraper_loop():
             _scraper_stop.wait(SCRAPER_POLL_INTERVAL)
             continue
 
-        # Pending items found — open browser
         _log("running", f"On-demand scraper: {len(pending)} pending — opening browser...")
         browser_open = False
         page = None
@@ -683,17 +811,24 @@ def _on_demand_scraper_loop():
                     except: pass
 
                     success = scrape_one_item(page, item)
-                    item["status"] = "scraped" if success else "scrape_failed"
-                    _log("running", f"{oi}: {'Scraped' if success else 'Failed'}")
-                    if success:
+                    if item.get("status") != "lcl":
+                        item["status"] = "scraped" if success else "scrape_failed"
+                    _log("running", f"{oi}: {item['status'].upper()}")
+
+                    if success and item["status"] != "lcl":
                         from workers.queue_manager import add_log
                         add_log("SCRAPE", f"{oi} scraped successfully")
+                    elif item["status"] == "lcl":
+                        from workers.queue_manager import add_log
+                        add_log("SCRAPE", f"{oi} is LCL — skipped")
 
                     try:
                         from services.db import upsert_oi, compute_oi_status
                         from datetime import datetime
-                        if success:
-                            import json
+                        if item["status"] == "lcl":
+                            # Already handled in _mark_as_lcl
+                            pass
+                        elif success:
                             comp_path = cfg.SHIPMENTS_DIR / oi / "json" / "Comparison_Result.json"
                             comp_data = {}
                             if comp_path.exists():
@@ -720,7 +855,6 @@ def _on_demand_scraper_loop():
         except Exception as e:
             _log("running", f"On-demand scraper error: {e}")
         finally:
-            # ALWAYS close browser after batch
             try: close_browser()
             except: pass
             _log("running", "On-demand scraper: browser closed, back to watching...")
