@@ -361,6 +361,22 @@ def run_extraction_cycle(app=None):
             sender_name, _ = parse_sender(from_raw)
 
             folder_name = extract_oi_number(subject) or f"MAIL_{msg_id[:12]}"
+            if folder_name.startswith("MAIL_"):
+                log.info("Skipping email %s — no OI found in subject", msg_id[:12])
+                from workers.queue_manager import update_tracker
+                update_tracker(
+                    msg_id,
+                    status="done",
+                    folder=folder_name,
+                    subject=subject,
+                    **{"from": sender_name},
+                    files=[],
+                    timestamp=datetime.now().isoformat(),
+                    extracted=False,
+                    error="No OI in subject"
+                )
+                continue
+
             worker_status["current_task"] = f"Processing {folder_name}..."
 
             # Create directories

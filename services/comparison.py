@@ -323,6 +323,8 @@ RULES:
   - If TRACKING ARRIVAL VESSEL is empty, set document_value to "(No tracking data)" and status to "MATCH".
   - source must be "tracking" for Vessel_Name.
 - CARGO: Match by Container_No. Qty/Weight/Volume: 1% tolerance. Normalize package types (CTN=Carton, PKG=Package).
+  - MULTIPLE HBLs WITH SAME CONTAINER: If the SAME Container_No appears across multiple HBLs, you MUST SUM their Qty, Total_Gross_Weight, and Volume to determine the final document_value.
+  - MISSING IN JORDEX: If a container exists in the documents (HBL/MBL) but is NOT in JORDEX CARGO, you MUST include it in the output with status="ADDED".
   - CONTAINER TYPE MATCHING: Be lenient. "40HQ" matches "40' high cube", "40GP" matches "40' container", "20GP" matches "20' container". As long as the base size (20/40/45) matches, consider it a MATCH. Do NOT output MISMATCH for standard vs high cube abbreviations.
 - COMPLIANCE: Compare customs_agent. ALWAYS set document_value to "Jordex Customs and Compliance B.V." (even if it's not present in the document). If the jordex_value is empty or does not contain "JORDEX", set status to "ADDED".
 - Keep jordex_value and document_value SHORT (max 80 chars) ONLY for non-party fields. Parties must show full address.

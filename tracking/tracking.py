@@ -3795,7 +3795,7 @@ def run_tracking_for_folder(folder_name: str, shipments_dir: str, add_log_fn=Non
         try:
             with open(jf) as f: d = json.load(f)
             dt = (d.get("document_type") or "").upper()
-            if "MASTER" in dt and not mbl_data: mbl_data = d
+            if ("MASTER" in dt or "SHIPPING ADVICE" in dt) and not mbl_data: mbl_data = d
             elif "HOUSE" in dt and not hbl_data: hbl_data = d
         except: pass
 

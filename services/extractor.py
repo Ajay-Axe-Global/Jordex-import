@@ -625,7 +625,12 @@ SCANNING INSTRUCTIONS — READ THE ENTIRE PDF, EVERY PAGE, EVERY LINE:
    the parenthesized value is ALWAYS a reference. The 4-letter+7-digit pattern after ")" is the container.
    Scan for this pattern even if it appears at the BOTTOM of the cargo section after whitespace.
 
-   Note This There in Anywere in The Page !.. Analazye all the Layout of the page and Extract A Detail.
+   SHIPPING ADVICE FORMAT:
+   "CMAU3193248 / J1630172 / 20GP /  / PKG - 2487 KGS - 15792.45 CBM - 27.999"
+   - Format: `Container / Seal / Type / ... / PkgType - PkgQty KGS - Weight CBM - Volume`
+   - container_no=CMAU3193248, seal_no=J1630172, container_type=20GP
+   - package_type=PKG, package_qty=2487
+   - gross_weight=15792.45 KGS, measurement=27.999 CBM
 
 3. SPACE-SEPARATED TABLE FORMAT:
    "TCKU7583148  40'HQ  ML-CN2255994  242 CARTONS  1558.400 KGS  33.707 CBM"
@@ -1053,6 +1058,10 @@ def _fix_document_type(data, pdf_path=""):
             (data.get("consignee") or "")[:30],
             (data.get("reference_number") or "")[:25],
             (data.get("carrier_name") or "")[:30])
+
+    if data.get("document_type") == "SHIPPING ADVICE":
+        log.info("Keeping document_type as SHIPPING ADVICE")
+        return data
 
     # Case 1: Jordex in consignee → standard MBL
     if "JORDEX" in consignee:

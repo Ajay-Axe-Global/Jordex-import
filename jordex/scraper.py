@@ -129,20 +129,21 @@ def detect_load_type(page: Page, oi: str) -> str:
             for (const row of rows) {
                 const rowText = (row.innerText || '').trim();
                 if (rowText.includes(oi)) {
-                    const modeEl = row.querySelector('.mf-l-mode-text span');
-                    if (modeEl) return modeEl.textContent.trim();
+                    const modeEl = row.querySelector('.mf-l-mode-text');
+                    if (modeEl) {
+                        const t = (modeEl.innerText || modeEl.textContent || '').toUpperCase();
+                        if (t.includes('FCL')) return 'FCL';
+                        if (t.includes('LCL')) return 'LCL';
+                    }
                 }
             }
 
-            // Strategy 2: Global selector (works when only one row visible after search)
-            const el = document.querySelector('.mf-l-simple-container .mf-l-mode-text span');
-            if (el) return el.textContent.trim();
-
-            // Strategy 3: Look for FCL/LCL text in any mode indicator
-            const modeEls = document.querySelectorAll('.mf-l-mode-text span, .mode-text span');
+            // Strategy 2: Look for FCL/LCL text in any mode indicator globally
+            const modeEls = document.querySelectorAll('.mf-l-mode-text, .mode-text');
             for (const m of modeEls) {
-                const t = (m.textContent || '').trim().toUpperCase();
-                if (t === 'FCL' || t === 'LCL') return t;
+                const t = (m.innerText || m.textContent || '').toUpperCase();
+                if (t.includes('FCL')) return 'FCL';
+                if (t.includes('LCL')) return 'LCL';
             }
 
             return '';

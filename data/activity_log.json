@@ -1,5 +1,390 @@
 [
   {
+    "timestamp": "2026-07-10T17:11:33.868043",
+    "action": "IMPORT",
+    "detail": "Update queued for OI2622417"
+  },
+  {
+    "timestamp": "2026-07-10T17:07:59.393257",
+    "action": "SCRAPE",
+    "detail": "OI2623105 scraped successfully"
+  },
+  {
+    "timestamp": "2026-07-10T17:05:42.503766",
+    "action": "SCRAPE",
+    "detail": "OI2623108 scraped successfully"
+  },
+  {
+    "timestamp": "2026-07-10T17:03:27.417014",
+    "action": "SCRAPE",
+    "detail": "OI2622417 scraped successfully"
+  },
+  {
+    "timestamp": "2026-07-10T17:01:14.667668",
+    "action": "SCRAPE",
+    "detail": "OI2619599 scraped successfully"
+  },
+  {
+    "timestamp": "2026-07-10T16:58:08.836481",
+    "action": "SCRAPE",
+    "detail": "OI2620014 scraped successfully"
+  },
+  {
+    "timestamp": "2026-07-10T16:55:44.224265",
+    "action": "SCRAPE",
+    "detail": "OI2618307 scraped successfully"
+  },
+  {
+    "timestamp": "2026-07-10T16:52:47.771943",
+    "action": "SCRAPE",
+    "detail": "OI2619190 scraped successfully"
+  },
+  {
+    "timestamp": "2026-07-10T16:45:06.082523",
+    "action": "TRACKING",
+    "detail": "[TRACKING] Done: MRKU3088046"
+  },
+  {
+    "timestamp": "2026-07-10T16:44:51.199471",
+    "action": "TRACKING",
+    "detail": "[TRACKING] Done: HASU4863958"
+  },
+  {
+    "timestamp": "2026-07-10T16:44:37.100954",
+    "action": "TRACKING",
+    "detail": "[TRACKING] Done: FFAU5977355"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:57.447867",
+    "action": "TRACKING",
+    "detail": "[TRACKING] Starting MAERSK / MRKU3088046"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:57.418001",
+    "action": "TRACKING",
+    "detail": "OI2623105: Tracking MRKU3088046"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:57.387135",
+    "action": "TRACKING",
+    "detail": "OI2623105: Carrier \u2192 'MAERSK' (from 'MAERSK')"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:57.320671",
+    "action": "TRACKING",
+    "detail": "OI2623105: starting tracking (MAERSK)"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:57.290674",
+    "action": "WORKER",
+    "detail": "Processed OI2623105: 2 PDFs"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:57.242909",
+    "action": "EXTRACTED",
+    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:57.211728",
+    "action": "EXTRACTED",
+    "detail": "MBL.json saved (MASTER BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:46.713295",
+    "action": "FILES",
+    "detail": "2 documents saved to OI2623105"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:41.954007",
+    "action": "TRACKING",
+    "detail": "[TRACKING] Starting MAERSK / HASU4863958"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:41.901933",
+    "action": "TRACKING",
+    "detail": "OI2623108: Tracking HASU4863958"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:41.870477",
+    "action": "TRACKING",
+    "detail": "OI2623108: Carrier \u2192 'MAERSK' (from 'MAERSK')"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:41.822086",
+    "action": "TRACKING",
+    "detail": "OI2623108: starting tracking (MAERSK)"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:41.791715",
+    "action": "WORKER",
+    "detail": "Processed OI2623108: 2 PDFs"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:41.745759",
+    "action": "EXTRACTED",
+    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:41.704454",
+    "action": "EXTRACTED",
+    "detail": "MBL.json saved (MASTER BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:40.554453",
+    "action": "WORKER",
+    "detail": "Auto-extraction stopping"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:34.100992",
+    "action": "FILES",
+    "detail": "2 documents saved to OI2623108"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:31.023870",
+    "action": "TRACKING",
+    "detail": "[TRACKING] Starting ONE / FFAU5977355"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:31.000858",
+    "action": "TRACKING",
+    "detail": "OI2619599: Tracking FFAU5977355"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:30.979958",
+    "action": "TRACKING",
+    "detail": "OI2619599: Carrier \u2192 'ONE' (from 'ONE')"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:30.940293",
+    "action": "TRACKING",
+    "detail": "OI2619599: starting tracking (ONE)"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:30.915348",
+    "action": "WORKER",
+    "detail": "Processed OI2619599: 2 PDFs"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:30.887872",
+    "action": "EXTRACTED",
+    "detail": "MBL.json saved (MASTER BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:30.859594",
+    "action": "EXTRACTED",
+    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:43:23.612427",
+    "action": "FILES",
+    "detail": "2 documents saved to OI2619599"
+  },
+  {
+    "timestamp": "2026-07-10T16:42:27.238822",
+    "action": "TRACKING",
+    "detail": "[TRACKING] Done: FFAU5977355"
+  },
+  {
+    "timestamp": "2026-07-10T16:42:00.667961",
+    "action": "TRACKING",
+    "detail": "[TRACKING] Done: MIEU3076575"
+  },
+  {
+    "timestamp": "2026-07-10T16:41:19.275710",
+    "action": "TRACKING",
+    "detail": "[TRACKING] Starting ONE / FFAU5977355"
+  },
+  {
+    "timestamp": "2026-07-10T16:41:19.232292",
+    "action": "TRACKING",
+    "detail": "OI2619599: Tracking FFAU5977355"
+  },
+  {
+    "timestamp": "2026-07-10T16:41:19.191098",
+    "action": "TRACKING",
+    "detail": "OI2619599: Carrier \u2192 'ONE' (from 'ONE')"
+  },
+  {
+    "timestamp": "2026-07-10T16:41:19.104887",
+    "action": "TRACKING",
+    "detail": "OI2619599: starting tracking (ONE)"
+  },
+  {
+    "timestamp": "2026-07-10T16:41:19.058961",
+    "action": "WORKER",
+    "detail": "Processed OI2619599: 2 PDFs"
+  },
+  {
+    "timestamp": "2026-07-10T16:41:18.972309",
+    "action": "EXTRACTED",
+    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:41:18.949006",
+    "action": "EXTRACTED",
+    "detail": "MBL.json saved (MASTER BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:41:10.860562",
+    "action": "FILES",
+    "detail": "2 documents saved to OI2619599"
+  },
+  {
+    "timestamp": "2026-07-10T16:41:03.734079",
+    "action": "WORKER",
+    "detail": "MAIL_19f4bb865a5e: queued without tracking (CMA CGM)"
+  },
+  {
+    "timestamp": "2026-07-10T16:41:03.691259",
+    "action": "WORKER",
+    "detail": "Processed MAIL_19f4bb865a5e: 3 PDFs"
+  },
+  {
+    "timestamp": "2026-07-10T16:41:03.644747",
+    "action": "EXTRACTED",
+    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:41:03.616063",
+    "action": "EXTRACTED",
+    "detail": "MBL.json saved (MASTER BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:41:03.578815",
+    "action": "DOC",
+    "detail": "00041 DN AGENT.pdf is 'DEBIT NOTE' (non-BL)"
+  },
+  {
+    "timestamp": "2026-07-10T16:40:54.112699",
+    "action": "FILES",
+    "detail": "3 documents saved to MAIL_19f4bb865a5e"
+  },
+  {
+    "timestamp": "2026-07-10T16:40:46.973790",
+    "action": "TRACKING",
+    "detail": "[TRACKING] Starting MAERSK / MIEU3076575"
+  },
+  {
+    "timestamp": "2026-07-10T16:40:46.947744",
+    "action": "TRACKING",
+    "detail": "OI2622417: Tracking MIEU3076575"
+  },
+  {
+    "timestamp": "2026-07-10T16:40:46.922214",
+    "action": "TRACKING",
+    "detail": "OI2622417: Carrier \u2192 'MAERSK' (from 'MAERSK')"
+  },
+  {
+    "timestamp": "2026-07-10T16:40:46.878700",
+    "action": "TRACKING",
+    "detail": "OI2622417: starting tracking (MAERSK)"
+  },
+  {
+    "timestamp": "2026-07-10T16:40:46.841818",
+    "action": "WORKER",
+    "detail": "Processed OI2622417: 2 PDFs"
+  },
+  {
+    "timestamp": "2026-07-10T16:40:46.818444",
+    "action": "EXTRACTED",
+    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:40:46.789506",
+    "action": "EXTRACTED",
+    "detail": "MBL.json saved (MASTER BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:40:35.800114",
+    "action": "FILES",
+    "detail": "2 documents saved to OI2622417"
+  },
+  {
+    "timestamp": "2026-07-10T16:38:28.657425",
+    "action": "WORKER",
+    "detail": "OI2620014: queued without tracking (OOCL)"
+  },
+  {
+    "timestamp": "2026-07-10T16:38:28.617484",
+    "action": "WORKER",
+    "detail": "Processed OI2620014: 3 PDFs"
+  },
+  {
+    "timestamp": "2026-07-10T16:38:28.573910",
+    "action": "EXTRACTED",
+    "detail": "MBL.json saved (MASTER BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:38:28.538988",
+    "action": "EXTRACTED",
+    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:38:05.195493",
+    "action": "FILES",
+    "detail": "3 documents saved to OI2620014"
+  },
+  {
+    "timestamp": "2026-07-10T16:37:59.911504",
+    "action": "WORKER",
+    "detail": "OI2618307: queued without tracking (OOCL)"
+  },
+  {
+    "timestamp": "2026-07-10T16:37:59.868891",
+    "action": "WORKER",
+    "detail": "Processed OI2618307: 3 PDFs"
+  },
+  {
+    "timestamp": "2026-07-10T16:37:59.809127",
+    "action": "EXTRACTED",
+    "detail": "MBL.json saved (MASTER BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:37:59.766754",
+    "action": "EXTRACTED",
+    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:37:40.831283",
+    "action": "WORKER",
+    "detail": "OI2619190: queued without tracking (OOCL)"
+  },
+  {
+    "timestamp": "2026-07-10T16:37:38.882183",
+    "action": "FILES",
+    "detail": "3 documents saved to OI2618307"
+  },
+  {
+    "timestamp": "2026-07-10T16:37:35.120749",
+    "action": "WORKER",
+    "detail": "Processed OI2619190: 3 PDFs"
+  },
+  {
+    "timestamp": "2026-07-10T16:37:35.087399",
+    "action": "EXTRACTED",
+    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:37:35.059889",
+    "action": "EXTRACTED",
+    "detail": "MBL.json saved (MASTER BILL OF LADING)"
+  },
+  {
+    "timestamp": "2026-07-10T16:37:13.994721",
+    "action": "FILES",
+    "detail": "3 documents saved to OI2619190"
+  },
+  {
+    "timestamp": "2026-07-10T16:37:06.822576",
+    "action": "WORKER",
+    "detail": "Auto-extraction started"
+  },
+  {
+    "timestamp": "2026-07-10T15:21:00.064800",
+    "action": "FILES",
+    "detail": "2 documents saved to OI2623109"
+  },
+  {
     "timestamp": "2026-07-09T17:15:01.723079",
     "action": "SCRAPE",
     "detail": "OI2619910 scraped successfully"
@@ -2113,390 +2498,5 @@
     "timestamp": "2026-07-07T13:57:40.519935",
     "action": "TRACKING",
     "detail": "OI2621044: starting tracking (HAPAG-LLOYD)"
-  },
-  {
-    "timestamp": "2026-07-07T13:57:37.215060",
-    "action": "EXTRACTED",
-    "detail": "MBL.json saved (MASTER BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-07-07T13:57:37.180019",
-    "action": "EXTRACTED",
-    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-07-07T13:57:37.141672",
-    "action": "DOC",
-    "detail": "doc11167220260617164440.pdf is 'COMMERCIAL INVOICE' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T13:57:37.109244",
-    "action": "DOC",
-    "detail": "171 Packing List.pdf is 'PACKING LIST' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T13:57:37.076727",
-    "action": "DOC",
-    "detail": "171 Invoice.pdf is 'COMMERCIAL INVOICE' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T13:57:08.851711",
-    "action": "FILES",
-    "detail": "5 documents saved to OI2621044"
-  },
-  {
-    "timestamp": "2026-07-07T13:55:43.004895",
-    "action": "TRACKING",
-    "detail": "[TRACKING] Failed: Tracking failed after 3 attempts: HLBU1442383"
-  },
-  {
-    "timestamp": "2026-07-07T13:51:46.856871",
-    "action": "SCRAPE",
-    "detail": "OI2621044 scraped successfully"
-  },
-  {
-    "timestamp": "2026-07-07T13:48:52.637744",
-    "action": "TRACKING",
-    "detail": "[TRACKING] Starting HAPAG / HLBU1442383"
-  },
-  {
-    "timestamp": "2026-07-07T13:48:52.601869",
-    "action": "TRACKING",
-    "detail": "OI2621044: Tracking HLBU1442383"
-  },
-  {
-    "timestamp": "2026-07-07T13:48:52.471690",
-    "action": "TRACKING",
-    "detail": "OI2621044: Carrier \u2192 'HAPAG' (from 'HAPAG-LLOYD')"
-  },
-  {
-    "timestamp": "2026-07-07T13:48:52.451101",
-    "action": "TRACKING",
-    "detail": "OI2621044: starting tracking (HAPAG-LLOYD)"
-  },
-  {
-    "timestamp": "2026-07-07T13:48:50.482298",
-    "action": "EXTRACTED",
-    "detail": "MBL.json saved (MASTER BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-07-07T13:48:50.456438",
-    "action": "EXTRACTED",
-    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-07-07T13:48:50.431923",
-    "action": "DOC",
-    "detail": "doc11167220260617164440.pdf is 'COMMERCIAL INVOICE' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T13:48:50.403458",
-    "action": "DOC",
-    "detail": "171 Packing List.pdf is 'PACKING LIST' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T13:48:50.381823",
-    "action": "DOC",
-    "detail": "171 Invoice.pdf is 'COMMERCIAL INVOICE' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T13:48:29.332074",
-    "action": "FILES",
-    "detail": "5 documents saved to OI2621044"
-  },
-  {
-    "timestamp": "2026-07-07T13:45:38.295302",
-    "action": "TRACKING",
-    "detail": "[TRACKING] Failed: Browser closed: HLBU1442383"
-  },
-  {
-    "timestamp": "2026-07-07T13:42:46.218337",
-    "action": "TRACKING",
-    "detail": "[TRACKING] Starting HAPAG / HLBU1442383"
-  },
-  {
-    "timestamp": "2026-07-07T13:42:46.191751",
-    "action": "TRACKING",
-    "detail": "OI2621044: Tracking HLBU1442383"
-  },
-  {
-    "timestamp": "2026-07-07T13:42:46.163214",
-    "action": "TRACKING",
-    "detail": "OI2621044: Carrier \u2192 'HAPAG' (from 'HAPAG-LLOYD')"
-  },
-  {
-    "timestamp": "2026-07-07T13:42:46.134723",
-    "action": "TRACKING",
-    "detail": "OI2621044: starting tracking (HAPAG-LLOYD)"
-  },
-  {
-    "timestamp": "2026-07-07T13:42:43.196342",
-    "action": "EXTRACTED",
-    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-07-07T13:42:43.168635",
-    "action": "EXTRACTED",
-    "detail": "MBL.json saved (MASTER BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-07-07T13:42:43.132911",
-    "action": "DOC",
-    "detail": "doc11167220260617164440.pdf is 'COMMERCIAL INVOICE' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T13:42:43.100501",
-    "action": "DOC",
-    "detail": "171 Packing List.pdf is 'PACKING LIST' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T13:42:43.069357",
-    "action": "DOC",
-    "detail": "171 Invoice.pdf is 'COMMERCIAL INVOICE' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T13:42:27.147929",
-    "action": "FILES",
-    "detail": "5 documents saved to OI2621044"
-  },
-  {
-    "timestamp": "2026-07-07T13:37:39.131639",
-    "action": "TRACKING",
-    "detail": "OI2621044: HLBU1442383 exception: Browser.close: Connection closed while reading from the driver"
-  },
-  {
-    "timestamp": "2026-07-07T13:37:38.517051",
-    "action": "TRACKING",
-    "detail": "[TRACKING] Failed: Browser closed: HLBU1442383"
-  },
-  {
-    "timestamp": "2026-07-07T13:36:42.740543",
-    "action": "TRACKING",
-    "detail": "[TRACKING] Starting HAPAG / HLBU1442383"
-  },
-  {
-    "timestamp": "2026-07-07T13:36:42.714148",
-    "action": "TRACKING",
-    "detail": "OI2621044: Tracking HLBU1442383"
-  },
-  {
-    "timestamp": "2026-07-07T13:36:42.688920",
-    "action": "TRACKING",
-    "detail": "OI2621044: Carrier \u2192 'HAPAG' (from 'HAPAG-LLOYD')"
-  },
-  {
-    "timestamp": "2026-07-07T13:36:42.658781",
-    "action": "TRACKING",
-    "detail": "OI2621044: starting tracking (HAPAG-LLOYD)"
-  },
-  {
-    "timestamp": "2026-07-07T13:36:40.522939",
-    "action": "EXTRACTED",
-    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-07-07T13:36:40.502117",
-    "action": "EXTRACTED",
-    "detail": "MBL.json saved (MASTER BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-07-07T13:36:40.478231",
-    "action": "DOC",
-    "detail": "171 Invoice.pdf is 'COMMERCIAL INVOICE' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T13:36:40.455147",
-    "action": "DOC",
-    "detail": "doc11167220260617164440.pdf is 'COMMERCIAL INVOICE' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T13:36:40.427990",
-    "action": "DOC",
-    "detail": "171 Packing List.pdf is 'PACKING LIST' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T13:36:02.459419",
-    "action": "FILES",
-    "detail": "5 documents saved to OI2621044"
-  },
-  {
-    "timestamp": "2026-07-07T13:06:47.493356",
-    "action": "SCRAPE",
-    "detail": "OI2621044 scraped successfully"
-  },
-  {
-    "timestamp": "2026-07-07T13:04:47.356681",
-    "action": "TRACKING",
-    "detail": "[TRACKING] Done: HLBU1442383"
-  },
-  {
-    "timestamp": "2026-07-07T13:03:48.709946",
-    "action": "TRACKING",
-    "detail": "[TRACKING] Starting HAPAG / HLBU1442383"
-  },
-  {
-    "timestamp": "2026-07-07T13:03:48.686742",
-    "action": "TRACKING",
-    "detail": "OI2621044: Tracking HLBU1442383"
-  },
-  {
-    "timestamp": "2026-07-07T13:03:48.664514",
-    "action": "TRACKING",
-    "detail": "OI2621044: Carrier \u2192 'HAPAG' (from 'HAPAG-LLOYD')"
-  },
-  {
-    "timestamp": "2026-07-07T13:03:48.568808",
-    "action": "TRACKING",
-    "detail": "OI2621044: starting tracking (HAPAG-LLOYD)"
-  },
-  {
-    "timestamp": "2026-07-07T13:03:48.477606",
-    "action": "EXTRACTED",
-    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-07-07T13:03:48.453356",
-    "action": "EXTRACTED",
-    "detail": "MBL.json saved (MASTER BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-07-07T13:03:48.426819",
-    "action": "DOC",
-    "detail": "171 Packing List.pdf is 'PACKING LIST' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T13:03:48.401355",
-    "action": "DOC",
-    "detail": "doc11167220260617164440.pdf is 'COMMERCIAL INVOICE' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T13:03:48.380431",
-    "action": "DOC",
-    "detail": "171 Invoice.pdf is 'COMMERCIAL INVOICE' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T13:03:30.148488",
-    "action": "FILES",
-    "detail": "5 documents saved to OI2621044"
-  },
-  {
-    "timestamp": "2026-07-07T13:01:51.422431",
-    "action": "SCRAPE",
-    "detail": "OI2620316 scraped successfully"
-  },
-  {
-    "timestamp": "2026-07-07T12:58:52.080512",
-    "action": "SCRAPE",
-    "detail": "OI2620321 scraped successfully"
-  },
-  {
-    "timestamp": "2026-07-07T12:58:00.056350",
-    "action": "WORKER",
-    "detail": "Auto-extraction stopping"
-  },
-  {
-    "timestamp": "2026-07-07T12:57:13.503862",
-    "action": "TRACKING",
-    "detail": "[TRACKING] Done: EGLV149604551223"
-  },
-  {
-    "timestamp": "2026-07-07T12:56:59.719791",
-    "action": "TRACKING",
-    "detail": "[TRACKING] Done: EGLV149604551134"
-  },
-  {
-    "timestamp": "2026-07-07T12:56:14.562334",
-    "action": "TRACKING",
-    "detail": "[TRACKING] Starting EVERGREEN / EGLV149604551223"
-  },
-  {
-    "timestamp": "2026-07-07T12:56:14.537343",
-    "action": "TRACKING",
-    "detail": "OI2620316: Tracking EGLV149604551223"
-  },
-  {
-    "timestamp": "2026-07-07T12:56:14.511928",
-    "action": "TRACKING",
-    "detail": "OI2620316: Using MBL EGLV149604551223 instead of Container for EVERGREEN tracking"
-  },
-  {
-    "timestamp": "2026-07-07T12:56:14.487750",
-    "action": "TRACKING",
-    "detail": "OI2620316: Carrier \u2192 'EVERGREEN' (from 'EVERGREEN')"
-  },
-  {
-    "timestamp": "2026-07-07T12:56:14.435660",
-    "action": "TRACKING",
-    "detail": "OI2620316: starting tracking (EVERGREEN)"
-  },
-  {
-    "timestamp": "2026-07-07T12:56:14.411912",
-    "action": "WORKER",
-    "detail": "Processed OI2620316: 3 PDFs"
-  },
-  {
-    "timestamp": "2026-07-07T12:56:14.387073",
-    "action": "EXTRACTED",
-    "detail": "MBL.json saved (MASTER BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-07-07T12:56:14.361952",
-    "action": "EXTRACTED",
-    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-07-07T12:56:14.335481",
-    "action": "DOC",
-    "detail": "DL26070065HK-DEBIT NOTE.pdf is 'DEBIT NOTE' (non-BL)"
-  },
-  {
-    "timestamp": "2026-07-07T12:56:05.466103",
-    "action": "FILES",
-    "detail": "3 documents saved to OI2620316"
-  },
-  {
-    "timestamp": "2026-07-07T12:55:56.130438",
-    "action": "TRACKING",
-    "detail": "[TRACKING] Starting EVERGREEN / EGLV149604551134"
-  },
-  {
-    "timestamp": "2026-07-07T12:55:56.098355",
-    "action": "TRACKING",
-    "detail": "OI2620321: Tracking EGLV149604551134"
-  },
-  {
-    "timestamp": "2026-07-07T12:55:56.066125",
-    "action": "TRACKING",
-    "detail": "OI2620321: Using MBL EGLV149604551134 instead of Container for EVERGREEN tracking"
-  },
-  {
-    "timestamp": "2026-07-07T12:55:56.037117",
-    "action": "TRACKING",
-    "detail": "OI2620321: Carrier \u2192 'EVERGREEN' (from 'EVERGREEN')"
-  },
-  {
-    "timestamp": "2026-07-07T12:55:56.003149",
-    "action": "TRACKING",
-    "detail": "OI2620321: starting tracking (EVERGREEN)"
-  },
-  {
-    "timestamp": "2026-07-07T12:55:47.938801",
-    "action": "WORKER",
-    "detail": "Processed OI2620321: 3 PDFs"
-  },
-  {
-    "timestamp": "2026-07-07T12:55:47.884475",
-    "action": "EXTRACTED",
-    "detail": "MBL.json saved (MASTER BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-07-07T12:55:47.847965",
-    "action": "EXTRACTED",
-    "detail": "HBL.json saved (HOUSE BILL OF LADING)"
-  },
-  {
-    "timestamp": "2026-07-07T12:55:47.815776",
-    "action": "DOC",
-    "detail": "DL26070066HK-DEBIT NOTE.pdf is 'DEBIT NOTE' (non-BL)"
   }
 ]

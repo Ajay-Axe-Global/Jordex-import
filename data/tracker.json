@@ -146,5 +146,117 @@
     ],
     "timestamp": "2026-07-09T17:08:01.866157",
     "extracted": true
+  },
+  "19f4bae3f4ec45ce": {
+    "status": "done",
+    "folder": "OI2619190",
+    "subject": "NEW // OI2619190",
+    "from": "Team1",
+    "files": [
+      "FSSHS2603315-DRAFT.pdf",
+      "DL26070135SH-DEBIT NOTE.pdf",
+      "2330175270-20260709064815.PDF"
+    ],
+    "timestamp": "2026-07-10T16:37:35.092280",
+    "extracted": true
+  },
+  "19f4badddcb9ab90": {
+    "status": "done",
+    "folder": "OI2618307",
+    "subject": "NEW // OI2618307",
+    "from": "Team1",
+    "files": [
+      "FSSHS2603314-DRAFT.pdf",
+      "DL26070136SH-DEBIT NOTE.pdf",
+      "2329983580-20260709064815.PDF"
+    ],
+    "timestamp": "2026-07-10T16:37:59.827744",
+    "extracted": true
+  },
+  "19f4bad7f8ce2a18": {
+    "status": "done",
+    "folder": "OI2620014",
+    "subject": "NEW // OI2620014",
+    "from": "Team1",
+    "files": [
+      "2330175780-20260709064812.PDF",
+      "FSSHS2603307-DRAFT.pdf",
+      "DL26070137SH-DEBIT NOTE.pdf"
+    ],
+    "timestamp": "2026-07-10T16:38:28.585310",
+    "extracted": true
+  },
+  "19f4bb8a1168f196": {
+    "status": "done",
+    "folder": "OI2622417",
+    "subject": "NEW OI2622417",
+    "from": "Demi van Overbeek",
+    "files": [
+      "DB_aabhicegaigb0x074B.pdf",
+      "AVKP00354_SEAWAYBL_ BLPrint_4aa53631-7cac-465e-8546-62ff20e51851.pdf"
+    ],
+    "timestamp": "2026-07-10T16:40:46.820727",
+    "extracted": true
+  },
+  "19f4bb865a5efe16": {
+    "status": "done",
+    "folder": "MAIL_19f4bb865a5e",
+    "subject": "NEW / FW: PRE-ALERT# 00041 - SGN3241279 - 2*40'HC - HCM - ANT - ETD 26 JUN - ETA 23 AUG - S/ THUAN NHAT ELECTRIC AUTOMATION CO, LTD - C/ DE HEUS ANIMAL NUTRITION BV",
+    "from": "Jesse Maaskant",
+    "files": [
+      "00041 - HBL.pdf",
+      "SGN3241279 - MBL.pdf",
+      "00041 DN AGENT.pdf"
+    ],
+    "timestamp": "2026-07-10T16:41:03.656595",
+    "extracted": true
+  },
+  "19f4bb84265dda99": {
+    "status": "done",
+    "folder": "OI2619599",
+    "subject": "NEW OI2619599",
+    "from": "Demi van Overbeek",
+    "files": [
+      "ONEYDVOG00795700_seaway_20260710162852.pdf",
+      "FINAL HBL - DVOG00795700 - P216219 (1) (1).pdf"
+    ],
+    "timestamp": "2026-07-10T16:41:18.984777",
+    "extracted": true
+  },
+  "19f4bba7250a0f1c": {
+    "status": "done",
+    "folder": "OI2619599",
+    "subject": "NIEUW / FW: (JORDEX) Shipment of Catz P216219 1x40 ft. Davao to Rotterdam / OI2619599",
+    "from": "Jordi Groene",
+    "files": [
+      "ONEYDVOG00795700_seaway_20260710162852.pdf",
+      "FINAL HBL - DVOG00795700 - P216219 (1) (1).pdf"
+    ],
+    "timestamp": "2026-07-10T16:43:30.896508",
+    "extracted": true
+  },
+  "19f4bb99a0b808d3": {
+    "status": "done",
+    "folder": "OI2623108",
+    "subject": "NEW OI2623108",
+    "from": "Demi van Overbeek",
+    "files": [
+      "DB_aabhicibfjja0x0CED.pdf",
+      "AVKP00374_SEAWAYBL_ BLPrint_6f35b3f4-eb6e-440c-8411-1664c8905dbc.pdf"
+    ],
+    "timestamp": "2026-07-10T16:43:41.759484",
+    "extracted": true
+  },
+  "19f4bb959c79d104": {
+    "status": "done",
+    "folder": "OI2623105",
+    "subject": "NEW OI2623105",
+    "from": "Demi van Overbeek",
+    "files": [
+      "DB_aabhicjjfgbi0x0DCB.pdf",
+      "AVKP00383_SEAWAYBL_ BLPrint_70216f60-089b-4961-b34a-2a401d0bd97e.pdf"
+    ],
+    "timestamp": "2026-07-10T16:43:57.252639",
+    "extracted": true
   }
 }

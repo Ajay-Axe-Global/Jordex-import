@@ -75,5 +75,90 @@
     "status": "scraped",
     "queued_at": "2026-07-09T17:09:41.594286",
     "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2619190",
+    "folder": "OI2619190",
+    "status": "scraped",
+    "queued_at": "2026-07-10T16:37:40.779813",
+    "extraction_summary": {
+      "document_type": "MASTER BILL OF LADING",
+      "bl_type": "SEA WAYBILL",
+      "reference_number": "OOLU2330175270",
+      "vessel": "OOCL SWEDEN",
+      "port_of_loading": "SHANGHAI",
+      "port_of_discharge": "ROTTERDAM",
+      "consignee": "JORDEX SHIPPING & FORWARDING BV AMBACHTSWEG 6, 3161 GL RHOON THE NETHERLANDS",
+      "containers": 4
+    }
+  },
+  {
+    "oi_number": "OI2618307",
+    "folder": "OI2618307",
+    "status": "scraped",
+    "queued_at": "2026-07-10T16:37:59.861899",
+    "extraction_summary": {
+      "document_type": "MASTER BILL OF LADING",
+      "bl_type": "SEA WAYBILL",
+      "reference_number": "OOLU2329983580",
+      "vessel": "OOCL SWEDEN",
+      "port_of_loading": "HONG KONG, CHINA",
+      "port_of_discharge": "ROTTERDAM",
+      "consignee": "JORDEX SHIPPING & FORWARDING BV AMBACHTSWEG 6, 3161 GL RHOON THE NETHERLANDS",
+      "containers": 4
+    }
+  },
+  {
+    "oi_number": "OI2620014",
+    "folder": "OI2620014",
+    "status": "scraped",
+    "queued_at": "2026-07-10T16:38:28.606465",
+    "extraction_summary": {
+      "document_type": "MASTER BILL OF LADING",
+      "bl_type": "SEA WAYBILL",
+      "reference_number": "OOLU2330175780",
+      "vessel": "OOCL SWEDEN",
+      "port_of_loading": "SHANGHAI",
+      "port_of_discharge": "ROTTERDAM",
+      "consignee": "JORDEX SHIPPING & FORWARDING BV AMBACHTSWEG 6, 3161 GL RHOON THE NETHERLANDS TEL: +31 010 3037303 **",
+      "containers": 2
+    }
+  },
+  {
+    "oi_number": "OI2619599",
+    "folder": "OI2619599",
+    "status": "scraped",
+    "queued_at": "2026-07-10T16:41:25.711081",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2622417",
+    "folder": "OI2622417",
+    "status": "scraped",
+    "queued_at": "2026-07-10T16:41:25.745807",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2623108",
+    "folder": "OI2623108",
+    "status": "scraped",
+    "queued_at": "2026-07-10T16:44:51.734592",
+    "extraction_summary": {
+      "document_type": "MASTER BILL OF LADING",
+      "bl_type": "SEA WAYBILL",
+      "reference_number": "MAEU272474124",
+      "vessel": "HOUSTON EXPRESS",
+      "port_of_loading": "Mundra",
+      "port_of_discharge": "Rotterdam",
+      "consignee": "JORDEX SHIPPING & FORWARDING BV\nAMBACHTSWEG 6\n3161 GL, RHOON NL\nATTN: IMPORT@JORDEX.COM",
+      "containers": 1
+    }
+  },
+  {
+    "oi_number": "OI2623105",
+    "folder": "OI2623105",
+    "status": "scraped",
+    "queued_at": "2026-07-10T16:48:54.677006",
+    "extraction_summary": {}
   }
 ]

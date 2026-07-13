@@ -336,6 +336,8 @@ def process_email(msg_id):
     subject = parse_header(hdrs, "Subject") or ""
     sender_name, _ = parse_sender(parse_header(hdrs, "From"))
     folder_name = extract_oi_number(subject) or f"MAIL_{msg_id[:12]}"
+    if folder_name.startswith("MAIL_"):
+        return jsonify({"ok": False, "error": "No OI number found in subject. Documents not extracted."}), 400
 
     files_path = cfg.SHIPMENTS_DIR / folder_name / "files"
 
