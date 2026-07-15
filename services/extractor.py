@@ -118,9 +118,7 @@ AN INVOICE typically contains:
 
 IF ANY of the above non-BL indicators are found, the document is NOT a BL.
 You MUST still identify the document type. NEVER return "UNKNOWN".
-Return ONLY this JSON and STOP IMMEDIATELY:
-
-  {"document_title": "<EXACT DOCUMENT TYPE>", "skip": true}
+When generating your output (using the unified JSON structure at the end of this prompt), you MUST set "skip": true and fill the "document_title" field.
 
 MANDATORY document_title values (pick the BEST match):
   - Header contains "DEBIT NOTE" or "D/N" or "DEBIT ADVICE" → "DEBIT NOTE"
@@ -291,6 +289,11 @@ WHERE CONTAINERS APPEAR IN COMPLEX LINES:
     package_qty=2700, package_type=CTNS, gross_weight=19170.000 KGS, measurement=29.300 CBM
   - Reefer example: "XXXX1111111/40 REEF 9'6/NZMPI1814358/1008CTNS/25940.880KGS"
     → container_no=XXXX1111111, container_type=40RH (reefer high cube!), seal_no=NZMPI1814358
+  - TABULAR ROW FORMAT (CRITICAL):
+    Sometimes the container string is at the start of a tabular row with large spaces, like:
+    "TRLU7523485/40HC/ML-VN0966584     4353 PACKAGES   CANDLES     23,942.000 KGS    72.590 CBM"
+    You MUST parse this as ONE container entry! Do not leave weight/volume null.
+    → container_no=TRLU7523485, container_type=40HC, seal_no=ML-VN0966584, package_qty=4353, package_type=PACKAGES, gross_weight=23942.000 KGS, measurement=72.590 CBM
 
 DISAMBIGUATION (SLASHES):
   - Container / Seal pattern: "XXXX1111111 / YMAU451322"
@@ -471,9 +474,12 @@ STEP 7 — REMAINING RULES
    - Return weight as: "25809.000 KGS" (number + space + KGS, no commas)
 
 =====================================================================
-OUTPUT — ONLY for BL documents. Return valid JSON. No markdown. No backticks.
+OUTPUT FORMAT — Return valid JSON. No markdown. No backticks.
 =====================================================================
 
+CRITICAL: ALWAYS return the EXACT JSON structure below.
+If the document is a Non-BL (from Step 1), set "skip": true and fill "document_title". You may set other fields to null.
+If the document is a BL, set "skip": false and extract all fields.
 CRITICAL RULES FOR CONTAINERS:
   1. EVERY container object MUST include ALL 8 fields listed below.
      If a value is not found in the document, set it to null — do NOT omit the field.
@@ -511,9 +517,14 @@ CRITICAL RULES FOR CONTAINERS:
   4. Container numbers and seal numbers often appear separated by slashes in a long string:
      "XXXX1111111/ML-ID1040329/40HC/1000BAGS/25750.000KGS/43.000CBM"
      In this example, the FIRST matching pattern (4 letters+7 digits) is container_no=XXXX1111111, and seal_no=ML-ID1040329.
+  5. DISJOINTED CONTAINER DETAILS:
+     If quantities, weights, or measurements are listed far below the container numbers at the bottom of the page (e.g. all container numbers listed, then a gap, then quantities), you MUST associate them with the container numbers based on their order of appearance. Do not output null for these details if they exist on the page!
 
+Output THIS EXACT JSON format (always use this structure):
 {
-  "document_type": "MASTER BILL OF LADING, HOUSE BILL OF LADING, or SHIPPING ADVICE",
+  "skip": "true if the document is a Non-BL (from Step 1), else false (boolean)",
+  "document_title": "EXACT DOCUMENT TYPE from Step 1 if skip is true, else null",
+  "document_type": "MASTER BILL OF LADING, HOUSE BILL OF LADING, or SHIPPING ADVICE (if skip is false)",
   "has_prominent_carrier_logo": "true if prominent ocean carrier logo exists, else false (boolean)",
   "bl_type": "ORIGINAL or SEA WAYBILL (resolved value only, not raw text)",
   "reference_number": "B/L OR WAYBILL NUMBER (CRITICAL: If a carrier SCAC prefix like 'MAEU' is printed separately near the digits, COMBINE them e.g. MAEU293961175)",
@@ -659,6 +670,9 @@ SCANNING INSTRUCTIONS — READ THE ENTIRE PDF, EVERY PAGE, EVERY LINE:
    If containers exist with null container_no, REPLACE them.
    NEVER leave container_no as null if a valid pattern exists ANYWHERE in the PDF.
 
+6. DISJOINTED CONTAINER DETAILS:
+   If quantities, weights, or measurements are listed far below the container numbers at the bottom of the page (e.g. all container numbers listed, then a gap, then quantities), you MUST associate them with the container numbers based on their order of appearance. Do not output null for these details if they exist on the page!
+
 Return the SAME JSON below with the containers array populated.
 Do NOT change any other field. Return ONLY valid JSON. No markdown. No backticks.
 
@@ -741,6 +755,73 @@ def _docx_to_pdf(docx_path: str) -> str:
 # ══════════════════════════════════════════════════════════════════════
 #  MAIN EXTRACTION FUNCTION
 # ══════════════════════════════════════════════════════════════════════
+
+NON_BL_KEYWORDS = [
+    "PACKING LIST", "COMMERCIAL INVOICE", "DEBIT NOTE",
+    "CREDIT NOTE", "ARRIVAL NOTICE", "CERTIFICATE OF ORIGIN",
+    "BOOKING CONFIRMATION", "PRE-ALERT", "DELIVERY ORDER",
+    "AGENT INVOICE",
+]
+
+# These words appear on BLs as references — only match if
+# they are the SOLE title (first 5 lines), not embedded in body text
+CAUTIOUS_KEYWORDS = []
+
+def _fix_skip_override(data, pdf_path=""):
+    """Catch documents Gemini wrongly classified as BLs."""
+    if data.get("skip"):
+        return data
+
+    doc_title = (data.get("document_title") or "").upper()
+    ref = (data.get("reference_number") or "").upper()
+
+    for kw in NON_BL_KEYWORDS:
+        if kw in doc_title or kw in ref:
+            data["skip"] = True
+            data["document_title"] = kw
+            return data
+
+    if pdf_path and pdf_path.lower().endswith('.pdf'):
+        try:
+            import PyPDF2
+            with open(pdf_path, 'rb') as pf:
+                reader = PyPDF2.PdfReader(pf)
+                full_first_page = (reader.pages[0].extract_text() or "").upper()
+                lines = full_first_page.splitlines()
+                # Header = first 8 lines only (title area)
+                header_text = " ".join(lines[:8])
+
+            # Safe keywords: check full first page
+            for kw in NON_BL_KEYWORDS:
+                if kw in full_first_page:
+                    # Extra guard: skip if BL indicators also present
+                    bl_signals = ["BILL OF LADING", "B/L NO", "WAYBILL",
+                                  "SHIPPED ON BOARD", "SHIPPER"]
+                    bl_found = sum(1 for s in bl_signals if s in full_first_page)
+                    if bl_found >= 2:
+                        # Has strong BL structure — this keyword is
+                        # probably a reference, not the document type
+                        continue
+                    data["skip"] = True
+                    data["document_title"] = kw
+                    return data
+
+            # Cautious keywords: ONLY match if in header area
+            # and NO BL indicators present
+            for kw in CAUTIOUS_KEYWORDS:
+                if kw in header_text:
+                    bl_signals = ["BILL OF LADING", "B/L NO", "WAYBILL",
+                                  "SWB-NO", "SHIPPED ON BOARD"]
+                    if not any(s in full_first_page for s in bl_signals):
+                        data["skip"] = True
+                        data["document_title"] = kw
+                        return data
+
+        except Exception:
+            pass
+
+    return data
+
 
 def extract_document(pdf_path: str) -> dict:
     """
@@ -857,6 +938,8 @@ def extract_document(pdf_path: str) -> dict:
             if attempt == 3:
                 raise RuntimeError(f"Gemini extraction failed after 3 attempts: {e}")
             time.sleep(2)
+
+    parsed = _fix_skip_override(parsed, pdf_path)
 
     # Non-BL document
     
@@ -1294,6 +1377,24 @@ def _fix_notify_flag(data):
         data["notify_same_as_consignee"] = True
     elif not data.get("notify_same_as_consignee"):
         data["notify_same_as_consignee"] = False
+    return data
+
+def _fix_places(data):
+    por = (data.get("place_of_receipt") or "").upper().strip()
+    pod = (data.get("port_of_discharge") or "").upper().strip()
+    pdl = (data.get("place_of_delivery") or "").upper().strip()
+    pol = (data.get("port_of_loading") or "").upper().strip()
+
+    # POR can't be the same as POD or PDL (that's the destination)
+    if por and (por == pod or por == pdl):
+        log.warning("place_of_receipt '%s' equals destination — clearing", por)
+        data["place_of_receipt"] = None
+
+    # PDL can't be the same as POL (that's the origin)
+    if pdl and pdl == pol:
+        log.warning("place_of_delivery '%s' equals origin — clearing", pdl)
+        data["place_of_delivery"] = None
+
     return data
 
 

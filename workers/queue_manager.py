@@ -162,8 +162,8 @@ def recover_pending_queue():
                 
         if has_extraction and not has_comparison:
             if queue_item:
-                # If it's marked anything other than pending/queued_update, reset to pending
-                if queue_item.get("status") not in ["pending", "queued_update"]:
+                # If it's marked anything other than pending/queued_update/lcl/not_found, reset to pending
+                if queue_item.get("status") not in ["pending", "queued_update", "lcl", "not_found"]:
                     queue_item["status"] = "pending"
                     changed = True
             else:

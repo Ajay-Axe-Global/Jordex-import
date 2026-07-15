@@ -160,5 +160,366 @@
     "status": "scraped",
     "queued_at": "2026-07-10T16:48:54.677006",
     "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2622485",
+    "folder": "OI2622485",
+    "status": "scraped",
+    "queued_at": "2026-07-13T15:53:40.914663",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2610330",
+    "folder": "OI2610330",
+    "status": "scraped",
+    "queued_at": "2026-07-13T15:56:35.724139",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2617131",
+    "folder": "OI2617131",
+    "status": "scraped",
+    "queued_at": "2026-07-13T15:56:35.736463",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2621780",
+    "folder": "OI2621780",
+    "status": "scraped",
+    "queued_at": "2026-07-13T15:56:43.188428",
+    "extraction_summary": {
+      "document_type": "MASTER BILL OF LADING",
+      "bl_type": "SEA WAYBILL",
+      "reference_number": "OOLU2332408280",
+      "vessel": "LAN HAI ZHI YUAN",
+      "port_of_loading": "SEMARANG, INDONESIA",
+      "port_of_discharge": "ROTTERDAM, NETHERLANDS",
+      "consignee": "JORDEX SHIPPING & FORWARDING\nBV\nAMBACHTSWEG 6\n3161 GL RHOON\nTHE NETHERLANDS",
+      "containers": 1
+    }
+  },
+  {
+    "oi_number": "OI2617886",
+    "folder": "OI2617886",
+    "status": "scraped",
+    "queued_at": "2026-07-13T16:03:53.651683",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2618633",
+    "folder": "OI2618633",
+    "status": "scraped",
+    "queued_at": "2026-07-13T16:03:53.707433",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2619623",
+    "folder": "OI2619623",
+    "status": "scraped",
+    "queued_at": "2026-07-13T16:03:53.782908",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2620432",
+    "folder": "OI2620432",
+    "status": "scraped",
+    "queued_at": "2026-07-13T16:03:53.882002",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2622824",
+    "folder": "OI2622824",
+    "status": "scraped",
+    "queued_at": "2026-07-13T16:03:53.943406",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2622952",
+    "folder": "OI2622952",
+    "status": "scraped",
+    "queued_at": "2026-07-13T16:03:53.957101",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2623368",
+    "folder": "OI2623368",
+    "status": "scraped",
+    "queued_at": "2026-07-13T16:03:54.006151",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2624701",
+    "folder": "OI2624701",
+    "status": "scraped",
+    "queued_at": "2026-07-13T16:03:54.019625",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2618941",
+    "folder": "OI2618941",
+    "status": "scraped",
+    "queued_at": "2026-07-13T16:24:34.578583",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2619864",
+    "folder": "OI2619864",
+    "status": "scraped",
+    "queued_at": "2026-07-13T16:24:34.605131",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2620951",
+    "folder": "OI2620951",
+    "status": "scraped",
+    "queued_at": "2026-07-13T16:24:34.631362",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2621028",
+    "folder": "OI2621028",
+    "status": "scraped",
+    "queued_at": "2026-07-13T16:24:34.642462",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2623090",
+    "folder": "OI2623090",
+    "status": "scraped",
+    "queued_at": "2026-07-13T18:43:59.546204",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2617079",
+    "folder": "OI2617079",
+    "status": "scraped",
+    "queued_at": "2026-07-13T18:49:34.474815",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2623654",
+    "folder": "OI2623654",
+    "status": "scraped",
+    "queued_at": "2026-07-13T18:49:34.507918",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2623874",
+    "folder": "OI2623874",
+    "status": "scraped",
+    "queued_at": "2026-07-13T18:49:34.522847",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2624284",
+    "folder": "OI2624284",
+    "status": "scraped",
+    "queued_at": "2026-07-13T18:49:34.539042",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2621442",
+    "folder": "OI2621442",
+    "status": "not_found",
+    "queued_at": "2026-07-14T15:54:00.601629",
+    "extraction_summary": {
+      "document_type": "MASTER BILL OF LADING",
+      "bl_type": "SEA WAYBILL",
+      "reference_number": "OOLU2331645350",
+      "vessel": "DE QI 6",
+      "port_of_loading": "FUZHOU, CHINA",
+      "port_of_discharge": "ROTTERDAM, NETHERLANDS",
+      "consignee": "JORDEX SHIPPING & FORWARDING\nBV\nAMBACHTSWEG 63161 GL RHOON\nTHE NETHERLANDS",
+      "containers": 1
+    }
+  },
+  {
+    "oi_number": "OI2622807",
+    "folder": "OI2622807",
+    "status": "scraped",
+    "queued_at": "2026-07-14T15:54:02.474874",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2622461",
+    "folder": "OI2622461",
+    "status": "scraped",
+    "queued_at": "2026-07-14T15:56:00.008084",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2621558",
+    "folder": "OI2621558",
+    "status": "scraped",
+    "queued_at": "2026-07-14T15:58:53.836475",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2622871",
+    "folder": "OI2622871",
+    "status": "scraped",
+    "queued_at": "2026-07-14T15:58:53.853339",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2623243",
+    "folder": "OI2623243",
+    "status": "scraped",
+    "queued_at": "2026-07-14T15:58:53.869307",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2621795",
+    "folder": "OI2621795",
+    "status": "scraped",
+    "queued_at": "2026-07-14T16:02:49.557453",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2623937",
+    "folder": "OI2623937",
+    "status": "scraped",
+    "queued_at": "2026-07-14T16:02:49.577167",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2623941",
+    "folder": "OI2623941",
+    "status": "scraped",
+    "queued_at": "2026-07-14T16:02:49.597807",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2611557",
+    "folder": "OI2611557",
+    "status": "scraped",
+    "queued_at": "2026-07-14T16:08:48.726635",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2619006",
+    "folder": "OI2619006",
+    "status": "scraped",
+    "queued_at": "2026-07-14T16:08:48.744558",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2621903",
+    "folder": "OI2621903",
+    "status": "scraped",
+    "queued_at": "2026-07-14T16:08:48.766912",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2623559",
+    "folder": "OI2623559",
+    "status": "scraped",
+    "queued_at": "2026-07-14T18:09:00.641867",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2619562",
+    "folder": "OI2619562",
+    "status": "scraped",
+    "queued_at": "2026-07-14T18:12:38.022878",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2620029",
+    "folder": "OI2620029",
+    "status": "scraped",
+    "queued_at": "2026-07-14T18:12:38.040199",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2622279",
+    "folder": "OI2622279",
+    "status": "scraped",
+    "queued_at": "2026-07-14T18:12:38.067313",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2624942",
+    "folder": "OI2624942",
+    "status": "scraped",
+    "queued_at": "2026-07-14T18:12:38.095210",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2621019",
+    "folder": "OI2621019",
+    "status": "scraped",
+    "queued_at": "2026-07-15T11:36:32.699388",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2621341",
+    "folder": "OI2621341",
+    "status": "scraped",
+    "queued_at": "2026-07-15T11:39:40.725109",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2622802",
+    "folder": "OI2622802",
+    "status": "scraped",
+    "queued_at": "2026-07-15T11:39:40.754020",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2617342",
+    "folder": "OI2617342",
+    "status": "scraped",
+    "queued_at": "2026-07-15T11:44:38.795252",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2619061",
+    "folder": "OI2619061",
+    "status": "scraped",
+    "queued_at": "2026-07-15T11:44:38.814779",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2622111",
+    "folder": "OI2622111",
+    "status": "scraped",
+    "queued_at": "2026-07-15T11:50:16.371405",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2624126",
+    "folder": "OI2624126",
+    "status": "scraped",
+    "queued_at": "2026-07-15T12:10:52.604230",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2621892",
+    "folder": "OI2621892",
+    "status": "scraped",
+    "queued_at": "2026-07-15T12:14:21.667506",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2624156",
+    "folder": "OI2624156",
+    "status": "scraped",
+    "queued_at": "2026-07-15T12:14:21.694708",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2621889",
+    "folder": "OI2621889",
+    "status": "scraped",
+    "queued_at": "2026-07-15T12:22:00.955021",
+    "extraction_summary": {}
+  },
+  {
+    "oi_number": "OI2623207",
+    "folder": "OI2623207",
+    "status": "scraped",
+    "queued_at": "2026-07-15T12:22:00.986124",
+    "extraction_summary": {}
   }
 ]

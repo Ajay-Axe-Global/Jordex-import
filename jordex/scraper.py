@@ -188,7 +188,37 @@ def _mark_as_lcl(oi: str, folder: str):
         log.debug("LCL SQLite update failed for %s: %s", oi, e)
 
 
-# ─── Data loaders ─────────────────────────────────────────────────────
+# def _mark_as_not_found(oi: str, folder: str):
+#     """Mark an OI as not found in queue, tracker, and database. No scrape needed."""
+#     _log("running", f"{oi}: Not found in Jordex — marking as not_found.")
+
+#     # Update queue.json
+#     try:
+#         from workers.queue_manager import update_item_status
+#         update_item_status(folder, "not_found")
+#     except Exception as e:
+#         log.warning("not_found queue update failed for %s: %s", oi, e)
+
+#     # Update tracker
+#     try:
+#         from workers.queue_manager import load_tracker, update_tracker
+#         tracker = load_tracker()
+#         for k, v in tracker.items():
+#             if v.get("folder") == folder:
+#                 update_tracker(k, status="not_found")
+#                 break
+#     except Exception as e:
+#         log.warning("not_found tracker update failed for %s: %s", oi, e)
+
+#     # Update SQLite
+#     try:
+#         from services.db import upsert_oi
+#         upsert_oi(oi, status="not_found", scraped_at=datetime.now().isoformat())
+#     except Exception as e:
+#         log.debug("not_found SQLite update failed for %s: %s", oi, e)
+
+
+# ─── Data loaders ─────────────────────────────────────────────────────    
 
 def _load_extraction(folder_name: str) -> dict:
     """Load all HBL and MBL JSONs from shipment folder."""
@@ -458,6 +488,8 @@ def scrape_one_item(page: Page, item: dict) -> bool:
 
     if not search_and_open(page, oi):
         _log("running", f"{oi}: Could not find in Jordex — skipping.")
+       
+        item["status"] = "scrape_failed"
         return False
 
     # Import tab scrapers (deferred to avoid circular imports)
@@ -570,7 +602,7 @@ def run_scrape_queue(page: Page):
         try:
             success = scrape_one_item(page, item)
             # item["status"] is set inside scrape_one_item for LCL
-            if item.get("status") != "lcl":
+            if item.get("status") not in ["lcl"]:
                 item["status"] = "scraped" if success else "scrape_failed"
             _log("running", f"{oi}: {item['status'].upper()} ({i+1}/{len(pending)})")
         except Exception as e:
@@ -711,10 +743,10 @@ def _persistent_scraper_loop():
 
             try:
                 success = scrape_one_item(page, item)
-                if item.get("status") != "lcl":
+                if item.get("status") not in ["lcl"]:
                     item["status"] = "scraped" if success else "scrape_failed"
                 _log("running", f"{oi}: {item['status'].upper()}")
-                if success and item["status"] != "lcl":
+                if success and item["status"] not in ["lcl"]:
                     from workers.queue_manager import add_log
                     add_log("SCRAPE", f"{oi} scraped successfully")
                 elif item["status"] == "lcl":
@@ -812,11 +844,11 @@ def _on_demand_scraper_loop():
                     except: pass
 
                     success = scrape_one_item(page, item)
-                    if item.get("status") != "lcl":
+                    if item.get("status") not in ["lcl"]:
                         item["status"] = "scraped" if success else "scrape_failed"
                     _log("running", f"{oi}: {item['status'].upper()}")
 
-                    if success and item["status"] != "lcl":
+                    if success and item["status"] not in ["lcl"]:
                         from workers.queue_manager import add_log
                         add_log("SCRAPE", f"{oi} scraped successfully")
                     elif item["status"] == "lcl":
@@ -826,7 +858,7 @@ def _on_demand_scraper_loop():
                     try:
                         from services.db import upsert_oi, compute_oi_status
                         from datetime import datetime
-                        if item["status"] == "lcl":
+                        if item["status"] in ["lcl"]:
                             # Already handled in _mark_as_lcl
                             pass
                         elif success:

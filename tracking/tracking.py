@@ -108,7 +108,7 @@ CARRIERS = {
     "COSCO":       "https://elines.coscoshipping.com/ebusiness/cargotracking",
     "Hapag-Lloyd": "https://www.hapag-lloyd.com/solutions/tracking/#/",
     "Evergreen":   "https://ct.shipmentlink.com/servlet/TDB1_CargoTracking.do",
-    "ZIM":         "https://www.zim.com/tools/track-a-shipment",
+    "ZIMU":        "https://www.zim.com/tools/track-a-shipment",
 }
 
 SCREENSHOTS_DIR = str(cfg.PROJECT_ROOT / "Screenshots")
@@ -1011,7 +1011,7 @@ def hapaglloyd_stealth_search(tracking_number: str, save_dir: str = None) -> dic
 
 
 def zim_navigate(page: Page, number: str):
-    page.goto(CARRIERS["ZIM"], wait_until="domcontentloaded", timeout=60000)
+    page.goto(CARRIERS["ZIMU"], wait_until="domcontentloaded", timeout=60000)
     page.wait_for_timeout(3000)
     try: page.get_by_role('button', name='I Agree').click(timeout=5000)
     except: pass
@@ -1027,7 +1027,7 @@ NAV_REGISTRY = {
     "MSC": msc_navigate, "Maersk": maersk_navigate, "ONE": one_navigate,
     "Yang Ming": yangming_navigate, "Evergreen": evergreen_navigate,
     "OOCL": oocl_navigate, "HMM": hmm_navigate, "COSCO": cosco_navigate,
-    "Hapag-Lloyd": hapaglloyd_navigate, "ZIM": zim_navigate,
+    "Hapag-Lloyd": hapaglloyd_navigate, "ZIMU": zim_navigate,
 }
 
 
@@ -3083,12 +3083,19 @@ CHINESE PORT "pt" SUFFIX — STRICT RULES:
   This applies to pol, pod, transshipment ports. NOT to pre_carriage
   or carrier_on_carriage places (those are inland, not port names).
 
+TERMINAL NAME FORMATTING:
+  If a terminal name appears with an abbreviation and full name, e.g., "RWG (ROTTERDAM WORLD GATEWAY)", you MUST extract ONLY the full name without the abbreviation and parentheses (e.g., "ROTTERDAM WORLD GATEWAY"). Remove prefixes like "RWG (".
+
 
 ═══════════════════════════════════════════════════════════════
 RULE 4 — PRE-CARRIAGE
 ═══════════════════════════════════════════════════════════════
 
 Pre-carriage = inland movement from a DIFFERENT CITY to the POL.
+
+CRITICAL MISSING DATA RULE:
+  If the Place of Receipt is NOT explicitly stated in the tracking data, you MUST NOT infer or output pre_carriage.
+  You ONLY output pre_carriage if BOTH the pre-carriage origin city AND the POL city are explicitly stated AND they are DIFFERENT.
 
 BEFORE outputting pre_carriage, you MUST do this city comparison:
   1. Take the POL city name (strip terminal, province, country)
@@ -3118,6 +3125,10 @@ RULE 5 — CARRIER ON-CARRIAGE
 ═══════════════════════════════════════════════════════════════
 
 On-carriage = inland delivery from the POD to a DIFFERENT CITY.
+
+CRITICAL MISSING DATA RULE:
+  If the Place of Delivery is NOT explicitly stated in the tracking data, you MUST NOT output carrier_on_carriage.
+  You ONLY output carrier_on_carriage if BOTH the POD AND the Place of Delivery are explicitly stated AND they are DIFFERENT.
 
 BEFORE outputting carrier_on_carriage, you MUST do this city comparison:
   1. Take the POD city name (strip terminal, district)
@@ -3551,6 +3562,29 @@ def _try_console_extract(page, carrier_key: str, tracking_number: str,
                 except Exception as e:
                     log.warning("[CONSOLE] MSC delivery place scrape failed: %s", e)
 
+        # ── Evergreen: open container popup and scrape moves ──
+        if carrier_key == "Evergreen":
+            moves_js = CONSOLE_JS.get("Evergreen_moves")
+            if moves_js:
+                try:
+                    link = page.query_selector('a[href^="javascript:frmCntrMoveDetail"]')
+                    if link:
+                        container_number = link.inner_text().strip()
+                        with page.expect_popup() as popup_info:
+                            link.click()
+                        popup = popup_info.value
+                        popup.wait_for_load_state("domcontentloaded")
+                        import time; time.sleep(2)
+                        container_moves = popup.evaluate(moves_js)
+                        popup.close()
+                        if container_moves:
+                            extra_kwargs["container_moves"] = container_moves
+                            extra_kwargs["container_number"] = container_number
+                            log.info("[CONSOLE] Evergreen moves: %d events for %s",
+                                     len(container_moves), container_number)
+                except Exception as e:
+                    log.warning("[CONSOLE] Evergreen popup scrape failed: %s", e)
+
         # Parse with deterministic Python normalizer
         result = parse_console(carrier_key, raw_json, tracking_number, **extra_kwargs)
  
@@ -3559,6 +3593,41 @@ def _try_console_extract(page, carrier_key: str, tracking_number: str,
                      carrier_key, result.get("pol"), result.get("pod"),
                      result.get("loaded_vessel"), result.get("loaded_voyage"))
             save_result_json(tracking_number, result, save_dir)
+            
+            # ── ONE: Enrich with terminal names from event table ──
+            if carrier_key == "ONE":
+                terminal_js = CONSOLE_JS.get("ONE_terminal")
+                if terminal_js:
+                    try:
+                        raw_rows = page.evaluate(terminal_js)
+                        if raw_rows:
+                            from tracking.console_parser import _extract_one_terminals
+                            pol_t, pod_t = _extract_one_terminals(raw_rows)
+                            if pod_t:
+                                result["pod_terminal"] = pod_t
+                                log.info("[CONSOLE] ONE pod_terminal: %s", pod_t)
+                            if pol_t:
+                                result["pol_terminal"] = pol_t
+                                log.info("[CONSOLE] ONE pol_terminal: %s", pol_t)
+                            save_result_json(tracking_number, result, save_dir)
+                    except Exception as e:
+                        log.warning("[CONSOLE] ONE terminal enrichment failed: %s", e)
+            
+            # ── HMM: Enrich with terminal from schedule table ──
+            if carrier_key == "HMM":
+                hmm_term_js = CONSOLE_JS.get("HMM_terminal")
+                if hmm_term_js:
+                    try:
+                        term_data = page.evaluate(hmm_term_js)
+                        if term_data and isinstance(term_data, dict):
+                            pod_terminal = (term_data.get("Terminal") or "").strip()
+                            if pod_terminal:
+                                result["pod_terminal"] = pod_terminal
+                                log.info("[CONSOLE] HMM pod_terminal: %s", pod_terminal)
+                                save_result_json(tracking_number, result, save_dir)
+                    except Exception as e:
+                        log.warning("[CONSOLE] HMM terminal enrichment failed: %s", e)
+
             return result
  
         log.warning("[CONSOLE] %s parse returned error/None — will fall back to vision",
@@ -3826,7 +3895,7 @@ def run_tracking_for_folder(folder_name: str, shipments_dir: str, add_log_fn=Non
     primary = containers[0]
     
     # Use MBL instead of Container for Evergreen, COSCO, and Yang Ming tracking
-    if carrier_code in ["EVERGREEN", "COSCO", "YANG MING"]:
+    if carrier_code in ["EVERGREEN", "COSCO", "YANG MING", "ZIMU"]:
         mbl_source = mbl_data or {}
         mbl_no = (mbl_source.get("reference_number") or mbl_source.get("bl_no") or mbl_source.get("master_bl_no") or mbl_source.get("mbl_number") or "").strip()
         if mbl_no:

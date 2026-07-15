@@ -1113,9 +1113,91 @@ CONSOLE_JS = {
     }
     return null;
 }""",
+
+    "ZIMU": """() => {
+        const data = {};
+        document.querySelectorAll(".card-content-text").forEach(item => {
+            const label = item.querySelector(".label")?.textContent.trim();
+            if (!label) return;
+            const value = [...item.children]
+                .find(el => !el.classList.contains("label"))
+                ?.textContent.trim();
+            if (value) data[label] = value;
+        });
+        const berth = document.querySelector(".berth-value .date")?.textContent.trim();
+        if (berth) data["Berth"] = berth;
+        return data;
+    }""",
+
+    "ONE_terminal": """() => {
+        return [...document.querySelectorAll("#event-table-container-id tr")].map(row => {
+            return [...row.querySelectorAll("div, span")]
+                .map(e => e.textContent.trim())
+                .filter(Boolean);
+        });
+    }""",
+
+    "Evergreen": """() => {
+        const data = {};
+        const fields = ["Place of Receipt", "Port of Loading", "Port of Discharge",
+                        "Place of Delivery", "Estimated On Board Date"];
+        document.querySelectorAll("th").forEach(th => {
+            const label = th.innerText.trim();
+            if (fields.includes(label)) {
+                data[label] = th.nextElementSibling?.innerText.replace(/\\u00A0/g, "").trim() || "";
+            }
+        });
+        const planTable = [...document.querySelectorAll("table")].find(table => {
+            const title = table.querySelector("tr:first-child td");
+            return title && title.innerText.trim().startsWith("Plan Moves");
+        });
+        if (planTable) {
+            const rows = planTable.querySelectorAll("tr");
+            if (rows.length >= 3) {
+                const headers = [...rows[1].querySelectorAll("th")].map(th => th.innerText.trim());
+                const lastRow = rows[rows.length - 1];
+                const values = [...lastRow.querySelectorAll("td")].map(td => td.innerText.trim());
+                headers.forEach((h, i) => { data[h] = values[i] || ""; });
+            }
+        }
+        return data;
+    }""",
+
+    "Evergreen_moves": """() => {
+        const rows = [...document.querySelectorAll("table.ec-table tr")];
+        const moves = [];
+        rows.slice(2).forEach(row => {
+            const cols = [...row.querySelectorAll("td")];
+            if (cols.length === 4) {
+                moves.push({
+                    date: cols[0].innerText.trim(),
+                    move: cols[1].innerText.trim(),
+                    location: cols[2].innerText.trim(),
+                    vessel: cols[3].innerText.trim()
+                });
+            }
+        });
+        return moves;
+    }""",
+
+    "HMM_terminal": """() => {
+        const table = document.querySelector(".table-wrap table");
+        if (!table) return null;
+        const headers = [...table.querySelectorAll("thead th")]
+            .map(th => th.innerText.trim());
+        const dischargingIndex = headers.indexOf("Discharging Port");
+        if (dischargingIndex < 0) return null;
+        const result = {};
+        table.querySelectorAll("tbody tr").forEach(row => {
+            const cells = row.querySelectorAll("th, td");
+            const key = cells[0].innerText.trim();
+            result[key] = cells[dischargingIndex]?.innerText.trim() || "";
+        });
+        return result;
+    }""",
 }
 
-CONSOLE_CARRIERS = set(CONSOLE_JS.keys()) - {"MSC_delivery"}
+CONSOLE_CARRIERS = set(CONSOLE_JS.keys()) - {"MSC_delivery", "ONE_terminal", "Evergreen_moves", "HMM_terminal"}
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -2041,13 +2123,341 @@ def _parse_msc(raw: list, number: str, delivery_place: str = None) -> dict:
 #  DISPATCHER
 # ══════════════════════════════════════════════════════════════════════
 
+# ══════════════════════════════════════════════════════════════════════
+#  ZIM PARSER
+# ══════════════════════════════════════════════════════════════════════
+
+def _parse_zim(raw, number: str) -> dict:
+    """Parse ZIM console JSON (flat dict from card-content-text scrape).
+
+    Expected keys:
+        "Port of Loading (POL)":     "IZMIR (ALIAGA), TURKIYE"
+        "Terminal Name":             "HHLA CONTAINER TERMINAL BURCHARDKAI (CTB)"
+        "Sailing":                   "11-Jul-2026"
+        "Port of Discharge (POD)":   "HAMBURG, GERMANY"
+        "Estimated Time of Arrival": "24-Jul-2026"
+        "Vessel / Voyage":           "ZIM AMERICA / 41E"
+        "Container Number":          "ZMOU8860468"
+        "Container Size/Type":       "40 HC"
+        "Berth":                     "17-Jul-2026"  (optional)
+        "Status":                    "In Transit"
+    """
+    if not raw or not isinstance(raw, dict):
+        return {"error": "Empty or invalid ZIM console data"}
+
+    # ── ZIM date parser: "11-Jul-2026" → "11-07-2026" ──
+    def _zim_date(s):
+        if not s:
+            return None
+        s = s.strip()
+        m = re.match(r'(\d{1,2})-([A-Za-z]{3})-(\d{4})', s)
+        if m:
+            day = m.group(1).zfill(2)
+            mon = MONTH_MAP.get(m.group(2).lower()[:3], "00")
+            return f"{day}-{mon}-{m.group(3)}"
+        m = re.match(r'(\d{4})-(\d{2})-(\d{2})', s)
+        if m:
+            return f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
+        m = re.match(r'(\d{2})/(\d{2})/(\d{4})', s)
+        if m:
+            return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+        return None
+
+    # ── Extract city: "IZMIR (ALIAGA), TURKIYE" → "IZMIR" ──
+    def _zim_city(s):
+        if not s:
+            return None
+        city_part = s.split(",")[0].strip()
+        city_part = re.sub(r'\s*\([^)]*\)', '', city_part).strip()
+        return city_part.upper()
+
+    # ── Split vessel/voyage: "ZIM AMERICA / 41E" or "ZIM AMERICA/41/E" ──
+    def _zim_vessel_voyage(s):
+        if not s:
+            return None, None
+        s = s.strip()
+        if " / " in s:
+            parts = s.rsplit(" / ", 1)
+            return parts[0].strip(), parts[1].strip()
+        if "/" in s:
+            first_slash = s.index("/")
+            vessel = s[:first_slash].strip()
+            voyage = s[first_slash + 1:].replace("/", "").strip()
+            return vessel, voyage
+        tokens = s.split()
+        if len(tokens) >= 2:
+            last = tokens[-1]
+            if re.match(r'^[A-Z0-9]{2,8}$', last) and re.search(r'\d', last):
+                return " ".join(tokens[:-1]), last
+        return s, None
+
+    # ── Extract fields ──
+    pol_raw = raw.get("Port of Loading (POL)") or raw.get("Port of Loading") or ""
+    pod_raw = raw.get("Port of Discharge (POD)") or raw.get("Port of Discharge") or ""
+    etd_raw = raw.get("Sailing") or raw.get("ETD") or raw.get("Departure") or ""
+    eta_raw = (raw.get("Estimated Time of Arrival") or raw.get("ETA")
+               or raw.get("Estimated Arrival") or "")
+    vessel_raw = (raw.get("Vessel / Voyage") or raw.get("Vessel/Voyage")
+                  or raw.get("Vessel") or "")
+    terminal_name = raw.get("Terminal Name") or raw.get("POD Terminal") or None
+    container_no = raw.get("Container Number") or raw.get("Container No.") or number
+    container_type = raw.get("Container Size/Type") or raw.get("Size/Type") or None
+    berth_raw = raw.get("Berth") or ""
+    status_raw = raw.get("Status") or raw.get("Latest Activity") or ""
+
+    pol_city = _zim_city(pol_raw)
+    pod_city = _zim_city(pod_raw)
+    etd = _zim_date(etd_raw)
+    eta = _zim_date(eta_raw)
+    berth_date = _zim_date(berth_raw)
+    vessel, voyage = _zim_vessel_voyage(vessel_raw)
+
+    if berth_date and not eta:
+        eta = berth_date
+
+    pol = _add_pt(pol_city)
+    pod = _add_pt(pod_city)
+
+    # ── Derive status ──
+    status = "In Transit"
+    sl = status_raw.lower()
+    if any(w in sl for w in ("delivered", "released", "carrier release")):
+        status = "Delivered"
+    elif any(w in sl for w in ("discharged", "unloaded")):
+        status = "Discharged"
+    elif any(w in sl for w in ("loaded", "on board")):
+        status = "Loaded"
+    elif any(w in sl for w in ("booked",)):
+        status = "Booked"
+
+    # ── Build events ──
+    events = []
+    if etd and pol:
+        events.append({
+            "date": etd, "location": pol, "event": "Sailing / Vessel Departure",
+            "vessel": vessel, "voyage": voyage, "terminal": None,
+        })
+    if eta and pod:
+        events.append({
+            "date": eta, "location": pod, "event": "Estimated Time of Arrival",
+            "vessel": vessel, "voyage": voyage, "terminal": terminal_name,
+        })
+
+    return {
+        "carrier": "ZIM",
+        "tracking_number": container_no if container_no else number,
+        "status": status,
+        "container_type": container_type,
+        "pol": pol,
+        "pol_terminal": None,
+        "etd": etd,
+        "loaded_vessel": vessel,
+        "loaded_voyage": voyage,
+        "pod": pod,
+        "pod_terminal": terminal_name,
+        "eta": eta,
+        "arrival_vessel": vessel,
+        "arrival_voyage": voyage,
+        "direct": True,
+        "transshipments": [],
+        "pre_carriage": [],
+        "carrier_on_carriage": [],
+        "all_events": events,
+    }
+def _extract_one_terminals(raw_rows: list) -> tuple:
+    def _find_terminal_by_event(rows, target_event):
+        for row in rows:
+            if not isinstance(row, list):
+                continue
+            if not any(target_event in t for t in row):
+                continue
+            candidates = []
+            for t in row:
+                t = t.strip()
+                if not t or len(t) < 4:
+                    continue
+                if re.match(r'^\d{4}-\d{2}-\d{2}', t):
+                    continue
+                if re.match(r'^\d{2}:\d{2}$', t):
+                    continue
+                if target_event in t:
+                    continue
+                comma_idx = t.find(",")
+                if 0 < comma_idx < 20:
+                    continue
+                candidates.append(t)
+            if candidates:
+                unique = list(dict.fromkeys(candidates))
+                return max(unique, key=len)
+        return None
+
+    def _find_terminal_backwards(rows):
+        """Scan from last row backwards, return first terminal-like text."""
+        term_kw = ["TERMINAL", "GATEWAY", "DEPOT", "LOGISTICS"]
+        for row in reversed(rows):
+            if not isinstance(row, list):
+                continue
+            for t in row:
+                t = t.strip()
+                if any(k in t.upper() for k in term_kw) and len(t) < 80:
+                    return t
+        return None
+
+    pol_terminal = _find_terminal_by_event(raw_rows, "Loaded on Vessel at Port of Loading")
+    pod_terminal = _find_terminal_backwards(raw_rows)
+    return pol_terminal, pod_terminal
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  EVERGREEN PARSER
+# ══════════════════════════════════════════════════════════════════════
+
+def _parse_evergreen(raw, number, container_moves=None, container_number=None):
+    """Parse Evergreen basic info + container moves → standard tracking dict.
+    
+    raw = dict from basic info JS (POL, POD, ETD, ETA, arrival vessel)
+    container_moves = list from popup JS (events with vessels, transshipments)
+    """
+    if not raw or not isinstance(raw, dict):
+        return {"error": "Empty Evergreen data"}
+
+    def _eg_city(s):
+        return re.sub(r'\s*\([A-Z]{2}\)\s*$', '', (s or "")).strip().upper()
+
+    def _eg_vessel(s):
+        if not s or not s.strip():
+            return None, None
+        text = s.strip()
+        hyphen = text.rfind("-")
+        if hyphen > 0:
+            voyage = text[hyphen + 1:].strip()
+            before = text[:hyphen].strip()
+            tokens = before.split()
+            if tokens and re.match(r'^\d{3,4}$', tokens[-1]):
+                vessel = " ".join(tokens[:-1])
+            else:
+                vessel = before
+            return vessel, voyage
+        return _split_vessel_voyage(text)
+
+    # ── Parse basic info ──
+    pol_city = _eg_city(raw.get("Port of Loading", ""))
+    pod_city = _eg_city(raw.get("Port of Discharge", ""))
+    receipt_city = _eg_city(raw.get("Place of Receipt", ""))
+    delivery_city = _eg_city(raw.get("Place of Delivery", ""))
+    etd = _parse_date(raw.get("Estimated On Board Date", ""))
+    eta = _parse_date(raw.get("Estimated Arrival Date", ""))
+    loc_raw = raw.get("Location", "")
+    arrival_vessel, arrival_voyage = _eg_vessel(
+        raw.get("Estimated Arrival Vessel/Voyage", ""))
+
+    # ── Build segments from container moves ──
+    segments = []
+    events = []
+
+    if container_moves:
+        current_seg = None
+        for move in container_moves:
+            date = _parse_date(move.get("date", ""))
+            move_type = (move.get("move") or "").strip()
+            location = _eg_city(move.get("location", ""))
+            vessel_raw = (move.get("vessel") or "").strip()
+            vessel, voyage = _eg_vessel(vessel_raw) if vessel_raw else (None, None)
+
+            ev = {
+                "date": date, "city": location, "terminal": None,
+                "type": move_type, "event": move_type,
+                "location": location, "vessel": vessel, "voyage": voyage,
+                "is_vessel": bool(vessel),
+            }
+            events.append(ev)
+
+            move_lower = move_type.lower()
+
+            if "loaded" in move_lower and "vessel" in move_lower and vessel:
+                if current_seg and current_seg["vessel"] != vessel:
+                    segments.append(current_seg)
+                current_seg = {
+                    "vessel": vessel, "voyage": voyage,
+                    "load_port": location, "load_terminal": None,
+                    "load_date": date, "depart_date": date,
+                    "arrive_port": None, "arrive_terminal": None, "arrive_date": None,
+                }
+
+            elif ("discharged" in move_lower or "transshipping" in move_lower) and current_seg:
+                current_seg["arrive_port"] = location
+                current_seg["arrive_date"] = date
+
+        if current_seg:
+            segments.append(current_seg)
+
+    # ── Fallback: no moves, build from basic info only ──
+    if not segments:
+        segments = [{
+            "vessel": arrival_vessel, "voyage": arrival_voyage,
+            "load_port": pol_city, "load_terminal": None,
+            "load_date": etd, "depart_date": etd,
+            "arrive_port": pod_city, "arrive_terminal": None,
+            "arrive_date": eta,
+        }]
+
+    # ── Fill last segment arrive from basic info if still in transit ──
+    last = segments[-1]
+    if not last.get("arrive_port"):
+        last["arrive_port"] = pod_city
+        last["arrive_date"] = eta
+
+    # ── If arrival vessel from plan moves differs from last segment, add final segment ──
+    if arrival_vessel and last["vessel"] and arrival_vessel != last["vessel"]:
+        ts_port = last.get("arrive_port") or ""
+        segments.append({
+            "vessel": arrival_vessel, "voyage": arrival_voyage,
+            "load_port": ts_port, "load_terminal": None,
+            "load_date": None, "depart_date": None,
+            "arrive_port": pod_city, "arrive_terminal": None,
+            "arrive_date": eta,
+        })
+
+    result = _build_result("Evergreen", number, segments, events)
+
+    # ── Override with authoritative basic info ──
+    if eta:
+        result["eta"] = eta
+    if arrival_vessel:
+        result["arrival_vessel"] = arrival_vessel
+    if arrival_voyage:
+        result["arrival_voyage"] = arrival_voyage
+    if container_number:
+        result["tracking_number"] = container_number
+
+    # ── Pre-carriage from Place of Receipt vs POL ──
+    if receipt_city and _norm_city(receipt_city) != _norm_city(pol_city):
+        result["pre_carriage"] = [{
+            "receipt_place": receipt_city.title(),
+            "departure_date": None,
+            "departure_terminal": None,
+            "transport_mode": "Truck",
+        }]
+
+    # ── On-carriage from Place of Delivery vs POD ──
+    if delivery_city and _norm_city(delivery_city) != _norm_city(pod_city):
+        result["carrier_on_carriage"] = [{
+            "arrival_place": delivery_city.title(),
+            "arrival_date": None,
+            "transport_mode": "Truck",
+        }]
+
+    return result
+
 _PARSERS = {
+    "Evergreen": _parse_evergreen,
     "Maersk": _parse_maersk,
     "Hapag-Lloyd": _parse_hapag,
     "ONE": _parse_one,
     "Yang Ming": _parse_yangming,
     "HMM": _parse_hmm,
     "MSC": _parse_msc,
+    "ZIMU": _parse_zim,
 }
 
 

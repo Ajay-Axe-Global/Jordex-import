@@ -324,7 +324,7 @@ RULES:
   - source must be "tracking" for Vessel_Name.
 - CARGO: Match by Container_No. Qty/Weight/Volume: 1% tolerance. Normalize package types (CTN=Carton, PKG=Package).
   - MULTIPLE HBLs WITH SAME CONTAINER: If the SAME Container_No appears across multiple HBLs, you MUST SUM their Qty, Total_Gross_Weight, and Volume to determine the final document_value.
-  - MISSING IN JORDEX: If a container exists in the documents (HBL/MBL) but is NOT in JORDEX CARGO, you MUST include it in the output with status="ADDED".
+  - MISSING IN JORDEX: If a container exists in the applicable document but is NOT in JORDEX CARGO, include it with status="ADDED". CRITICAL: If an HBL exists (HBL EXTRACTED is not empty), ONLY use containers from the HBL and completely ignore MBL containers. If NO HBL exists, use MBL containers. NEVER mix HBL and MBL containers.
   - CONTAINER TYPE MATCHING: Be lenient. "40HQ" matches "40' high cube", "40GP" matches "40' container", "20GP" matches "20' container". As long as the base size (20/40/45) matches, consider it a MATCH. Do NOT output MISMATCH for standard vs high cube abbreviations.
 - COMPLIANCE: Compare customs_agent. ALWAYS set document_value to "Jordex Customs and Compliance B.V." (even if it's not present in the document). If the jordex_value is empty or does not contain "JORDEX", set status to "ADDED".
 - Keep jordex_value and document_value SHORT (max 80 chars) ONLY for non-party fields. Parties must show full address.
@@ -842,12 +842,16 @@ def _compare_routing_with_ai(system_data: dict, tracking_results: dict, hbl_data
             # ── Determine whether Pre-/On-Carriage apply ──
             # Tracking carriage data is the PRIMARY signal; HBL place mismatch is secondary.
             # When HBL places are empty, tracking data alone should trigger carriage.
-            skip_pre = bool(hbl_por) and bool(hbl_pol) and hbl_por == hbl_pol
-            skip_on  = bool(hbl_pdl) and bool(hbl_pod) and hbl_pdl == hbl_pod
+            def norm_loc(s):
+                import re
+                return re.sub(r'[\s,\.-]', '', s).upper() if s else ""
+                
+            skip_pre = bool(hbl_por) and bool(hbl_pol) and norm_loc(hbl_por) == norm_loc(hbl_pol)
+            skip_on  = bool(hbl_pdl) and bool(hbl_pod) and norm_loc(hbl_pdl) == norm_loc(hbl_pod)
             track_has_pre = bool(track.get("pre_carriage"))
             track_has_on  = bool(track.get("carrier_on_carriage"))
-            hbl_pre_mismatch = bool(hbl_por) and bool(hbl_pol) and hbl_por != hbl_pol
-            hbl_on_mismatch  = bool(hbl_pdl) and bool(hbl_pod) and hbl_pdl != hbl_pod
+            hbl_pre_mismatch = bool(hbl_por) and bool(hbl_pol) and norm_loc(hbl_por) != norm_loc(hbl_pol)
+            hbl_on_mismatch  = bool(hbl_pdl) and bool(hbl_pod) and norm_loc(hbl_pdl) != norm_loc(hbl_pod)
             needs_pre = (track_has_pre or hbl_pre_mismatch) and not skip_pre
             needs_on  = (track_has_on  or hbl_on_mismatch)  and not skip_on
 
@@ -893,6 +897,12 @@ JORDEX ROUTING:
 TRACKING:
 {json.dumps(track_clean, indent=2, default=str, ensure_ascii=True)}
 
+HBL ROUTING REFERENCE:
+  Place of Receipt: {hbl_por}
+  Port of Loading: {hbl_pol}
+  Port of Discharge: {hbl_pod}
+  Place of Delivery: {hbl_pdl}
+
 RULES:
 - STATUSES: "MATCH", "MISMATCH", "ADDED"
 - EMPTY VALUES: "", null, "--", "-", "N.A", "N/A", "N.A." all mean EMPTY.
@@ -920,9 +930,30 @@ TRANSITS: If tracking has transshipments, you MUST output them inside a separate
 
 DATE FORMAT RULE: If a jordex_value contains a time (e.g., '08-07-26 13:55' or '2026-07-08 13:55') but the document_value only contains the date (e.g., '08-07-26' or '2026-07-08'), you MUST consider it a MATCH as long as the dates match. Do not output a mismatch purely because of the time difference.
 
-ON-CARRIAGE: {on_carriage_rule}
+══════════════════════════════════════════════════════════
+ PRE-CARRIAGE & ON-CARRIAGE — STRICT RULES (MUST FOLLOW)
+══════════════════════════════════════════════════════════
+These rules are ABSOLUTE. Even if tracking JSON contains pre_carriage or carrier_on_carriage arrays, you MUST obey the SKIP/REQUIRED instruction below. The code has already evaluated whether carriage legs are needed — do NOT override.
 
-PRE-CARRIAGE: {pre_carriage_rule}
+**PRE-CARRIAGE:**
+
+Pre-Carriage logic (do NOT override the instruction above, this is for understanding only):
+ - If Place of Receipt is empty/blank/missing → NO pre-carriage. SKIP.
+ - If Place of Receipt and Port of Loading are the SAME city → SKIP. Same city means same place even with spelling differences (Ennore=Chennai, Jodpur=Jodhpur, Mundra Port=Mundra, Madras=Chennai, Nhava Sheva=Mumbai).
+ - If tracking has pre_carriage but its receipt_place is the same city as POL → SKIP. The pickup point IS the port.
+ - Only include pre-carriage when POR and POL are genuinely DIFFERENT cities (e.g. Jodhpur→Mundra, Delhi→Nhava Sheva, Jaipur→Chennai).
+ - NEVER output Pre_Carriage fields when the instruction says SKIP.
+
+**ON-CARRIAGE:**
+
+On-Carriage logic (do NOT override the instruction above, this is for understanding only):
+ - If Place of Delivery is empty/blank/missing → NO on-carriage. SKIP.
+ - If Place of Delivery and Port of Discharge are the SAME city → SKIP. This is the MOST COMMON ERROR: e.g. POD=Rotterdam + PDL=Rotterdam → NO on-carriage. Do NOT output Rotterdam as on-carriage destination.
+ - Same city includes spelling variants: Antwerp=Antwerpen, Rotterdam=Rtdam, Hamburg=Hamborg, Felixstowe=Felixtowe.
+ - If tracking has carrier_on_carriage but its arrival_place is the same city as POD → SKIP.
+ - Only include on-carriage when PDL and POD are genuinely DIFFERENT cities (e.g. Rotterdam→Tilburg, Antwerpen→Gent, Felixstowe→Birmingham).
+ - NEVER output Carrier_On_Carriage fields when the instruction says SKIP.
+══════════════════════════════════════════════════════════
 
 Return ONLY valid JSON object. Keep values short.
 
