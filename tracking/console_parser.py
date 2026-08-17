@@ -1201,7 +1201,7 @@ CONSOLE_CARRIERS = set(CONSOLE_JS.keys()) - {"MSC_delivery", "ONE_terminal", "Ev
 
 
 # ══════════════════════════════════════════════════════════════════════
-#  SHARED UTILITIES
+#  SHARED UTILITIES                                                                           
 # ══════════════════════════════════════════════════════════════════════
 
 VOYAGE_RE = re.compile(r'^[A-Z0-9]*\d{2,}[A-Z0-9]*$')
@@ -1689,12 +1689,12 @@ def _parse_maersk(raw: list, number: str) -> dict:
             vessel, voyage = _split_vessel_voyage(load_match.group(1))
             is_vessel_event = True
 
-        dep_match = re.match(r'Vessel departure\s*\((.+)\)', milestone, re.I)
+        dep_match = re.match(r'(?:Vessel|Feeder) departure\s*\((.+)\)', milestone, re.I)
         if dep_match:
             vessel, voyage = _split_vessel_voyage(dep_match.group(1))
             is_vessel_event = True
 
-        arr_match = re.match(r'Vessel arrival\s*\((.+)\)', milestone, re.I)
+        arr_match = re.match(r'(?:Vessel|Feeder) arrival\s*\((.+)\)', milestone, re.I)
         if arr_match:
             vessel, voyage = _split_vessel_voyage(arr_match.group(1))
             is_vessel_event = True
@@ -1726,7 +1726,7 @@ def _parse_maersk(raw: list, number: str) -> dict:
                 "arrive_port": None, "arrive_terminal": None, "arrive_date": None,
             }
 
-        elif "vessel departure" in lower and ev.get("vessel"):
+        elif "departure" in lower and ev.get("vessel"):
             if current_seg and ev["vessel"] == current_seg["vessel"]:
                 current_seg["depart_date"] = ev["date"]
             elif current_seg and ev["vessel"] != current_seg["vessel"]:
@@ -1745,7 +1745,7 @@ def _parse_maersk(raw: list, number: str) -> dict:
                     "arrive_port": None, "arrive_terminal": None, "arrive_date": None,
                 }
 
-        elif "vessel arrival" in lower and ev.get("vessel"):
+        elif "arrival" in lower and ev.get("vessel"):
             if current_seg and ev["vessel"] == current_seg["vessel"]:
                 current_seg["arrive_port"] = ev["city"]
                 current_seg["arrive_terminal"] = ev["terminal"]
@@ -2449,7 +2449,162 @@ def _parse_evergreen(raw, number, container_moves=None, container_number=None):
 
     return result
 
+def _parse_cosco(raw, number: str) -> dict:
+    """Post-process COSCO AI vision result.
+    Fixes POL/pre-carriage by finding first vessel event.
+    Detects transshipments by vessel changes.
+    Extracts terminals from events.
+    """
+    if not raw or not isinstance(raw, dict):
+        return {"error": "Empty COSCO data"}
+
+    events = raw.get("all_events") or []
+    if not events:
+        return raw  # nothing to fix
+
+    # ── Find first and last vessel events ──
+    first_vessel_ev = None
+    last_vessel_ev = None
+    vessel_events = []
+
+    for ev in events:
+        if ev.get("vessel"):
+            if not first_vessel_ev:
+                first_vessel_ev = ev
+            last_vessel_ev = ev
+            vessel_events.append(ev)
+
+    if not first_vessel_ev:
+        return raw  # no vessel info, can't fix
+
+    # ── Real POL = first vessel event's location ──
+    pol_city = (first_vessel_ev.get("location") or "").strip()
+    pol_terminal = first_vessel_ev.get("terminal")
+    etd = first_vessel_ev.get("date")
+    loaded_vessel = first_vessel_ev.get("vessel")
+    loaded_voyage = first_vessel_ev.get("voyage")
+
+    # ── Real POD = last vessel event's location ──
+    pod_city = (last_vessel_ev.get("location") or "").strip()
+    pod_terminal = last_vessel_ev.get("terminal")
+    eta = last_vessel_ev.get("date")
+    arrival_vessel = last_vessel_ev.get("vessel")
+    arrival_voyage = last_vessel_ev.get("voyage")
+
+    # ── Pre-carriage: events before first vessel at different city ──
+    pre_carriage = []
+    pol_norm = _norm_city(pol_city)
+    for ev in events:
+        if ev.get("vessel"):
+            break  # stop at first vessel event
+        ev_city = (ev.get("location") or "").strip()
+        if _norm_city(ev_city) != pol_norm and ev_city:
+            pre_carriage.append({
+                "receipt_place": ev_city,
+                "departure_date": ev.get("date"),
+                "departure_terminal": ev.get("terminal"),
+                "transport_mode": "Truck",
+            })
+
+    # ── On-carriage: events after last vessel at different city ──
+    carrier_on_carriage = []
+    pod_norm = _norm_city(pod_city)
+    past_last_vessel = False
+    for ev in events:
+        if ev is last_vessel_ev:
+            past_last_vessel = True
+            continue
+        if past_last_vessel:
+            ev_city = (ev.get("location") or "").strip()
+            if _norm_city(ev_city) != pod_norm and ev_city:
+                carrier_on_carriage.append({
+                    "arrival_place": ev_city,
+                    "arrival_date": ev.get("date"),
+                    "transport_mode": "Truck",
+                })
+
+    # ── Transshipments: vessel changes between events ──
+    transshipments = []
+    segments = []
+    current_vessel = None
+    current_seg = None
+
+    for ev in vessel_events:
+        v = ev.get("vessel")
+        if v != current_vessel:
+            if current_seg:
+                current_seg["arrive_port"] = (ev.get("location") or "").strip()
+                current_seg["arrive_date"] = ev.get("date")
+                current_seg["arrive_terminal"] = ev.get("terminal")
+                segments.append(current_seg)
+            current_seg = {
+                "vessel": v, "voyage": ev.get("voyage"),
+                "load_port": (ev.get("location") or "").strip(),
+                "load_terminal": ev.get("terminal"),
+                "load_date": ev.get("date"), "depart_date": ev.get("date"),
+                "arrive_port": None, "arrive_terminal": None, "arrive_date": None,
+            }
+            current_vessel = v
+        else:
+            if current_seg:
+                current_seg["arrive_port"] = (ev.get("location") or "").strip()
+                current_seg["arrive_date"] = ev.get("date")
+                current_seg["arrive_terminal"] = ev.get("terminal")
+
+    if current_seg:
+        segments.append(current_seg)
+
+    direct = len(segments) <= 1
+
+    if len(segments) > 1:
+        for i in range(len(segments) - 1):
+            seg_out = segments[i]
+            seg_in = segments[i + 1]
+            transshipments.append({
+                "port": seg_out.get("arrive_port") or seg_in.get("load_port"),
+                "terminal": seg_in.get("load_terminal"),
+                "arrival_terminal": seg_out.get("arrive_terminal"),
+                "eta": seg_out.get("arrive_date"),
+                "etd": seg_in.get("depart_date"),
+                "vessel_in": seg_out.get("vessel"),
+                "voyage_in": seg_out.get("voyage"),
+                "vessel_out": seg_in.get("vessel"),
+                "voyage_out": seg_in.get("voyage"),
+            })
+        arrival_vessel = segments[-1].get("vessel")
+        arrival_voyage = segments[-1].get("voyage")
+
+    # ── Apply Chinese port suffix ──
+    pol_city = _add_pt(pol_city) if pol_city else pol_city
+    pod_city = _add_pt(pod_city) if pod_city else pod_city
+
+    # ── Build final result ──
+    result = {
+        "carrier": "COSCO",
+        "tracking_number": raw.get("tracking_number", number),
+        "status": raw.get("status", "In Transit"),
+        "container_type": raw.get("container_type"),
+        "pol": pol_city,
+        "pol_terminal": pol_terminal,
+        "etd": etd,
+        "loaded_vessel": loaded_vessel,
+        "loaded_voyage": loaded_voyage,
+        "pod": pod_city,
+        "pod_terminal": pod_terminal,
+        "eta": eta,
+        "arrival_vessel": arrival_vessel,
+        "arrival_voyage": arrival_voyage,
+        "direct": direct,
+        "transshipments": transshipments,
+        "pre_carriage": pre_carriage,
+        "carrier_on_carriage": carrier_on_carriage,
+        "all_events": events,
+    }
+
+    return result
+
 _PARSERS = {
+    "COSCO": _parse_cosco,
     "Evergreen": _parse_evergreen,
     "Maersk": _parse_maersk,
     "Hapag-Lloyd": _parse_hapag,

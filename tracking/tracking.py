@@ -3525,15 +3525,20 @@ def _try_console_extract(page, carrier_key: str, tracking_number: str,
  
     try:
         # Take screenshot for records (no Gemini call)
+        screenshot_bytes = b""
         try:
-            screenshot_bytes = page.screenshot(full_page=True, timeout=15000,
-                                               animations="disabled")
-        except:
-            screenshot_bytes = page.screenshot(timeout=10000)
- 
-        target_dir = save_dir or SCREENSHOTS_DIR
-        save_screenshot(screenshot_bytes, tracking_number, "tracking", target_dir)
-        log.info("[CONSOLE] Screenshot saved for %s / %s", carrier_key, tracking_number)
+            try:
+                screenshot_bytes = page.screenshot(full_page=True, timeout=15000, animations="disabled")
+            except Exception as e:
+                log.warning("[CONSOLE] full_page screenshot failed (timeout?), falling back to viewport: %s", e)
+                screenshot_bytes = page.screenshot(timeout=10000)
+        except Exception as e2:
+            log.warning("[CONSOLE] Screenshot failed completely (ignoring): %s", e2)
+            
+        if screenshot_bytes:
+            target_dir = save_dir or SCREENSHOTS_DIR
+            save_screenshot(screenshot_bytes, tracking_number, "tracking", target_dir)
+            log.info("[CONSOLE] Screenshot saved for %s / %s", carrier_key, tracking_number)
  
         # Run console JS to scrape structured data from DOM
         raw_json = page.evaluate(js_code)
@@ -3800,6 +3805,13 @@ def track_on_page(page, carrier_name: str, tracking_number: str, save_dir: str =
                      carrier_key)
             result = extract_with_vision(page, carrier_key, tracking_number, save_dir=save_dir)
             if "error" not in result:
+                # ── Post-process COSCO AI result ──
+                if carrier_key == "COSCO" and result and "error" not in result:
+                    from tracking.console_parser import _parse_cosco
+                    result = _parse_cosco(result, tracking_number)
+                    log.info("[VISION] COSCO post-processed: POL=%s, POD=%s", 
+                             result.get("pol"), result.get("pod"))
+
                 save_result_json(tracking_number, result, save_dir)
                 return result
  

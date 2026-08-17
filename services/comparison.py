@@ -312,7 +312,7 @@ RULES:
   - You MUST match abbreviations to their full forms. Consider them a MATCH if they represent the same company.
   - Examples of MATCHES: "MSC" = "MEDITERRANEAN SHIPPING COMPANY", "CMA" = "CMA CGM", "OOCL" = "OOLU", "HAPAG" = "HAPAG-LLOYD", "COSCO" = "COSCO SHIPPING", "HMM" = "HYUNDAI MERCHANT MARINE", "ZIM" = "ZIM INTEGRATED SHIPPING".
   - Ignore suffixes like "S.A.", "B.V.", "LTD", "LLC".
-  - MBL_Number: suffix match = MATCH. BL types: ORIGINAL or SEA WAYBILL.
+  - MBL_Number: MUST include the carrier SCAC/code prefix to be a MATCH. If the document number has a carrier code prefix (e.g. "MAEU802277498") but the Jordex value is only the digits ("802277498") with no code, that is a MISMATCH, NOT a match — Jordex is missing the code and must be updated. Only treat as MATCH if both the code prefix and digits match (or, when the document number itself has no code prefix, if the digits match). BL types: ORIGINAL or SEA WAYBILL.
   - If MBL EXTRACTED indicates is_direct is true, then for HBL_Number and HBL_Type, set status to "MATCH" and document_value to "(Direct Shipment)".
 
 - VESSEL_NAME CRITICAL RULE:
@@ -490,10 +490,27 @@ RULES:
                 item["document_value"] = mbl_ref
                 item["source"] = "MBL"
                 jv = (item.get("jordex_value") or "").upper().strip()
+                mbl_ref_upper = mbl_ref.upper()
                 if not jv or jv in ("--", "-", ""):
                     item["status"] = "ADDED"
-                elif mbl_ref.upper().endswith(jv) or jv.endswith(mbl_ref.upper()) or jv == mbl_ref.upper():
+                elif jv == mbl_ref_upper:
                     item["status"] = "MATCH"
+                else:
+                    # Split the doc MBL number into carrier SCAC/code prefix + digits,
+                    # e.g. "MAEU802277498" -> code="MAEU", digits="802277498".
+                    doc_code_match = re.match(r'^([A-Z]{2,4})(\d{4,})$', mbl_ref_upper)
+                    if doc_code_match:
+                        doc_code, doc_digits = doc_code_match.groups()
+                        jv_code_match = re.match(r'^([A-Z]{2,4})(\d{4,})$', jv)
+                        if jv_code_match:
+                            jv_code, jv_digits = jv_code_match.groups()
+                            item["status"] = "MATCH" if (jv_code == doc_code and jv_digits == doc_digits) else "MISMATCH"
+                        else:
+                            # Document has a carrier code prefix but Jordex value is digits-only
+                            # (or otherwise lacks it) — Jordex needs to be updated WITH the code.
+                            item["status"] = "MISMATCH"
+                    elif mbl_ref_upper.endswith(jv) or jv.endswith(mbl_ref_upper):
+                        item["status"] = "MATCH"
         
         elif field == "MBL_Type":
             if mbl_bl_type:

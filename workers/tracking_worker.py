@@ -216,10 +216,33 @@ def _run_tracking_and_enqueue(folder_name: str, result: dict):
 
 
         reference_number = (ref_from_file or result.get("reference_number", "") or "").strip()
+
+        if not short_code and reference_number.upper().startswith("N") and reference_number[1:].isdigit() and len(reference_number) >= 8:
+            short_code = "YANG MING"
+            carrier_name = "YANG MING"
+            result["carrier_name"] = carrier_name
+            result["carrier_code"] = "YMJA"
+            result["reference_number"] = "YMLU" + reference_number
+            reference_number = result["reference_number"]
+            json_dir = cfg.SHIPMENTS_DIR / folder_name / "json"
+            for mname in ["MBL.json", "MBL1.json"]:
+                mp = json_dir / mname
+                if mp.exists():
+                    try:
+                        with open(mp, "r", encoding="utf-8") as f: m_data = json.load(f)
+                        m_data["carrier_name"] = carrier_name
+                        m_data["carrier_code"] = "YMJA"
+                        m_data["reference_number"] = reference_number
+                        with open(mp, "w", encoding="utf-8") as f: json.dump(m_data, f, indent=2)
+                        log.info("Patched %s carrier for Yang Ming 'N' prefix", mname)
+                    except Exception as ep:
+                        log.warning("Could not patch %s: %s", mname, ep)
         if not short_code and reference_number.startswith("2") and reference_number.isdigit():
             log.info("%s → Unknown carrier with '2' prefix, attempting parallel tracking HAPAG vs MAERSK", folder_name)
             from tracking.tracking import track_shipment_thread_safe
-            from concurrent.futures import ThreadPoolExecutor as TPE, as_completed
+            from concurrent.futures import ThreadPoolExecutor as TPE
+            import shutil
+            import tempfile as _tmpmod
 
             containers = []
             for c in result.get("containers", []):
@@ -227,58 +250,88 @@ def _run_tracking_and_enqueue(folder_name: str, result: dict):
                 if cno and re.match(r'^[A-Z]{4}\d{6,7}$', cno):
                     containers.append(cno)
 
+            winner = None
+            carrier_name_parallel = None
+
             if containers:
                 primary = containers[0]
-                tracking_path = str(cfg.SHIPMENTS_DIR / folder_name / "tracking")
-                (cfg.SHIPMENTS_DIR / folder_name / "tracking").mkdir(parents=True, exist_ok=True)
-                
-                with TPE(max_workers=2) as temp_ex:
-                    f_hapag = temp_ex.submit(track_shipment_thread_safe, "HAPAG", primary, tracking_path, None)
-                    f_maersk = temp_ex.submit(track_shipment_thread_safe, "MAERSK", primary, tracking_path, None)
-                    
-                    winner = None
-                    for future in as_completed([f_hapag, f_maersk]):
+                final_tracking_path = cfg.SHIPMENTS_DIR / folder_name / "tracking"
+                final_tracking_path.mkdir(parents=True, exist_ok=True)
+
+                # Each carrier writes to its own temp dir to avoid file-write collisions
+                with _tmpmod.TemporaryDirectory() as _tmpdir:
+                    hapag_dir  = Path(_tmpdir) / "hapag"
+                    maersk_dir = Path(_tmpdir) / "maersk"
+                    hapag_dir.mkdir(); maersk_dir.mkdir()
+
+                    # Run both in parallel; wait for BOTH to finish before deciding
+                    with TPE(max_workers=2) as temp_ex:
+                        f_hapag  = temp_ex.submit(track_shipment_thread_safe, "HAPAG",  primary, str(hapag_dir),  None)
+                        f_maersk = temp_ex.submit(track_shipment_thread_safe, "MAERSK", primary, str(maersk_dir), None)
+
+                        hapag_res  = None
+                        maersk_res = None
                         try:
-                            tr_res = future.result()
-                            if tr_res and "error" not in tr_res and tr_res.get("all_events"):
-                                winner = "HAPAG" if future == f_hapag else "MAERSK"
-                                break
-                        except Exception:
-                            pass
-                            
-                if winner:
-                    log.info("%s → Parallel tracking won by %s", folder_name, winner)
-                    short_code = winner
-                    carrier_name = "HAPAG LLOYD" if winner == "HAPAG" else "MAERSK"
-                    result["carrier_name"] = carrier_name
-                    result["carrier_code"] = winner
-                    if reference_number.startswith("2"):
-                        prefix = "MAEU" if winner == "MAERSK" else "HLCU"
-                        result["reference_number"] = prefix + reference_number
-                    
-                    # Update MBL files
-                    json_dir = cfg.SHIPMENTS_DIR / folder_name / "json"
-                    for mname in ["MBL.json", "MBL1.json"]:
-                        mp = json_dir / mname
-                        if mp.exists():
+                            hapag_res = f_hapag.result()
+                        except Exception as e:
+                            log.warning("%s → HAPAG future error: %s", folder_name, e)
+                        try:
+                            maersk_res = f_maersk.result()
+                        except Exception as e:
+                            log.warning("%s → MAERSK future error: %s", folder_name, e)
+
+                    def _has_result(r):
+                        return bool(r and "error" not in r and r.get("all_events"))
+
+                    # Prefer MAERSK; only fall back to HAPAG if MAERSK has no events
+                    winner_dir = None
+                    if _has_result(maersk_res):
+                        winner = "MAERSK"; winner_dir = maersk_dir
+                        log.info("%s → Parallel tracking won by MAERSK (events=%d)",
+                                 folder_name, len(maersk_res.get("all_events", [])))
+                    elif _has_result(hapag_res):
+                        winner = "HAPAG"; winner_dir = hapag_dir
+                        log.info("%s → Parallel tracking won by HAPAG (events=%d)",
+                                 folder_name, len(hapag_res.get("all_events", [])))
+                    else:
+                        log.warning("%s → Parallel tracking: neither HAPAG nor MAERSK returned events", folder_name)
+
+                    # Copy winner's result files into the real tracking folder
+                    if winner and winner_dir and winner_dir.exists():
+                        for src_file in winner_dir.iterdir():
                             try:
-                                with open(mp, "r", encoding="utf-8") as f: m_data = json.load(f)
-                                m_data["carrier_name"] = carrier_name
-                                m_data["carrier_code"] = winner
-                                
-                                # Prefix the reference number with carrier code
-                                ref = (m_data.get("reference_number") or "").strip()
-                                if ref and ref.isdigit() and ref.startswith("2"):
-                                    prefix = "MAEU" if winner == "MAERSK" else "HLCU"
-                                    m_data["reference_number"] = prefix + ref
-                                    
-                                with open(mp, "w", encoding="utf-8") as f: json.dump(m_data, f, indent=2)
-                                log.info("Updated %s with successful parallel carrier %s and prefix", mname, winner)
+                                shutil.copy2(src_file, final_tracking_path / src_file.name)
                             except Exception as e:
-                                log.error("Failed to update %s: %s", mname, e)
-            
-            # Since tracking is already done if winner is found, we can skip standard tracking
+                                log.warning("%s → copy tracking file failed: %s", folder_name, e)
+
             if winner:
+                carrier_name_parallel = "HAPAG LLOYD" if winner == "HAPAG" else "MAERSK"
+                short_code   = winner
+                carrier_name = carrier_name_parallel
+                result["carrier_name"] = carrier_name
+                result["carrier_code"] = winner
+                if reference_number.startswith("2"):
+                    prefix = "MAEU" if winner == "MAERSK" else "HLCU"
+                    result["reference_number"] = prefix + reference_number
+
+                # Update MBL files on disk
+                json_dir = cfg.SHIPMENTS_DIR / folder_name / "json"
+                for mname in ["MBL.json", "MBL1.json"]:
+                    mp = json_dir / mname
+                    if mp.exists():
+                        try:
+                            with open(mp, "r", encoding="utf-8") as f: m_data = json.load(f)
+                            m_data["carrier_name"] = carrier_name
+                            m_data["carrier_code"] = winner
+                            ref = (m_data.get("reference_number") or "").strip()
+                            if ref and ref.isdigit() and ref.startswith("2"):
+                                prefix = "MAEU" if winner == "MAERSK" else "HLCU"
+                                m_data["reference_number"] = prefix + ref
+                            with open(mp, "w", encoding="utf-8") as f: json.dump(m_data, f, indent=2)
+                            log.info("Updated %s with successful parallel carrier %s and prefix", mname, winner)
+                        except Exception as e:
+                            log.error("Failed to update %s: %s", mname, e)
+
                 push_to_queue(folder_name, folder_name, result)
                 add_log("WORKER", f"{folder_name}: parallel tracking succeeded ({carrier_name}) — queued")
                 with _active_lock:

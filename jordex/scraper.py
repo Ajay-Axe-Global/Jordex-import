@@ -523,6 +523,11 @@ def scrape_one_item(page: Page, item: dict) -> bool:
 
     tracking_results = _load_all_tracking_data(oi)
 
+    # Reload extraction data just in case tracking_worker updated MBL.json in the background
+    ext_fresh = _load_extraction(folder)
+    if ext_fresh.get("mbl"):
+        mbl = ext_fresh["mbl"]
+
     try:
         comparison = compare_with_ai(system_data, hbl_for_ai, mbl, tracking_results)
         with open(json_dir / "Comparison_Result.json", "w", encoding="utf-8") as f:

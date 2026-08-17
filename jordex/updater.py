@@ -206,11 +206,25 @@ def run_import_update(page: Page, folder_name: str, fields: dict) -> bool:
                 container_no = container_block.get("container", "UNKNOWN")
                 # Only flatten if this container is already being updated
                 if container_no in routing_fields and isinstance(routing_fields[container_no], dict):
+                    # A shipment can have multiple transshipment legs (e.g. Singapore, then
+                    # Rotterdam). The AI returns them as a flat list re-using the same field
+                    # names (Transshipment_Port/ETA/ETD/Voyage) for every leg. Assigning by
+                    # bare field name would let leg 2 silently overwrite leg 1 in the dict, so
+                    # detect the leg boundary (a field name repeating) and suffix accordingly
+                    # (_2, _3, ...) to match the suffix-based grouping in tabs/routing.py.
+                    ts_seen_fields = set()
+                    ts_leg = 1
                     for ts in container_block.get("transshipments", []):
                         if ts.get("status") in ("ADDED", "UPDATED", "MISMATCH") and ts.get("document_value"):
-                            routing_fields[container_no][ts["field"]] = ts["document_value"]
-                            log.info("  Flattened transshipment '%s' = '%s' into container '%s'",
-                                    ts["field"], ts["document_value"], container_no)
+                            base_field = ts["field"]
+                            if base_field in ts_seen_fields:
+                                ts_leg += 1
+                                ts_seen_fields = set()
+                            ts_seen_fields.add(base_field)
+                            key = base_field if ts_leg == 1 else f"{base_field}_{ts_leg}"
+                            routing_fields[container_no][key] = ts["document_value"]
+                            log.info("  Flattened transshipment '%s' = '%s' into container '%s' (leg %d)",
+                                    key, ts["document_value"], container_no, ts_leg)
                     for pc in container_block.get("pre_carriage", []):
                         if pc.get("status") in ("ADDED", "UPDATED", "MISMATCH") and pc.get("document_value"):
                             routing_fields[container_no][pc["field"]] = pc["document_value"]

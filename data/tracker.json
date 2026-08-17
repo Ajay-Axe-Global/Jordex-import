@@ -1,1376 +1,386 @@
 {
-  "19f465e10daec261": {
+  "19fa28d82ddcc1bf": {
     "status": "done",
-    "folder": "OI2619978",
-    "subject": "NIEUW / FW: (JORDEX) CATZ P216272 MNL TO RTM REEFER BOOKING / OI2619978",
+    "folder": "OI2624213",
+    "subject": "NIEUW / FW: FOB SHIPMENT // P122617 - OI2624213 // BELAWAN, INDONESIA - ROTTERDAM (1X20') BY GREEN OWL V.630N // 274065034 - BLW26070083",
     "from": "Jordi Groene",
     "files": [
-      "FINAL HBL - MNLE75166500 - P216272.pdf",
-      "MNLE75166500 mmbl.pdf"
+      "HBL.PDF",
+      "document.pdf"
     ],
-    "timestamp": "2026-07-09T15:46:17.033958",
+    "timestamp": "2026-07-27T13:21:43.630308",
     "extracted": true
   },
-  "19f465ad8ff18303": {
+  "19fa28cd8732de17": {
     "status": "done",
-    "folder": "OI2619223",
-    "subject": "NIEUW / FW: (JORDEX) BKG REQ: CATZ P214667 - 1x40RF // MNL - NLRTM / OI2619223",
+    "folder": "OI2624606",
+    "subject": "NIEUW / FW: (JORDEX) 7763906 - 7763909 / GENTUNA BOOKINGS REEFER PRINCES BV GENSAN TO LE HAVRE, FRANCE = WEEK 29 SAILING SCHEDULE / OI2624606",
     "from": "Jordi Groene",
     "files": [
-      "FINAL HBL - 060600119682 - P214667 (1).pdf",
-      "DB6FYF5J1.PDF"
+      "House Bill of Lading-GESG01534300 FINAL (2).pdf",
+      "ONEYGESG01534300_draft_20260713180730.pdf"
     ],
-    "timestamp": "2026-07-09T15:46:31.637149",
+    "timestamp": "2026-07-27T13:21:56.456301",
     "extracted": true
   },
-  "19f465aaf5bb2345": {
+  "19fa28c966816079": {
     "status": "done",
-    "folder": "OI2618427",
-    "subject": "FW: NBSE2617930   OI2618427 FW: Update wk 22 // FOB Ningbo // o.v.v. Order WMS3007, WMS3014, WMS3312, WMS3313, WMS3314, WMS3315, WMS3316, WMS3317, WMS3318, WMS3319.",
-    "from": "Brett van der Sluijs",
-    "files": [
-      "277627013_VerifyCopy.pdf",
-      "DL26070343NB-DEBIT NOTE.pdf"
-    ],
-    "timestamp": "2026-07-09T15:47:30.156720",
-    "extracted": true
-  },
-  "19f465950c65d398": {
-    "status": "done",
-    "folder": "OI2619266",
-    "subject": "NIEUW / FW: (JORDEX) BKG REQ: CATZ P214507 - 1x40RF // MNL - NLRTM / OI2619266",
+    "folder": "OI2619970",
+    "subject": "NIEUW / FW: TJSE2601022 shipping advise for vsl 7.22 S/TIANJIN XIAO YI   C/E.E.G.   1X40HQ / EXW / OI2619970",
     "from": "Jordi Groene",
     "files": [
-      "FINAL HBL - 060600119674 - P214507 (1).pdf",
-      "DB6G698S1.PDF"
+      "OOLU2332874560.pdf",
+      "FSTJS2600827-\u7535\u653e\u63d0\u5355+\u7ae0.pdf",
+      "DL26070189TJ-DEBIT NOTE.pdf"
     ],
-    "timestamp": "2026-07-09T15:49:43.562121",
+    "timestamp": "2026-07-27T13:22:16.326802",
     "extracted": true
   },
-  "19f464d86911ef70": {
+  "19fa29111a649be3": {
     "status": "done",
-    "folder": "OI2618493",
-    "subject": "new OI2618493",
-    "from": "Team1",
-    "files": [
-      "HBL E2606-0169.pdf",
-      "YMJAN228301191.pdf"
-    ],
-    "timestamp": "2026-07-09T15:50:25.494659",
-    "extracted": true
-  },
-  "19f463e43395829a": {
-    "status": "done",
-    "folder": "OI2619781",
-    "subject": "NIEUW / FW: PRE-ALERT OOLU2331431191 - FSGZS2603030 - OI2619781",
-    "from": "Jordi Groene",
-    "files": [
-      "HBL_FSGZS2603030.pdf",
-      "DL26070175HK-DEBIT NOTE.pdf",
-      "MBL_OOLU2331431191.pdf"
-    ],
-    "timestamp": "2026-07-09T15:53:04.447734",
-    "extracted": true
-  },
-  "19f463d8db42c91b": {
-    "status": "done",
-    "folder": "OI2620036",
-    "subject": "NIEUW / FW: PRE ALERT // ETD 2 JULY /  BKKE12084200  /  SEATRANS - NEW SHIPMENT TO ROTTERDAM THE NETHERLANDS || CUST. PRINCES FOODS - 2126040093-4 / 1X20'DC / OI2620036",
-    "from": "Jordi Groene",
-    "files": [
-      "DN_ODNSE2600263.pdf",
-      "SURRENDER BL_STLRTM260428.pdf",
-      "MBL_BKKE12084200.pdf"
-    ],
-    "timestamp": "2026-07-09T15:55:03.749090",
-    "extracted": true
-  },
-  "19f463b3d38c65e1": {
-    "status": "done",
-    "folder": "OI2620667",
-    "subject": "NIEUW / FW: PRE-ALERT OOLU2331431192 - FSGZS2603033 - OI2620667",
-    "from": "Jordi Groene",
-    "files": [
-      "HBL_FSGZS2603033.pdf",
-      "DL26070145HK-DEBIT NOTE.pdf",
-      "MBL_OOLU2331431192.pdf"
-    ],
-    "timestamp": "2026-07-09T15:56:12.581837",
-    "extracted": true
-  },
-  "19f46482177a83f4": {
-    "status": "done",
-    "folder": "OI2616995",
-    "subject": "new OI2616995",
-    "from": "Team1",
-    "files": [
-      "HBL E2605-0442.pdf",
-      "YMJAN228301190.pdf"
-    ],
-    "timestamp": "2026-07-09T17:00:19.840883",
-    "extracted": true
-  },
-  "19f46a52cb00d99c": {
-    "status": "done",
-    "folder": "OI2621980",
-    "subject": "NIEUW / FW: (JORDEX) CATZ 216153 DVO TO RTM REEFER BOOKING / OI2621980",
-    "from": "Jordi Groene",
-    "files": [
-      "FINAL HBL - 062600021735 - P216153.pdf",
-      "DB6TK84I1.PDF"
-    ],
-    "timestamp": "2026-07-09T17:06:04.722141",
-    "extracted": true
-  },
-  "19f46a184f6769ee": {
-    "status": "done",
-    "folder": "OI2619223",
-    "subject": "NEW OI2619223",
-    "from": "Demi van Overbeek",
-    "files": [
-      "FINAL HBL - 060600119682 - P214667 (1).pdf",
-      "DB6FYF5J1.PDF"
-    ],
-    "timestamp": "2026-07-09T17:06:48.609634",
-    "extracted": true
-  },
-  "19f469d62342096e": {
-    "status": "done",
-    "folder": "OI2619910",
-    "subject": "NEW // *( PRE-ALERT:EEU26060018 ) -->RE: OI2619910 // *( FCL new booking ) -  S/SHYANG YUN TOOLS  \u7965\u96f2\u5de5\u5177 - C/ ALL 4 CAR //   TXG-RTM  ( 2X40' ) ,    P/I NO. AUT-178   (order No.10000797)     - C/R: JUNE 121",
-    "from": "Damian van Hagen",
-    "files": [
-      "MX-4070N_20260709_172232.pdf",
-      "MX-4070N_20260709_172222.pdf",
-      "MX-4070N_20260709_172212.pdf"
-    ],
-    "timestamp": "2026-07-09T17:08:01.866157",
-    "extracted": true
-  },
-  "19f4bae3f4ec45ce": {
-    "status": "done",
-    "folder": "OI2619190",
-    "subject": "NEW // OI2619190",
-    "from": "Team1",
-    "files": [
-      "FSSHS2603315-DRAFT.pdf",
-      "DL26070135SH-DEBIT NOTE.pdf",
-      "2330175270-20260709064815.PDF"
-    ],
-    "timestamp": "2026-07-10T16:37:35.092280",
-    "extracted": true
-  },
-  "19f4badddcb9ab90": {
-    "status": "done",
-    "folder": "OI2618307",
-    "subject": "NEW // OI2618307",
-    "from": "Team1",
-    "files": [
-      "FSSHS2603314-DRAFT.pdf",
-      "DL26070136SH-DEBIT NOTE.pdf",
-      "2329983580-20260709064815.PDF"
-    ],
-    "timestamp": "2026-07-10T16:37:59.827744",
-    "extracted": true
-  },
-  "19f4bad7f8ce2a18": {
-    "status": "done",
-    "folder": "OI2620014",
-    "subject": "NEW // OI2620014",
-    "from": "Team1",
-    "files": [
-      "2330175780-20260709064812.PDF",
-      "FSSHS2603307-DRAFT.pdf",
-      "DL26070137SH-DEBIT NOTE.pdf"
-    ],
-    "timestamp": "2026-07-10T16:38:28.585310",
-    "extracted": true
-  },
-  "19f4bb8a1168f196": {
-    "status": "done",
-    "folder": "OI2622417",
-    "subject": "NEW OI2622417",
-    "from": "Demi van Overbeek",
-    "files": [
-      "DB_aabhicegaigb0x074B.pdf",
-      "AVKP00354_SEAWAYBL_ BLPrint_4aa53631-7cac-465e-8546-62ff20e51851.pdf"
-    ],
-    "timestamp": "2026-07-10T16:40:46.820727",
-    "extracted": true
-  },
-  "19f4bb865a5efe16": {
-    "status": "done",
-    "folder": "MAIL_19f4bb865a5e",
-    "subject": "NEW / FW: PRE-ALERT# 00041 - SGN3241279 - 2*40'HC - HCM - ANT - ETD 26 JUN - ETA 23 AUG - S/ THUAN NHAT ELECTRIC AUTOMATION CO, LTD - C/ DE HEUS ANIMAL NUTRITION BV",
+    "folder": "OI2625991",
+    "subject": "NEW / FW: SI SZ260704633 274683720  //Re: RE: jit: OI2625991 // RE: WIBRA NEW BOOKING8 /JDX-NB-260717L/NINGBO-ROTTERDAM 1*40HQ BY MSK WITH ETD 7.28",
     "from": "Jesse Maaskant",
     "files": [
-      "00041 - HBL.pdf",
-      "SGN3241279 - MBL.pdf",
-      "00041 DN AGENT.pdf"
+      "HBL-MRF-\u8349\u7a3f\u4ef6_SZ260704633(SZ260704633).pdf",
+      "274683720-MBL.docx"
     ],
-    "timestamp": "2026-07-10T16:41:03.656595",
+    "timestamp": "2026-07-27T13:25:37.814474",
     "extracted": true
   },
-  "19f4bb84265dda99": {
+  "19fa290cd0ce1779": {
     "status": "done",
-    "folder": "OI2619599",
-    "subject": "NEW OI2619599",
-    "from": "Demi van Overbeek",
-    "files": [
-      "ONEYDVOG00795700_seaway_20260710162852.pdf",
-      "FINAL HBL - DVOG00795700 - P216219 (1) (1).pdf"
-    ],
-    "timestamp": "2026-07-10T16:41:18.984777",
-    "extracted": true
-  },
-  "19f4bba7250a0f1c": {
-    "status": "done",
-    "folder": "OI2619599",
-    "subject": "NIEUW / FW: (JORDEX) Shipment of Catz P216219 1x40 ft. Davao to Rotterdam / OI2619599",
-    "from": "Jordi Groene",
-    "files": [
-      "ONEYDVOG00795700_seaway_20260710162852.pdf",
-      "FINAL HBL - DVOG00795700 - P216219 (1) (1).pdf"
-    ],
-    "timestamp": "2026-07-10T16:43:30.896508",
-    "extracted": true
-  },
-  "19f4bb99a0b808d3": {
-    "status": "done",
-    "folder": "OI2623108",
-    "subject": "NEW OI2623108",
-    "from": "Demi van Overbeek",
-    "files": [
-      "DB_aabhicibfjja0x0CED.pdf",
-      "AVKP00374_SEAWAYBL_ BLPrint_6f35b3f4-eb6e-440c-8411-1664c8905dbc.pdf"
-    ],
-    "timestamp": "2026-07-10T16:43:41.759484",
-    "extracted": true
-  },
-  "19f4bb959c79d104": {
-    "status": "done",
-    "folder": "OI2623105",
-    "subject": "NEW OI2623105",
-    "from": "Demi van Overbeek",
-    "files": [
-      "DB_aabhicjjfgbi0x0DCB.pdf",
-      "AVKP00383_SEAWAYBL_ BLPrint_70216f60-089b-4961-b34a-2a401d0bd97e.pdf"
-    ],
-    "timestamp": "2026-07-10T16:43:57.252639",
-    "extracted": true
-  },
-  "19f5ae3bcba9a85f": {
-    "status": "done",
-    "folder": "OI2622485",
-    "subject": "NEW OI2622485",
-    "from": "Evert de Bruin",
-    "files": [
-      "ONEYDELG22608900_draft_20260703143642.pdf"
-    ],
-    "timestamp": "2026-07-13T15:53:36.057252",
-    "extracted": true
-  },
-  "19f5ae11c429f713": {
-    "status": "done",
-    "folder": "OI2610330",
-    "subject": "FW: Pre-Alert Details : BOOKING NO : BLRG04410700 : OI2610330// New Bookings/ India / Retail Unie/ 40' HC - PO no. PUR2600912 - Container No. 2 / MBL NO - ONEYBLRG04410700 / HBL NO - AVKP00376 / JOB NO - SE/26-27/00477",
-    "from": "Floris van der Velden",
-    "files": [
-      "ONEYBLRG04410700_draft_20260701183317.pdf",
-      "AVKP00376 OBL.pdf"
-    ],
-    "timestamp": "2026-07-13T15:53:52.847793",
-    "extracted": true
-  },
-  "19f5ae00713e8823": {
-    "status": "done",
-    "folder": "OI2617131",
-    "subject": "FW: PRE-ALERT HLCUEUR260591022 - FSGZS2603182 - OI2617131",
-    "from": "Brett van der Sluijs",
-    "files": [
-      "HBL_FSGZS2603182.pdf",
-      "DL26070399HK-DEBIT NOTE.pdf",
-      "MBL_HLCUEUR260591022.pdf"
-    ],
-    "timestamp": "2026-07-13T15:54:17.314736",
-    "extracted": true
-  },
-  "19f5add882aaa8ab": {
-    "status": "done",
-    "folder": "OI2621780",
-    "subject": "FW: [DOCS] - RE: Pre Alert EASM26070004 / RE: New Booking S/Putra Buana - C/Felixs (SRG-Rotterdam 1x40HQ / IRC268649-KONSTA lot.2) // OI2621780",
-    "from": "Floris van der Velden",
-    "files": [
-      "26070004_H.pdf",
-      "26070004_M.pdf",
-      "DN EASM26070004 JORDEX.pdf"
-    ],
-    "timestamp": "2026-07-13T15:56:43.162084",
-    "extracted": true
-  },
-  "19f5adcaad59da9d": {
-    "status": "done",
-    "folder": "OI2623368",
-    "subject": "FW: [DOCS] - RE: Pre Alert EASM26070008 / RE: New Booking C/Felixs - S/Janico (SRG-Rotterdam 1x40HQ / PO #IRC268734 - INV 035 <<< update) // OI2623368",
-    "from": "Floris van der Velden",
-    "files": [
-      "26070008_H.pdf",
-      "26070008_M.pdf",
-      "DN EASM26070008 JORDEX.pdf"
-    ],
-    "timestamp": "2026-07-13T15:57:08.296784",
-    "extracted": true
-  },
-  "19f5adc8b99a0d75": {
-    "status": "done",
-    "folder": "OI2622952",
-    "subject": "FW: [DOCS] - RE: Pre Alert EASM26070005 / RE: New Booking C/Felixs - S/Janico (SRG-Rotterdam 1x40HQ / IRC268734 INV 034 << update ) // OI2622952",
-    "from": "Floris van der Velden",
-    "files": [
-      "26070005_H.pdf",
-      "26070005_M.pdf",
-      "DN EASM26070007 JORDEX.pdf"
-    ],
-    "timestamp": "2026-07-13T15:57:26.067169",
-    "extracted": true
-  },
-  "19f5ad7850515e2a": {
-    "status": "done",
-    "folder": "OI2618633",
-    "subject": "FW: Pre-Alert Details : OI2618633 RE: New quote OQ2605987 Lavish order 11//GING16107400 / MBL NO - ONEYGING16107400 / HBL NO - AVKP00378 / JOB NO - SE/26-27/00480",
-    "from": "Brett van der Sluijs",
-    "files": [
-      "ONEYGING16107400_draft_20260702120517.pdf",
-      "AVKP00378 OBL.pdf"
-    ],
-    "timestamp": "2026-07-13T15:59:44.049477",
-    "extracted": true
-  },
-  "19f5aafbaa814eec": {
-    "status": "done",
-    "folder": "OI2619623",
-    "subject": "NEW OI2619623",
-    "from": "Demi van Overbeek",
-    "files": [
-      "6505035350-20260623105729.PDF",
-      "AVKP00349 OBL.pdf"
-    ],
-    "timestamp": "2026-07-13T15:59:58.988652",
-    "extracted": true
-  },
-  "19f5aa903b41fc94": {
-    "status": "done",
-    "folder": "OI2624701",
-    "subject": "NEW / Hangana Full docs - MSGU9108635 / MSC YANG R WM624R / O/R OI2624701",
-    "from": "Import bookings",
-    "files": [
-      "20260708151311266.pdf",
-      "20260708151347795.pdf",
-      "20260708151207912.pdf"
-    ],
-    "timestamp": "2026-07-13T16:00:20.237080",
-    "extracted": true
-  },
-  "19f5aa88a524909e": {
-    "status": "done",
-    "folder": "OI2622824",
-    "subject": "new OI2622824",
-    "from": "Team1",
-    "files": [
-      "HBL_FSGZS2603227.pdf",
-      "DL26070480HK-DEBIT NOTE.pdf",
-      "HBL_FSGZS2603230-1.pdf",
-      "MBL_272523169.pdf"
-    ],
-    "timestamp": "2026-07-13T16:02:45.846079",
-    "extracted": true
-  },
-  "19f5aa644dcbb3b9": {
-    "status": "done",
-    "folder": "OI2620432",
-    "subject": "new OI2620432",
-    "from": "Team1",
-    "files": [
-      "HBL_FSNBS2606418.pdf",
-      "PIN_FSNBS2606418.pdf",
-      "MBL_MEDUY4528103.pdf"
-    ],
-    "timestamp": "2026-07-13T16:03:15.153468",
-    "extracted": true
-  },
-  "19f5aa5b4180aac1": {
-    "status": "done",
-    "folder": "OI2617886",
-    "subject": "new OI2617886",
-    "from": "Team1",
-    "files": [
-      "26070007_H.pdf",
-      "26070007_M.pdf",
-      "DN EASM26070007 JORDEX.pdf"
-    ],
-    "timestamp": "2026-07-13T16:03:38.977721",
-    "extracted": true
-  },
-  "19f5aa5692b0dbf9": {
-    "status": "done",
-    "folder": "MAIL_19f5aa5692b0",
-    "subject": "FW: PRE ALERT // EVYAP TO FANGO / GEBZE TO ROTTERDAM / 1X40 / EXW // ISB2019076",
-    "from": "Brett van der Sluijs",
-    "files": [],
-    "timestamp": "2026-07-13T16:05:42.101444",
-    "extracted": false,
-    "error": "No OI in subject"
-  },
-  "19f5aa389e314778": {
-    "status": "done",
-    "folder": "MAIL_19f5aa389e31",
-    "subject": "FW: PRE ALERT // HAYAT KIMYA TO FANGO // GEBZE TO ROTTERDAM / 2X40 / EXW / ISB2019093",
-    "from": "Brett van der Sluijs",
-    "files": [],
-    "timestamp": "2026-07-13T16:05:43.118437",
-    "extracted": false,
-    "error": "No OI in subject"
-  },
-  "19f5aa271ff0f16d": {
-    "status": "files_saved",
-    "folder": "OI2624695",
-    "subject": "NEW / Q62639 - SBT (South Pacific Meats Ltd.) Ovine Meal / O/R OI2624695",
-    "from": "Import bookings",
-    "files": [
-      "20260529130429609.pdf"
-    ],
-    "timestamp": "2026-07-13T16:08:38.909527",
-    "extracted": false
-  },
-  "19f5aa17d02ec715": {
-    "status": "done",
-    "folder": "OI2618941",
-    "subject": "NEW / OI2618941",
-    "from": "Jens de Looff",
-    "files": [
-      "26060068_H.pdf",
-      "26060068_M.pdf",
-      "DN EASM26060068 JORDEX.pdf"
-    ],
-    "timestamp": "2026-07-13T16:09:13.291576",
-    "extracted": true
-  },
-  "19f5a9fb7ae1f316": {
-    "status": "files_saved",
-    "folder": "OI2624692",
-    "subject": "NEW / Q62401 - SBT (South Pacific Meats Ltd.) Ovine Meal / O/R OI2624692",
-    "from": "Import bookings",
-    "files": [
-      "20260529142628154.pdf"
-    ],
-    "timestamp": "2026-07-13T16:09:32.060484",
-    "extracted": false
-  },
-  "19f5b107f6d75899": {
-    "status": "done",
-    "folder": "OI2619864",
-    "subject": "NEW / OI2619864",
-    "from": "Jens de Looff",
-    "files": [
-      "HBL 60042.pdf",
-      "MEDUKL878494_DRAFT_BL.PDF"
-    ],
-    "timestamp": "2026-07-13T16:11:48.357567",
-    "extracted": true
-  },
-  "19f5b100190f5c57": {
-    "status": "done",
-    "folder": "OI2620951",
-    "subject": "NEW / OI2620951",
-    "from": "Jens de Looff",
-    "files": [
-      "HBL 60041.pdf",
-      "MEDUKL877876.pdf"
-    ],
-    "timestamp": "2026-07-13T16:12:01.455588",
-    "extracted": true
-  },
-  "19f5b0fc371a4190": {
-    "status": "done",
-    "folder": "OI2621028",
-    "subject": "NEW / OI2621028",
-    "from": "Jens de Looff",
-    "files": [
-      "HBL 60040.pdf",
-      "MEDUKL870707.pdf"
-    ],
-    "timestamp": "2026-07-13T16:12:18.122645",
-    "extracted": true
-  },
-  "19f5b7067c3d8bbc": {
-    "status": "done",
-    "folder": "OI2623090",
-    "subject": "NEW / OI2623090",
-    "from": "Jens de Looff",
-    "files": [
-      "ALL_epb copies....pdf",
-      "MEDUDH509371.PDF",
-      "DRN26063004615A.pdf"
-    ],
-    "timestamp": "2026-07-13T18:43:50.120221",
-    "extracted": true
-  },
-  "19f5b686172d3372": {
-    "status": "done",
-    "folder": "OI2623654",
-    "subject": "NEW / OI2623654",
-    "from": "Jens de Looff",
-    "files": [
-      "ES BL - Draft Copy.pdf",
-      "MEDUXK917243_EBKG17653917_MSC ABIDJAN_SWB_1.pdf"
-    ],
-    "timestamp": "2026-07-13T18:44:04.563468",
-    "extracted": true
-  },
-  "19f5b64dfd3ef275": {
-    "status": "done",
-    "folder": "OI2617079",
-    "subject": "FW: PA : PUR2602264 -1X40HQ ,XMN TO RTM ,SHPR/QUANZHOU HONGEN ,CNEE/Retail Unie B.V. / E2606-0053 // OI2617079",
-    "from": "Floris van der Velden",
-    "files": [
-      "DL26070205HK-DEBIT NOTE.pdf",
-      "HBL_XMROT26060053.pdf",
-      "MBL_XIA1907247.pdf"
-    ],
-    "timestamp": "2026-07-13T18:44:39.015503",
-    "extracted": true
-  },
-  "19f5b9ead785eddb": {
-    "status": "done",
-    "folder": "OI2623874",
-    "subject": "NEW / FW: OI2623874 // RE: 26002239 Pentrade",
+    "folder": "OI2626009",
+    "subject": "NEW / FW: SI SZ260704516 274658358   /Re: jit: OI2626009 //  RE: WIBRA NEW BOOKING16/JDX-NB-260720B//NINGBO-ROTTERDAM,1*40HQ BY MSK WITH ETD 7.28",
     "from": "Jesse Maaskant",
     "files": [
-      "DB_aabhideicbia0x02DE.pdf",
-      "House Bill of Lading-272834356 DRAFT.pdf"
+      "274658358-MBL.docx",
+      "HBL-MRF-\u8349\u7a3f\u4ef6_SZ260704516(SZ260704516).pdf"
     ],
-    "timestamp": "2026-07-13T18:46:52.843433",
+    "timestamp": "2026-07-27T13:25:55.716692",
     "extracted": true
   },
-  "19f5b9ca273fe8d5": {
+  "19fa290a23ff5615": {
     "status": "done",
-    "folder": "MAIL_19f5b9ca273f",
-    "subject": "NEW / FW: Pre alert \u2013  48040991 Doc#HLCUBSC2606COKM4 OVERDIE - 1 x40 // SNYCES334645",
+    "folder": "OI2626170",
+    "subject": "NEW / FW: SI SZ260704508 274654252+ 274653923  //Re: jit: OI2626170 // RE: WIBRA NEW BOOKING//JDX-NB-260717S// NINGBO-ROTTERDAM, 2x40HQ, PO:26HDL0561TTG33 BY MSK WITH ETD 7.28",
     "from": "Jesse Maaskant",
-    "files": [],
-    "timestamp": "2026-07-13T18:46:53.819084",
-    "extracted": false,
-    "error": "No OI in subject"
-  },
-  "19f5b5f62752c8a7": {
-    "status": "done",
-    "folder": "OI2624284",
-    "subject": "NEW // SHIPPING ADVICE / 1x40' HQ / SHIPPER: ANADOLU - CN: ILG / JORDEX REF NO: OI2624284 / REF.NO: 7815",
-    "from": "Damian van Hagen",
     "files": [
-      "7815.pdf",
-      "MBL - 7815.pdf",
-      "ANADOLU-EFES-ROTTERDAM-HBL-EXP7815.pdf"
+      "274653923 -MBL.docx",
+      "HBL-MRF-\u8349\u7a3f\u4ef6_SZ260704508(SZ260704508).pdf"
     ],
-    "timestamp": "2026-07-13T18:47:35.534651",
+    "timestamp": "2026-07-27T13:26:14.525002",
     "extracted": true
   },
-  "19f5ba0bf05f75c1": {
+  "19fa2a1de185d3ad": {
     "status": "done",
-    "folder": "OI2624822",
-    "subject": "NEW / OI2624822",
-    "from": "Jens de Looff",
+    "folder": "OI2626168",
+    "subject": "NEW / FW: SI SZ260704260 177SNVNVN1G343A: jit: OI2626168 // RE: SO:177SNVNVN1G343A/JDX-NB-260717C//NINGBO-ROTTERDAM 1*40HQ HZ26121 7.8 1*40HQ / MSC ETD28-JUL   WIBRA NEW BOOKING2",
+    "from": "Jesse Maaskant",
     "files": [
-      "Packing_10101367.pdf",
-      "BL 10101367.pdf",
-      "Invoice_10101367.pdf"
+      "177SNVNVN1G343A-MBL.docx",
+      "HBL-MRF-\u8349\u7a3f\u4ef6_SZ260704260(SZ260704260).pdf"
     ],
-    "timestamp": "2026-07-13T18:50:38.308067",
+    "timestamp": "2026-07-27T13:48:24.023539",
     "extracted": true
   },
-  "19f5b5dd9f6191a9": {
+  "19fa2a1d47592429": {
     "status": "done",
-    "folder": "OI2616910",
-    "subject": "NEW //  OI2616910",
-    "from": "Team1",
-    "files": [
-      "HBL E2605-0433.pdf",
-      "OOLU2330481810.pdf"
-    ],
-    "timestamp": "2026-07-13T18:51:13.000559",
-    "extracted": true
-  },
-  "19f5b4e029aac70b": {
-    "status": "done",
-    "folder": "OI2622994",
-    "subject": "FW: PRE-ALERT: NBOZZGN71000 / DH0126067179 / GH0126071783 / PJ26312 NEW BOOKING FROM NINGBO TO ROTTERDAM 1*40HQ S: YUNHE WAFFLE/ CORNHOLE // OI2622994",
+    "folder": "OI2625469",
+    "subject": "FW: Pre-alert Docs & Debit Note for HBL # NLLS26075841 // MBL # HLCUDA1260731156 // C/Creative Dutch // S/SB Knitting // Carrier: HLY // Bkg Ref # 48739557 // Dest: RTM, NL // Jordex Ref # OI2625469",
     "from": "Floris van der Velden",
-    "files": [
-      "NBOZZGN71000 SI.PDF",
-      "DH0126067179.PDF"
-    ],
-    "timestamp": "2026-07-13T18:51:23.052517",
-    "extracted": true
-  },
-  "19f5ba30b4a3a5d2": {
-    "status": "done",
-    "folder": "OI2624824",
-    "subject": "NEW / OI2624824",
-    "from": "Jens de Looff",
-    "files": [
-      "Packing_10101369.pdf",
-      "BL 10101369.pdf",
-      "Invoice_10101369.pdf"
-    ],
-    "timestamp": "2026-07-13T18:55:08.501032",
-    "extracted": true
-  },
-  "19f5ba275081f901": {
-    "status": "done",
-    "folder": "OI2624823",
-    "subject": "NEW / OI2624823",
-    "from": "Jens de Looff",
-    "files": [
-      "Packing_10101368.pdf",
-      "BL 10101368.pdf",
-      "Invoice_10101368.pdf"
-    ],
-    "timestamp": "2026-07-13T18:55:47.184091",
-    "extracted": true
-  },
-  "19f5ba6bc4c87e9a": {
-    "status": "done",
-    "folder": "OI2617332",
-    "subject": "NEW / OI2617332",
-    "from": "Jens de Looff",
-    "files": [
-      "6501543070-20260611093309.PDF",
-      "House Bill of Lading-6501543070 final.pdf"
-    ],
-    "timestamp": "2026-07-13T18:58:04.579330",
-    "extracted": true
-  },
-  "19f5b49efad53247": {
-    "status": "done",
-    "folder": "OI2616910",
-    "subject": "NEW / FW: PA : 2X40HQ - XIAMEN TO ROTTERDAM ,SHPR/HANGZHOU LIGHT INDUSTRIAL, CNEE/KOOPMAN  ,E2605-0433 / O/R  OI2616910",
-    "from": "Jesse Maaskant",
-    "files": [
-      "HBL E2605-0433.pdf",
-      "OOLU2330481810.pdf"
-    ],
-    "timestamp": "2026-07-13T18:58:32.967113",
-    "extracted": true
-  },
-  "19f5bafa230a7d72": {
-    "status": "done",
-    "folder": "OI2623365",
-    "subject": "NEW / OI2623365",
-    "from": "Jens de Looff",
-    "files": [
-      "ES BL - Draft Copy - Attach.pdf",
-      "MEDUJX261152_EBKG17629357_MSC ADU V_SWB_6.pdf"
-    ],
-    "timestamp": "2026-07-13T19:04:52.255091",
-    "extracted": true
-  },
-  "19f5b443ef9dfe6e": {
-    "status": "done",
-    "folder": "OI2622238",
-    "subject": "NEW / OI2622238",
-    "from": "Britt de Geus",
     "files": [
       "MBL Copy.pdf",
       "HBL Copy.pdf",
-      "DRN26062704599A.pdf"
+      "DRN26072204694A.pdf"
     ],
-    "timestamp": "2026-07-13T19:05:14.440934",
+    "timestamp": "2026-07-27T13:48:35.688982",
     "extracted": true
   },
-  "19f5b43e680a1a06": {
+  "19fa2a1c01fb8239": {
     "status": "done",
-    "folder": "MAIL_19f5b43e680a",
-    "subject": "NEW FW: Zaiqa Food Industries / FOB / Unidex BV / INVOICE NO: ZFI-UDX101-56-2026, ZFI-102-57-2026 / MSC R35622010000295 NAC Unidex / EBKG17689177 / 02X20DC / ROTTERDAM \u2013 NL / MSC VANESSA OB628R ETD PKBQM 22.07.26",
-    "from": "Kenny Ooms",
-    "files": [],
-    "timestamp": "2026-07-13T19:05:15.292272",
-    "extracted": false,
-    "error": "No OI in subject"
-  },
-  "19f5b41035834cd0": {
-    "status": "done",
-    "folder": "MAIL_19f5b4103583",
-    "subject": "new FW: Containers ONEU6173761 & ONEU0572384 & BEAU5518427",
-    "from": "Kenny Ooms",
-    "files": [],
-    "timestamp": "2026-07-13T19:07:17.503866",
-    "extracted": false,
-    "error": "No OI in subject"
-  },
-  "19f5b406c9240782": {
-    "status": "done",
-    "folder": "MAIL_19f5b406c924",
-    "subject": "NEW FW: Containers KKFU7800831 & FDCU0436606",
-    "from": "Kenny Ooms",
-    "files": [],
-    "timestamp": "2026-07-13T19:07:18.289773",
-    "extracted": false,
-    "error": "No OI in subject"
-  },
-  "19f5ba3b5335e189": {
-    "status": "done",
-    "folder": "OI2624833",
-    "subject": "NEW / OI2624833",
-    "from": "Jens de Looff",
+    "folder": "OI2625729",
+    "subject": "NEW / FW: SI SZ260704148 177SNVNVN1G290A: jit: OI2625729 //  RE: SO: 177SNVNVN1G290A/  JDX-NB-260717J /NINGBO-ROTTERDAM 1*40HQ/   BY MSC WITH ETD 7.27       WIBRA NEW BOOKING2",
+    "from": "Jesse Maaskant",
     "files": [
-      "Packing_10101625.pdf",
-      "Invoice_10101625.pdf",
-      "Packing_10101626.pdf",
-      "Invoice_10101626.pdf",
-      "BL 10101625 26.pdf"
+      "HBL-MRF-\u8349\u7a3f\u4ef6_SZ260704148(SZ260704148).pdf",
+      "177SNVNVN1G290A-MBL.docx"
     ],
-    "timestamp": "2026-07-13T20:23:40.030281",
+    "timestamp": "2026-07-27T13:48:56.639438",
     "extracted": true
   },
-  "19f5f734c151147e": {
+  "19fa2e11f633975c": {
     "status": "done",
-    "folder": "OI2623843",
-    "subject": "NEW OI2623843",
-    "from": "Demi van Overbeek",
+    "folder": "OI2621898",
+    "subject": "NEW OI2621898",
+    "from": "Evert de Bruin",
     "files": [
-      "GH0126072789 SI.PDF",
-      "DH0126071267 COPY.PDF"
+      "OO-WYLRTMF2606038(BL Image)- 20260727 16h27m36s548f.pdf",
+      "20260727162828_0.6659749067548599.pdf"
     ],
-    "timestamp": "2026-07-14T12:37:21.144242",
+    "timestamp": "2026-07-27T14:52:47.741627",
     "extracted": true
   },
-  "19f5f725693bd101": {
-    "status": "lcl",
-    "folder": "OI2619884",
-    "subject": "NEW // OI2619884 // <NEW SHIPMENT>FOB OSA-RTM LCL SHP/KURETAKE /CNEE\uff1aG. VERMES BV PO.16388",
-    "from": "Damian van Hagen",
-    "files": [
-      "HBL_WAYBILL_KTENLG60004.pdf",
-      "SEINO_MBL.pdf",
-      "DN_5108100_AC0018.pdf"
-    ],
-    "timestamp": "2026-07-14T12:38:08.321549",
-    "extracted": true
-  },
-  "19f5f6a684c1d03f": {
+  "19fa2daee27a9f38": {
     "status": "done",
-    "folder": "OI2622616",
-    "subject": "NEW / OI2622616",
-    "from": "Jens de Looff",
-    "files": [
-      "MBL Copy.pdf",
-      "HBL Copies.pdf",
-      "DRN26070304621A.pdf"
-    ],
-    "timestamp": "2026-07-14T12:38:46.833359",
-    "extracted": true
-  },
-  "19f5f746a31c1a0a": {
-    "status": "done",
-    "folder": "OI2616259",
-    "subject": "NEW OI2616259",
-    "from": "Demi van Overbeek",
-    "files": [
-      "177KBBEAXVQN2051.pdf",
-      "SZ260502046-TLX.pdf"
-    ],
-    "timestamp": "2026-07-14T12:41:09.916477",
-    "extracted": true
-  },
-  "19f5f740e83cc37d": {
-    "status": "done",
-    "folder": "OI2616255",
-    "subject": "NEW OI2616255",
-    "from": "Demi van Overbeek",
-    "files": [
-      "SZ260502042-TLX.pdf",
-      "177KBBEAXVQN2050.pdf"
-    ],
-    "timestamp": "2026-07-14T12:41:28.056192",
-    "extracted": true
-  },
-  "19f5f69528855a65": {
-    "status": "done",
-    "folder": "OI2618122",
-    "subject": "NIEUW / FW: Pre-alert+INV.+OBD SZ260603134 SHZ8161299 //Re: RE: Otto Simon B.V NEW BOOKING/ JDX-SZ-260507H/FOB: YANTIAN-Bergen 1*40HQ BY CMA WITH ETD 6.21 // IO-2600593 / OI2618122",
+    "folder": "OI2619841",
+    "subject": "NIEUW / FW: SI SZ260704174 177LNVNVN1G805A: Otto Simon B.V. NEW BOOKING// JDX-NB-260604B //NINGBO-BERGEN,1*40HQ//GST260437X / OI2619841//MSC ETD28-Jul//SO:177LNVNVN1G805A",
     "from": "Jordi Groene",
     "files": [
-      "INVOICE SZ260603134.pdf",
-      "SZ260603134-OBD.pdf",
-      "SZ260603134A-OBD.pdf"
+      "177LNVNVN1G805A-MBL.docx",
+      "HBL-MRF-\u8349\u7a3f\u4ef6_SZ260704174(SZ260704174).pdf"
     ],
-    "timestamp": "2026-07-14T12:41:50.063303",
+    "timestamp": "2026-07-27T14:53:05.527934",
     "extracted": true
   },
-  "19f5f9c5f02dc763": {
+  "19fa2da22739bad6": {
     "status": "done",
-    "folder": "OI2621903",
-    "subject": "NEW OI2621903",
-    "from": "Evert de Bruin",
+    "folder": "OI2618694",
+    "subject": "NIEUW / FW: (JORDEX) Booking 1x40HC to HELSINGBORG / Catz International / P216477 / OI2618694",
+    "from": "Jordi Groene",
     "files": [
-      "HBL BHCM26070357.pdf",
-      "MBL ONEYSGNGK7543700.pdf"
+      "FINAL HBL - DVOG00984700 - P216477 (1) (1).pdf",
+      "ONEYDVOG00984700_draft_20260625114259.pdf"
     ],
-    "timestamp": "2026-07-14T16:03:43.178418",
+    "timestamp": "2026-07-27T14:53:17.705185",
     "extracted": true
   },
-  "19f5f9aa6047a28d": {
+  "19fa34d3b2bc9824": {
+    "status": "no_pdfs",
+    "folder": "OI2624688",
+    "subject": "FW: Pre Alert EASM26070055 / RE: New Booking C/Felixs - S/Janico (Semarang - Rotterdam 1x40HHQ / PO IRC268734 - INV 040) // OI2624688",
+    "from": "Floris van der Velden",
+    "files": [],
+    "timestamp": "2026-07-27T17:02:52.774372"
+  },
+  "19fa33e5458ac186": {
     "status": "done",
-    "folder": "OI2620581",
-    "subject": "NEW // SI  SZ260602851 177FLHLHS1083246 /Re: RE: OI2620581 Re: RE: PIXIA B.V NEW BOOKING1//JDX-SH-260527A//SHANGHAI-ROTTERDAM 1*20GPBY MSC WITH ETD7.8",
-    "from": "Damian van Hagen",
-    "files": [
-      "MEDUY6433682.pdf",
-      "SZ260602851-HBL.pdf",
-      "177FLHLHS1083246 -MBL.docx"
-    ],
-    "timestamp": "2026-07-14T13:31:24.317489",
-    "extracted": true
-  },
-  "19f5f98ad59d6710": {
-    "status": "done",
-    "folder": "OI2621874",
-    "subject": "NEW OI2621874",
-    "from": "Evert de Bruin",
-    "files": [
-      "HBL BHCM26070349.pdf",
-      "MBL ONEYSGNGK7550500 .pdf"
-    ],
-    "timestamp": "2026-07-14T13:31:35.168560",
-    "extracted": true
-  },
-  "19f5fa00a39f897c": {
-    "status": "done",
-    "folder": "OI2620940",
-    "subject": "new // OI2620940",
-    "from": "Import bookings",
-    "files": [
-      "INVOICE SZ260604245.pdf",
-      "SWB OOLU2331323620.pdf"
-    ],
-    "timestamp": "2026-07-14T13:28:41.212756",
-    "extracted": true
-  },
-  "19f5f9f3e06af32a": {
-    "status": "done",
-    "folder": "OI2620074",
-    "subject": "NEW / OI2620074",
-    "from": "Import bookings",
-    "files": [
-      "HBL_XMROT26070030.pdf",
-      "DL26070734HK-DEBIT NOTE.pdf",
-      "MBL_XIA1920674.pdf"
-    ],
-    "timestamp": "2026-07-14T13:28:55.680760",
-    "extracted": true
-  },
-  "19f5f97c9b30b410": {
-    "status": "not_found",
-    "folder": "OI2623939",
-    "subject": "NEW / FW: SI SZ260702561 ONEYSH6AA5465300  /: P.DE NEW BOOKING1/JDX-SH-260706A /SHANGHAI-ROTTERDAM 2*40HQ  BY ONE WITH ETD7.17  OI2623939",
-    "from": "Jesse Maaskant",
-    "files": [
-      "SZ260702561-HBL.pdf",
-      "ONEYSH6AA5465300   -MBL.docx"
-    ],
-    "timestamp": "2026-07-14T13:31:52.536204",
-    "extracted": true
-  },
-  "19f5fa6a16b6099d": {
-    "status": "done",
-    "folder": "OI2620606",
-    "subject": "NEW // SI SZ260701259 HKGGB3647800: OI2620606 // G.VERMES BV BOOKING// JDX-SZ-260610A //YANTIAN-ROTTERDAM,1*20GP//ONE ETD10-Jul//SO:HKGGB3647800",
-    "from": "Damian van Hagen",
-    "files": [
-      "HKGGB3647800-MBL.docx",
-      "SZ260701259-HBL.pdf"
-    ],
-    "timestamp": "2026-07-14T13:34:09.788315",
-    "extracted": true
-  },
-  "19f5fa597c9588d1": {
-    "status": "done",
-    "folder": "OI2618540",
-    "subject": "FW: SI SZ260701367 272744101: Vessel details// JDX-SH-260529A//OI2618540  FW: VET PO260621,260412,260791,260865,260866,260898,260900,260901,260991 IVC//MSK ETD11-Jul//SO:272744101",
-    "from": "Brett van der Sluijs",
-    "files": [
-      "DB_aabhidhaefji0x12FA.pdf",
-      "272744101-MBL.docx",
-      "SZ260701367-HBL.pdf"
-    ],
-    "timestamp": "2026-07-14T13:34:27.259691",
-    "extracted": true
-  },
-  "19f5f97369f82a5a": {
-    "status": "not_found",
-    "folder": "OI2624125",
-    "subject": "NEW // SI SZ260702504 177FJTJTJ059587X: OI2624125 // Cargo details//SAINT-GOBAIN PAM NEDERLAND B.V. NEW BOOKING// JDX-NJ-260629A //NANJING-ROTTERDAM,1*40HQ//PO:8500925127//MSC ETD9-Jul//SO:177FJTJTJ059587X",
-    "from": "Damian van Hagen",
-    "files": [
-      "SZ260702504-HBL.pdf",
-      "177FJTJTJ059587X.PDF",
-      "177FJTJTJ059587X-MBL.docx"
-    ],
-    "timestamp": "2026-07-14T13:34:49.198324",
-    "extracted": true
-  },
-  "19f5f94c7b73bf93": {
-    "status": "done",
-    "folder": "OI2620091",
-    "subject": "FW: SI SZ260602544 273921875: Vessel details// JDX-NB-260608A //NINGBO-ROTTERDAM,1*40RH// FISH 260551/261016/261004/261047 // Nutrasis //#26NI-136// OI2620091//MSK ETD13-Jul//SO:273921875",
-    "from": "Brett van der Sluijs",
-    "files": [
-      "DB_aabhidfihcfc0x095B.pdf",
-      "SZ260602544-HBL.pdf"
-    ],
-    "timestamp": "2026-07-14T13:37:02.015936",
-    "extracted": true
-  },
-  "19f5f90bb543bca9": {
-    "status": "done",
-    "folder": "OI2622624",
-    "subject": "NEW OI2622624",
-    "from": "Evert de Bruin",
-    "files": [
-      "MBL ONEYSGNGL5431900.pdf",
-      "HBL BHCM26070359.pdf"
-    ],
-    "timestamp": "2026-07-14T13:37:14.226730",
-    "extracted": true
-  },
-  "19f5f8b25b550be6": {
-    "status": "done",
-    "folder": "OI2622430",
-    "subject": "NEW OI2622430",
-    "from": "Evert de Bruin",
-    "files": [
-      "HBL BHCM26070355.pdf",
-      "MBL ONEYSGNGK7552700 .pdf"
-    ],
-    "timestamp": "2026-07-14T13:37:25.240489",
-    "extracted": true
-  },
-  "19f601b2735f841c": {
-    "status": "done",
-    "folder": "OI2622807",
-    "subject": "FW: SLPKOOP96 || REQUIRED: 1X40' HC CONTAINER // CNEE - KOOPMAN INTERNATIONAL B.V. // SHIPPER - VALLABH METAL INC UNIT-2. // INV 267 MIX. // OI2622807// bkgn o. DELG24448600 // SFP2607167687 // FDCU0394922",
-    "from": "Team1",
-    "files": [
-      "SFP2607167687 VALLABH.pdf",
-      "ONEYDELG24448600_draft_20260710133646.pdf"
-    ],
-    "timestamp": "2026-07-14T15:53:49.969750",
-    "extracted": true
-  },
-  "19f6014a6a013c13": {
-    "status": "done",
-    "folder": "OI2621442",
-    "subject": "UPDATE OI2621442",
-    "from": "Team1",
-    "files": [
-      "HBL XMNROT26070069.jpg",
-      "OOLU2331645350.PDF"
-    ],
-    "timestamp": "2026-07-14T15:54:00.576463",
-    "extracted": true
-  },
-  "19f600a0fea45e6b": {
-    "status": "done",
-    "folder": "OI2622461",
-    "subject": "NEW / OI2622461",
-    "from": "Nina Blankemeijer",
-    "files": [
-      "26060093_H.pdf",
-      "26060093_M.pdf",
-      "DN EASM26060093 JORDEX.pdf"
-    ],
-    "timestamp": "2026-07-14T15:54:16.182530",
-    "extracted": true
-  },
-  "19f5ff2dd0d8be43": {
-    "status": "done",
-    "folder": "OI2621558",
-    "subject": "FW: TRADIN ORGANIC / PO # PTR250712-01 / LTR197659  / 01x20'GP  / ROTTERDAM // OI2621558",
+    "folder": "OI2619413",
+    "subject": "FW: Alexandria \u2013 Rotterdam 1x20ft + 1x40hc // OI2619413 // EBKG17859936 // ETD: 26/07",
     "from": "Floris van der Velden",
     "files": [
-      "HBL 70004.pdf",
-      "MDRA0101_495980128.pdf"
+      "BillOfLading-MEDUE4949529 (1).pdf",
+      "BSLEG000131 (UNITED).pdf"
     ],
-    "timestamp": "2026-07-14T15:56:31.565704",
+    "timestamp": "2026-07-27T16:59:20.567645",
     "extracted": true
   },
-  "19f5ff2a6e51bc74": {
+  "19fa3394faba06cb": {
     "status": "done",
-    "folder": "OI2623243",
-    "subject": "NEW / OI2623243 / REF.NO: 7844",
-    "from": "Nina Blankemeijer",
-    "files": [
-      "7844B.pdf",
-      "7844A.pdf",
-      "EGE-KIRAN-HAMBURG-HBL-EXP7844.pdf",
-      "Draft_BL_ZIMUIZM26808896_unfrt.pdf"
-    ],
-    "timestamp": "2026-07-14T15:56:55.396111",
-    "extracted": true
-  },
-  "19f5fbbd5372ef41": {
-    "status": "done",
-    "folder": "OI2622871",
-    "subject": "NEW /FW: SI SZ260702505 177KBBEAXVCQ2936 /Re: RE: jit: OI2622871 //  RE: Lehmann&Voss&Co. KG NEW BOOKING/JDX-XG-260629B/XINGANG-ROTTERDAM  3*20\u2018GP BY MSC WITH ETD 7.17",
-    "from": "Jesse Maaskant",
-    "files": [
-      "177KBBEAXVCQ2936-MBL.docx",
-      "SZ260702505-HBL.pdf"
-    ],
-    "timestamp": "2026-07-14T15:57:41.672388",
-    "extracted": true
-  },
-  "19f5fb04d943ac4d": {
-    "status": "done",
-    "folder": "OI2621795",
-    "subject": "NEW / OI2621795",
-    "from": "Britt de Geus",
-    "files": [
-      "FSSHS2603388-DRAFT (1).pdf",
-      "DL26070155SH-DEBIT NOTE.pdf",
-      "272196306_Waybill.pdf"
-    ],
-    "timestamp": "2026-07-14T16:00:07.994983",
-    "extracted": true
-  },
-  "19f5fab94186ee7d": {
-    "status": "done",
-    "folder": "OI2623937",
-    "subject": "NEW / FW: SI SZ260702554 ONEYSH6AA5469700   //: P.DE NEW BOOKING3/JDX-SH-260706C /SHANGHAI-ROTTERDAM 1*40HQ  OI2623937  BY ONE WITH ETD7.17",
-    "from": "Jesse Maaskant",
-    "files": [
-      "SZ260702554-HBL.pdf",
-      "ONEYSH6AA5469700 -MBL.docx"
-    ],
-    "timestamp": "2026-07-14T16:00:29.781087",
-    "extracted": true
-  },
-  "19f5faaae986de70": {
-    "status": "done",
-    "folder": "OI2623941",
-    "subject": "NEW / FW: SI SZ260702544 ONEYSH6AA5471700  //Re: Re: P.DE NEW BOOKING2/JDX-SH-260706B /SHANGHAI-ROTTERDAM 2*40HQ OI2623941  BY ONE WITH ETD 7.18",
-    "from": "Jesse Maaskant",
-    "files": [
-      "SZ260702544-HBL.pdf",
-      "ONEYSH6AA5471700 -MBL.docx"
-    ],
-    "timestamp": "2026-07-14T16:00:59.461111",
-    "extracted": true
-  },
-  "19f602d245aa1dc9": {
-    "status": "done",
-    "folder": "OI2619006",
-    "subject": "FW: QDSE2602220   new booking s/ QINGDAO GIFTPACKERS \u5a01\u67cf   C/ GIFTS &CONCEPTS   2x40HQ 2501-16  PUR260290/PUR260291 // OI2619006",
+    "folder": "OI2623248",
+    "subject": "FW: TJSE2601187 shipping advise for vsl 7.19 SHIPMENT EDP-0520-2  1*40HQ  CRD : 2026.06.30 // OI2623248",
     "from": "Floris van der Velden",
     "files": [
-      "TA6PYA606600.pdf",
-      "FSQDS2601620-\u5f00\u8239\u63d0\u5355.pdf",
-      "DL26070120QD-DEBIT NOTE.pdf"
+      "802277498_Waybill.pdf",
+      "FSTJS2600981-\u63d0\u5355\u786e\u8ba4\u4ef6DRAFT.pdf",
+      "DL26070152TJ-DEBIT NOTE.pdf"
     ],
-    "timestamp": "2026-07-14T16:03:13.668086",
+    "timestamp": "2026-07-27T16:59:35.957488",
     "extracted": true
   },
-  "19f602d1a3a4bdb4": {
+  "19fa35874c448e41": {
     "status": "done",
-    "folder": "OI2611557",
-    "subject": "FW: QDSE2601805  new booking  1X40RF  \u51bb\u67dc  C/ GIFTS &CONCEPTS    \u5a01\u67cf   2501-07  PUR260114   / QINGDAO // OI2611557",
-    "from": "Floris van der Velden",
-    "files": [
-      "COSU6503977980.PDF",
-      "DL26060232QD-DEBIT NOTE.pdf",
-      "FSQDS2601489-\u5f00\u8239\u63d0\u5355.pdf"
-    ],
-    "timestamp": "2026-07-14T16:03:28.324869",
-    "extracted": true
-  },
-  "19f607ab960950d0": {
-    "status": "done",
-    "folder": "OI2623559",
-    "subject": "NEW / OI2623559",
-    "from": "Jens de Looff",
-    "files": [
-      "ES BL - Draft Copy - Attach.pdf",
-      "MEDUY5009335_EBKG17617971_MSC ABIDJAN_SWB_2.pdf"
-    ],
-    "timestamp": "2026-07-14T18:08:49.884912",
-    "extracted": true
-  },
-  "19f6077363768818": {
-    "status": "done",
-    "folder": "OI2621980",
-    "subject": "NEW / OI2621980",
-    "from": "Jens de Looff",
-    "files": [
-      "FINAL HBL - 062600021735 - P216153 (1).pdf",
-      "DB7WF7TE1.PDF"
-    ],
-    "timestamp": "2026-07-14T18:09:06.273084",
-    "extracted": true
-  },
-  "19f60770abc6fd7f": {
-    "status": "done",
-    "folder": "OI2622279",
-    "subject": "NEW / OI2622279",
-    "from": "Jens de Looff",
-    "files": [
-      "FINAL HBL - 062600021719 - P216151.pdf",
-      "DB7WF7ZJ1.PDF"
-    ],
-    "timestamp": "2026-07-14T18:09:22.651728",
-    "extracted": true
-  },
-  "19f607301fd52c37": {
-    "status": "done",
-    "folder": "OI2624942",
-    "subject": "FW: OI2624942 RE: PRE ALERT // ANGIDA TO FANGOO / EXW // 1X40HC // IZMIR TO ROTTERDAM // ISB2021646",
-    "from": "Brett van der Sluijs",
-    "files": [
-      "WBL_ISB2021646.pdf"
-    ],
-    "timestamp": "2026-07-14T18:11:34.192471",
-    "extracted": true
-  },
-  "19f605d5e4d1f5f6": {
-    "status": "done",
-    "folder": "OI2619562",
-    "subject": "NEW // OI2619562",
-    "from": "Zo\u00eb Lierop",
+    "folder": "OI2620792",
+    "subject": "NEW / FW: MBL Surrender & Telex Release for HBL # NLLS26065663 // MBL # MEDUDH488451 // C/Proud Fashion // S/Shad Fashion // Carrier: MSC // Bkg Ref # EBKG17469521 // Dest: RTM, NL // Jordex Ref # OI2620792",
+    "from": "Jesse Maaskant",
     "files": [
       "SURR MBL.pdf",
-      "SURR HBL.pdf",
-      "ONEYDACG12789700.pdf"
+      "SURR HBL WITH NOC.pdf"
     ],
-    "timestamp": "2026-07-14T18:12:04.849093",
+    "timestamp": "2026-07-27T17:02:51.643403",
     "extracted": true
   },
-  "19f6051cef866433": {
+  "19fa32fffbda838d": {
     "status": "done",
-    "folder": "OI2620029",
-    "subject": "FW: KPPL CHANGE OF FORWARDER //C-PACK-IT //S-KPPL/ NEW SHIPMENT 2X40HC BOOKING REQUIRE // PO # PC200349 - 1010024-7 & PC200349 - 1020013-4 / OI2620029 // BOOKING NO : COSU6504185420 // SFPM2606166780 AND SFPM2606166779",
-    "from": "Floris van der Velden",
-    "files": [
-      "6504185420-20260702062025.PDF",
-      "SFPM2606166779.pdf",
-      "SFPMB26271909.pdf",
-      "SFPM2606166780.pdf"
-    ],
-    "timestamp": "2026-07-14T18:12:33.318706",
-    "extracted": true
-  },
-  "19f645cd77aa6e78": {
-    "status": "files_saved",
-    "folder": "OI2625126",
-    "subject": "OI2625126 new",
-    "from": "Berry de Koning",
-    "files": [
-      "document.pdf"
-    ],
-    "timestamp": "2026-07-15T12:15:53.886001",
-    "extracted": false
-  },
-  "19f64599c9d5b581": {
-    "status": "done",
-    "folder": "OI2621019",
-    "subject": "NEW / OI2621019",
+    "folder": "OI2622558",
+    "subject": "NEW / OI2622558",
     "from": "Jens de Looff",
     "files": [
-      "FINAL HBL - MNLG26116700 - P216328.pdf",
-      "ONEYMNLG26116700_noncopy_20260707193445.pdf"
+      "FSSHS2603538.pdf",
+      "DL26070548SH-DEBIT NOTE.pdf",
+      "2331683120-20260724080059.PDF"
     ],
-    "timestamp": "2026-07-15T11:36:25.013645",
+    "timestamp": "2026-07-27T17:03:06.194189",
     "extracted": true
   },
-  "19f64597585d14da": {
+  "19fea63ca46055f1": {
     "status": "done",
-    "folder": "OI2621341",
-    "subject": "NEW / OI2621341",
-    "from": "Jens de Looff",
-    "files": [
-      "FINAL HBL - MNLG26546700 - P216121.pdf",
-      "ONEYMNLG26546700_noncopy_20260707193445.pdf"
-    ],
-    "timestamp": "2026-07-15T11:36:39.837735",
-    "extracted": true
-  },
-  "19f64567a97979df": {
-    "status": "done",
-    "folder": "OI2621341",
-    "subject": "NEW / OI2621341",
-    "from": "Jens de Looff",
-    "files": [
-      "FINAL HBL - MNLG26546700 - P216121 (1).pdf",
-      "ONEYMNLG26546700_seaway_20260715110449.pdf"
-    ],
-    "timestamp": "2026-07-15T11:39:01.926534",
-    "extracted": true
-  },
-  "19f6454301e6aaab": {
-    "status": "done",
-    "folder": "OI2622802",
-    "subject": "NEW // OI2622802",
-    "from": "Nina Blankemeijer",
-    "files": [
-      "GH0126071656 DN.PDF",
-      "802377924 SWB.pdf",
-      "DH0126067003 OBD.PDF"
-    ],
-    "timestamp": "2026-07-15T11:39:16.921371",
-    "extracted": true
-  },
-  "19f6453c3dd3a9eb": {
-    "status": "done",
-    "folder": "OI2617342",
-    "subject": "NEW / OI2617342",
-    "from": "Nina Blankemeijer",
-    "files": [
-      "DH0126070025 COPY.PDF",
-      "GH0126071875 SI.PDF"
-    ],
-    "timestamp": "2026-07-15T11:41:39.930449",
-    "extracted": true
-  },
-  "19f64537945d3844": {
-    "status": "done",
-    "folder": "OI2619061",
-    "subject": "NEW - OI2619061",
-    "from": "Nina Blankemeijer",
-    "files": [
-      "HBL_FSNBS2606557.pdf",
-      "PIN_FSNBS2606557.pdf",
-      "MBL_OOLU2170988100.pdf"
-    ],
-    "timestamp": "2026-07-15T11:41:54.343228",
-    "extracted": true
-  },
-  "19f6466fb9446975": {
-    "status": "done",
-    "folder": "OI2625126",
-    "subject": "OI2625126 NEW",
-    "from": "Team1",
-    "files": [
-      "20260710170811058.pdf",
-      "20260710170835437.pdf",
-      "20260710170823483.pdf",
-      "Draft 274176372 INV 106.pdf"
-    ],
-    "timestamp": "2026-07-15T11:44:15.328068",
-    "extracted": true
-  },
-  "19f64535ad311e83": {
-    "status": "done",
-    "folder": "MAIL_19f64535ad31",
-    "subject": "NEW // *( LCL ) - NEW BOOKING -   S/ Yelonsin Trading Co., Ltd  \u7cb5\u9686\u8208 ,   C/G. VERMES BV ,   PO# 16397 ,      KEE-RTM ",
-    "from": "Damian van Hagen",
-    "files": [],
-    "timestamp": "2026-07-15T11:44:26.290700",
-    "extracted": false,
-    "error": "No OI in subject"
-  },
-  "19f646b4d28052bf": {
-    "status": "done",
-    "folder": "MAIL_19f646b4d280",
-    "subject": "Re: NEW / FW: SHIPPING ADVICE / 3x20' DV / SHIPPER: MALTAS - CN: LEHMANN  REF.NO: 7811",
-    "from": "Jordex Axe",
-    "files": [],
-    "timestamp": "2026-07-15T11:46:29.324428",
-    "extracted": false,
-    "error": "No OI in subject"
-  },
-  "19f645352a464095": {
-    "status": "done",
-    "folder": "OI2622111",
-    "subject": "NEW - OI2622111",
-    "from": "Nina Blankemeijer",
-    "files": [
-      "HBL_FSNBS2606542.pdf",
-      "PIN_FSNBS2606542.pdf",
-      "MBL_OOLU2170988100.pdf"
-    ],
-    "timestamp": "2026-07-15T11:46:53.246942",
-    "extracted": true
-  },
-  "19f6480eccca3913": {
-    "status": "done",
-    "folder": "OI2624126",
-    "subject": "OI2624126",
-    "from": "Team1",
-    "files": [
-      "DB_aabhieaijhde0x00B1.pdf",
-      "BHP260735435.pdf"
-    ],
-    "timestamp": "2026-07-15T12:10:39.840700",
-    "extracted": true
-  },
-  "19f6480b1c4a66ea": {
-    "status": "done",
-    "folder": "OI2621019",
-    "subject": "NEW OI2621019",
+    "folder": "OI2625104",
+    "subject": "NEW OI2625104",
     "from": "Demi van Overbeek",
     "files": [
-      "FINAL HBL - MNLG26116700 - P216328.pdf",
-      "ONEYMNLG26116700_noncopy_20260707193445.pdf"
+      "GH0126081883 SI.PDF",
+      "DH0126080048 COPY.PDF"
     ],
-    "timestamp": "2026-07-15T12:10:53.469552",
+    "timestamp": "2026-08-10T12:11:21.937538",
     "extracted": true
   },
-  "19f64817e2d5302d": {
+  "19fea63656293a5e": {
     "status": "done",
-    "folder": "OI2624156",
-    "subject": "FW: OI2624156  // SHSE2604868 Life Outdoor - USA Inquiry   26070803",
-    "from": "Brett van der Sluijs",
+    "folder": "OI2626332",
+    "subject": "NEW OI2626332",
+    "from": "Demi van Overbeek",
     "files": [
-      "BSHS260178 .pdf",
-      "FSSHS2603709.pdf"
+      "274852066 SI.PDF",
+      "DH0126075014.PDF"
     ],
-    "timestamp": "2026-07-15T12:13:19.392546",
+    "timestamp": "2026-08-10T12:11:35.104571",
     "extracted": true
   },
-  "19f644dc2a346d97": {
+  "19fea62f4ec0949a": {
     "status": "done",
-    "folder": "OI2621892",
-    "subject": "NEW // SHIPPING ADVICE OOLU2171041380 - FSNBS2606563 - OI2621892",
+    "folder": "OI2617594",
+    "subject": "NEW OI2617594",
+    "from": "Demi van Overbeek",
+    "files": [
+      "GESG01372300 - GT-25C-1845-1846 FINAL HBL (1).pdf",
+      "ONEYGESG01372300_seaway_20260810081235 (1).pdf"
+    ],
+    "timestamp": "2026-08-10T12:11:54.032091",
+    "extracted": true
+  },
+  "19fea68ba4f25f2f": {
+    "status": "done",
+    "folder": "OI2626964",
+    "subject": "NEW // SHIPPING ADVICE OOLU2171877770 - FSNBS2607636 - OI2626964",
     "from": "Damian van Hagen",
     "files": [
-      "HBL_FSNBS2606563.pdf",
-      "PIN_FSNBS2606563.pdf",
-      "MBL_OOLU2171041380.pdf"
+      "HBL_FSNBS2607636.pdf",
+      "PIN_FSNBS2607636.pdf",
+      "MBL_OOLU2171877770.pdf"
     ],
-    "timestamp": "2026-07-15T12:13:43.008679",
+    "timestamp": "2026-08-10T12:15:11.560785",
     "extracted": true
   },
-  "19f644db59e0a130": {
+  "19fea6829c60514f": {
     "status": "done",
-    "folder": "OI2621889",
-    "subject": "NEW // SHIPPING ADVICE OOLU2171041380 - FSNBS2606560 - OI2621889",
-    "from": "Damian van Hagen",
+    "folder": "OI2625766",
+    "subject": "NIEUW / FW: (JORDEX) 7763959\u200b - 7763961 GENTUNA BOOKINGS REEFER PRINCES BV GENSAN TO LE HAVRE, FRANCE = WEEK 29 SAILING SCHEDULE / OI2625766",
+    "from": "Jordi Groene",
     "files": [
-      "HBL_FSNBS2606560.pdf",
-      "PIN_FSNBS2606560.pdf",
-      "MBL_OOLU2171041380.pdf"
+      "GESG01591600 - GT-26L-0795-0799 - 7763959 FINAL HBL (1).pdf",
+      "ONEYGESG01591600_draft_20260804111828.pdf"
     ],
-    "timestamp": "2026-07-15T12:16:09.431317",
+    "timestamp": "2026-08-10T12:15:23.929254",
     "extracted": true
   },
-  "19f64301e338db9f": {
+  "19fea625cfccaf0d": {
     "status": "done",
-    "folder": "OI2623207",
-    "subject": "NEW OI2623207",
-    "from": "Evert de Bruin",
+    "folder": "OI2625864",
+    "subject": "FW: PE-ALERT#00121 - OI2625864  274387191 - 5*20'DC - HCM - RTM - ETD 10 AUG - ETA 17 SEP - S/ THUAN PHONG BEN TRE - C/ ASIA EXPRESS FOOD (PO: 4500057701, 4500057702, 4500057703, 4500057710, 4500057712)",
+    "from": "Meike Vijfvinkel",
     "files": [
-      "DRAFT HBL - AGKO2607022.pdf",
-      "DRAFT MBL - HDMUSELE66646700.pdf"
+      "00121 - HBL.pdf",
+      "274387191 - MBL.pdf"
     ],
-    "timestamp": "2026-07-15T12:16:21.231927",
+    "timestamp": "2026-08-10T12:15:35.835312",
+    "extracted": true
+  },
+  "19fea61f4bebb23d": {
+    "status": "done",
+    "folder": "OI2625766",
+    "subject": "NEW OI2625766",
+    "from": "Demi van Overbeek",
+    "files": [
+      "GESG01591600 - GT-26L-0795-0799 - 7763959 FINAL HBL (1).pdf",
+      "ONEYGESG01591600_draft_20260804111828.pdf"
+    ],
+    "timestamp": "2026-08-10T12:18:50.567552",
+    "extracted": true
+  },
+  "19fea612ec6406dc": {
+    "status": "done",
+    "folder": "OI2625270",
+    "subject": "NEW OI2625270",
+    "from": "Demi van Overbeek",
+    "files": [
+      "GESG01595300 - 7758104 - GT-26C-0060 FINAL HBL.pdf",
+      "ONEYGESG01595300_draft_20260805121224.pdf"
+    ],
+    "timestamp": "2026-08-10T12:19:04.163166",
+    "extracted": true
+  },
+  "19fea5c9d20b3057": {
+    "status": "no_pdfs",
+    "folder": "OI2622817",
+    "subject": "RE: NEW // OI2622817",
+    "from": "Team1",
+    "files": [],
+    "timestamp": "2026-08-10T12:19:05.911663"
+  },
+  "19fea8ef5c5257f0": {
+    "status": "done",
+    "folder": "OI2625270",
+    "subject": "NIEUW / FW: (JORDEX) 7758104-GT-26C-0060 // GENTUNA BOOKINGS DRY PRINCES BV GENSAN TO Fos sur Mer, FRANCE = WEEK 25 SAILING SCHEDULE / OI2625270",
+    "from": "Jordi Groene",
+    "files": [
+      "GESG01595300 - 7758104 - GT-26C-0060 FINAL HBL.pdf",
+      "ONEYGESG01595300_draft_20260805121224.pdf"
+    ],
+    "timestamp": "2026-08-10T12:57:50.777606",
+    "extracted": true
+  },
+  "19fea8e0d2f46f56": {
+    "status": "done",
+    "folder": "OI2624944",
+    "subject": "NEW / OI2624944",
+    "from": "Britt de Geus",
+    "files": [
+      "INVOICE-MRF-\u56fd\u5916_SZ260703704_.pdf",
+      "274316232_Waybill.pdf",
+      "HBL-MRF-\u5f00\u8239_SZ260703704(SZ260703704).pdf"
+    ],
+    "timestamp": "2026-08-10T12:58:05.880139",
+    "extracted": true
+  },
+  "19fea8ca5b29560e": {
+    "status": "done",
+    "folder": "OI2626731",
+    "subject": "FW: SHIPPING ADVICE ONEYNBOGH6460300 - FSNBS2607658 - OI2626731",
+    "from": "Floris van der Velden",
+    "files": [
+      "HBL_FSNBS2607658.pdf",
+      "PIN_FSNBS2607658.pdf",
+      "MBL_ONEYNBOGH6460300.pdf"
+    ],
+    "timestamp": "2026-08-10T12:58:19.069581",
+    "extracted": true
+  },
+  "19fea9488dcdccd2": {
+    "status": "done",
+    "folder": "OI2627498",
+    "subject": "FW: [DOCS] - RE: PRE ALERT FSMG26070084 // S/Fajar Mulia (Cnee : Indoteak) // SRG-ROTTERDAM // 1x40HC // OI2627498",
+    "from": "Floris van der Velden",
+    "files": [
+      "26070084_H.PDF",
+      "26070084_M.pdf"
+    ],
+    "timestamp": "2026-08-10T13:01:31.125367",
+    "extracted": true
+  },
+  "19fea9403c3ce385": {
+    "status": "done",
+    "folder": "OI2624260",
+    "subject": "NIEUW / FW: (JORDEX) PFBV 1075295 PO No. 7767473 & 7767474 - ETD JULY 21 / OI2624260",
+    "from": "Jordi Groene",
+    "files": [
+      "GESG01498500 - CBPRTM26-3071 A FINAL HBL (1).pdf",
+      "GESG01498500 - CBPRTM26-3071 B FINAL HBL.pdf",
+      "ONEYGESG01498500_seaway_20260810081520.pdf"
+    ],
+    "timestamp": "2026-08-10T13:01:45.364949",
+    "extracted": true
+  },
+  "19fea929e5123b33": {
+    "status": "done",
+    "folder": "OI2617594",
+    "subject": "NIEUW / FW: (JORDEX) GT-25C-1845-1846 2x20ftr GENTUNA BOOKINGS PRINCES BV GENSAN TO ROTTERDAM = WEEK 24 SAILING / OI2617594",
+    "from": "Jordi Groene",
+    "files": [
+      "GESG01372300 - GT-25C-1845-1846 FINAL HBL (1).pdf",
+      "ONEYGESG01372300_seaway_20260810081235 (1).pdf"
+    ],
+    "timestamp": "2026-08-10T13:01:58.351288",
     "extracted": true
   }
 }

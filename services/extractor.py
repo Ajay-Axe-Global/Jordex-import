@@ -120,6 +120,8 @@ IF ANY of the above non-BL indicators are found, the document is NOT a BL.
 You MUST still identify the document type. NEVER return "UNKNOWN".
 When generating your output (using the unified JSON structure at the end of this prompt), you MUST set "skip": true and fill the "document_title" field.
 
+- A Packing List is NOT a Bill of Lading even if it contains shipping fields like 
+  Port of Loading, Port of Discharge, Vessel, etc.
 MANDATORY document_title values (pick the BEST match):
   - Header contains "DEBIT NOTE" or "D/N" or "DEBIT ADVICE" → "DEBIT NOTE"
   - Header contains "CREDIT NOTE" → "CREDIT NOTE"  
@@ -128,6 +130,7 @@ MANDATORY document_title values (pick the BEST match):
   - Header contains "CERTIFICATE OF ORIGIN" → "CERTIFICATE OF ORIGIN"
   - Header contains "BOOKING CONFIRMATION" → "BOOKING CONFIRMATION"
   - Header contains "PRE-ALERT" or "PRE ALERT" → "PRE-ALERT"
+  - Header contains PACKING LIST → "PACKING LIST"
   - Header contains "INVOICE" or "TAX INVOICE":
       If the word "JORDEX" appears ANYWHERE on the invoice (e.g., as Addressee, Bill To) → "AGENT INVOICE"
       If "JORDEX" does NOT appear → "COMMERCIAL INVOICE"
@@ -153,13 +156,23 @@ A document IS a BL (or should be extracted like one) if it has ALL of these toge
   - "Shipped on Board" date and carrier signature
   - Header/title containing "BILL OF LADING" or "WAYBILL" or "B/L"
 
-OR if the document header explicitly says "SHIPPING ADVICE" (it must be extracted exactly like a BL. Do NOT skip it).
+OR if the document header explicitly says "SHIPPING ADVICE" or "BOOKING CONFIRMATION" (extract exactly like a BL. Do NOT skip).
 
 IMPORTANT: "SEA WAYBILL" IS a type of Bill of Lading. Do NOT skip it.
 
 =====================================================================
 STEP 2 — MASTER BL vs HOUSE BL (ONLY FOR BL DOCUMENTS)
 =====================================================================
+
+FIELD RULES:
+- "Place of Receipt by Pre-Carrier" = pre_carriage origin. This is NOT the Port of Loading.
+  Map it to "place_of_receipt", never to "port_of_loading".
+- "Port of Loading" = the actual sea port where vessel loads cargo.
+- "Port of Discharge" = the actual sea port where vessel unloads.
+- "Final Destination" or "Place of Delivery" = final inland delivery point.
+  If this is just a country name (e.g. "NETHERLANDS") and Port of Discharge is a city 
+  in that country (e.g. "ROTTERDAM"), treat them as the SAME location — use the city name.
+
 
 There are ONLY two valid document types. No exceptions.
 
@@ -180,6 +193,9 @@ Read the CONSIGNEE box on the document:
 
   RULE D: If the document header explicitly says "SHIPPING ADVICE" → 
     document_type = "SHIPPING ADVICE"
+
+  RULE E: If the document header explicitly says "BOOKING CONFIRMATION" → 
+    document_type = "BOOKING CONFIRMATION"
 
 - "FOR DELIVERY, PLEASE APPLY TO" is a DELIVERY AGENT section, NOT the consignee.
   - If the document has both a CONSIGNEE box AND a "FOR DELIVERY" box,
@@ -294,6 +310,14 @@ WHERE CONTAINERS APPEAR IN COMPLEX LINES:
     "TRLU7523485/40HC/ML-VN0966584     4353 PACKAGES   CANDLES     23,942.000 KGS    72.590 CBM"
     You MUST parse this as ONE container entry! Do not leave weight/volume null.
     → container_no=TRLU7523485, container_type=40HC, seal_no=ML-VN0966584, package_qty=4353, package_type=PACKAGES, gross_weight=23942.000 KGS, measurement=72.590 CBM
+  - MULTIPLE CONTAINERS TABLE FORMAT (CRITICAL):
+    When multiple containers are listed in a table with columns for packages, weight, and measurement,
+    you MUST extract the corresponding package qty, weight, and measurement for EACH container.
+    Example:
+    "ONEU9383360/PHAH15480        3,300 BAGS       2X40 RF...      26,070.00 KGS   54.00 CBM
+     TLLU1211386/PHAH15498        3,300 BAGS                       26,070.00 KGS   54.00 CBM"
+    → Container 1: container_no=ONEU9383360, seal_no=PHAH15480, package_qty=3300, package_type=BAGS, gross_weight=26070.000 KGS, measurement=54.000 CBM
+    → Container 2: container_no=TLLU1211386, seal_no=PHAH15498, package_qty=3300, package_type=BAGS, gross_weight=26070.000 KGS, measurement=54.000 CBM
 
 DISAMBIGUATION (SLASHES):
   - Container / Seal pattern: "XXXX1111111 / YMAU451322"
@@ -527,7 +551,7 @@ Output THIS EXACT JSON format (always use this structure):
   "document_type": "MASTER BILL OF LADING, HOUSE BILL OF LADING, or SHIPPING ADVICE (if skip is false)",
   "has_prominent_carrier_logo": "true if prominent ocean carrier logo exists, else false (boolean)",
   "bl_type": "ORIGINAL or SEA WAYBILL (resolved value only, not raw text)",
-  "reference_number": "B/L OR WAYBILL NUMBER (CRITICAL: If a carrier SCAC prefix like 'MAEU' is printed separately near the digits, COMBINE them e.g. MAEU293961175)",
+  "reference_number": "B/L OR WAYBILL NUMBER (CRITICAL: If a carrier SCAC prefix like 'MAEU' is printed separately near the digits, COMBINE them. If there are multiple reference numbers, MUST separate them with a forward slash '/' e.g. MAEU123/MAEU456, NEVER use '+' or '&')",
   "shipper": "FULL SHIPPER NAME AND ADDRESS",
   "consignee": "FULL CONSIGNEE NAME AND ADDRESS",
   "notify": "FULL NOTIFY PARTY NAME AND ADDRESS (if data is same as consignee then place the consinee address here. If Notify party address contains 'Jordex', leave this field empty / null)",
@@ -649,6 +673,15 @@ SCANNING INSTRUCTIONS — READ THE ENTIRE PDF, EVERY PAGE, EVERY LINE:
    - container_no=TCKU7583148, container_type=40HC, seal_no=ML-CN2255994,
      package_qty=242, package_type=CARTONS, gross_weight=1558.400 KGS, measurement=33.707 CBM
 
+   MULTIPLE CONTAINERS TABLE FORMAT (CRITICAL):
+   When multiple containers are listed in a table with columns for packages, weight, and measurement,
+   you MUST extract the corresponding package qty, weight, and measurement for EACH container.
+   Example:
+   "ONEU9383360/PHAH15480        3,300 BAGS       2X40 RF...      26,070.00 KGS   54.00 CBM
+    TLLU1211386/PHAH15498        3,300 BAGS                       26,070.00 KGS   54.00 CBM"
+   - Container 1: container_no=ONEU9383360, seal_no=PHAH15480, package_qty=3300, package_type=BAGS, gross_weight=26070.000 KGS, measurement=54.000 CBM
+   - Container 2: container_no=TLLU1211386, seal_no=PHAH15498, package_qty=3300, package_type=BAGS, gross_weight=26070.000 KGS, measurement=54.000 CBM
+
 4. ALSO CHECK THESE LOCATIONS:
    - "MARKS AND NUMBERS" / "MARKS & NOS/CONTAINER NOS" column
    - Any table with columns like Container No | Size | Seal | Qty | Weight | CBM
@@ -702,6 +735,7 @@ TASK:
      COMBINE them into one string.
    - Example: "HLCU" printed above "SZX2604CGUJ4" → "HLCUSZX2604CGUJ4"
    - Example: "MAEU" then "123456789" → "MAEU123456789"
+   - If there are multiple reference numbers, you MUST separate them with a slash ("/") (e.g. "MAEU123/MAEU456"). NEVER use "+" or "&".
 4. Return the SAME JSON below but with reference_number corrected.
 5. Do NOT change any other field. Return ONLY valid JSON. No markdown. No backticks.
 
@@ -823,6 +857,108 @@ def _fix_skip_override(data, pdf_path=""):
     return data
 
 
+
+# Country-to-port mapping for common cases
+COUNTRY_TO_PORT = {
+    "NETHERLANDS": ["ROTTERDAM", "AMSTERDAM", "ANTWERP"],
+    "GERMANY": ["HAMBURG", "BREMERHAVEN", "WILHELMSHAVEN"],
+    "BELGIUM": ["ANTWERP", "ZEEBRUGGE"],
+    "UNITED KINGDOM": ["FELIXSTOWE", "SOUTHAMPTON", "LONDON GATEWAY"],
+    "UK": ["FELIXSTOWE", "SOUTHAMPTON", "LONDON GATEWAY"],
+    "FRANCE": ["LE HAVRE", "MARSEILLE", "DUNKIRK"],
+    "SPAIN": ["VALENCIA", "BARCELONA", "ALGECIRAS"],
+    "ITALY": ["GENOA", "LA SPEZIA", "GIOIA TAURO"],
+    "INDIA": ["NHAVA SHEVA", "MUNDRA", "CHENNAI", "ENNORE"],
+    "CHINA": ["SHANGHAI", "NINGBO", "QINGDAO", "SHENZHEN"],
+    "SINGAPORE": ["SINGAPORE"],
+    "MALAYSIA": ["PORT KLANG", "TANJUNG PELEPAS"],
+    "SRI LANKA": ["COLOMBO"],
+    "TURKEY": ["ISTANBUL", "MERSIN", "IZMIR"],
+    "TURKIYE": ["ISTANBUL", "MERSIN", "IZMIR"],
+}
+
+
+def post_process_hbl_extraction(result: dict) -> dict:
+    """Fix common AI extraction errors in HBL/doc parsing."""
+    if not result or not isinstance(result, dict):
+        return result
+
+    # ── 1. Reject non-BL documents ──
+    doc_type = (result.get("doc_type") or "").upper()
+    title = (result.get("title") or result.get("document_title") or "").upper()
+    non_bl_keywords = ["PACKING LIST", "COMMERCIAL INVOICE", "CERTIFICATE OF ORIGIN",
+                       "CERTIFICATE OF ANALYSIS", "WEIGHT CERTIFICATE"]
+    for kw in non_bl_keywords:
+        if kw in title or kw in doc_type:
+            result["doc_type"] = title or doc_type
+            result["is_hbl"] = False
+            return result
+
+    # ── 2. Fix Place of Delivery = country, POD = city in that country ──
+    pod = (result.get("port_of_discharge") or "").strip().upper()
+    delivery = (result.get("place_of_delivery") or
+                result.get("final_destination") or "").strip().upper()
+
+    # Helper for normalization (simple)
+    def _norm_c(c):
+        return "".join(ch for ch in c if ch.isalpha()).lower()
+
+    if delivery and pod:
+        # If delivery is just a country and POD is a city in that country
+        if delivery in COUNTRY_TO_PORT:
+            pod_base = pod.split(",")[0].strip()
+            if any(pod_base in port for port in COUNTRY_TO_PORT[delivery]):
+                result["place_of_delivery"] = pod
+                result["final_destination"] = pod
+
+        # If POD is a country and delivery is a city — swap
+        if pod in COUNTRY_TO_PORT and delivery not in COUNTRY_TO_PORT:
+            pass  # keep as is, delivery is more specific
+
+        # If both are the same after normalization
+        if _norm_c(pod) == _norm_c(delivery):
+            result["place_of_delivery"] = pod
+
+    # ── 3. Fix Place of Receipt vs Port of Loading swap ──
+    receipt = (result.get("place_of_receipt") or "").strip().upper()
+    pol = (result.get("port_of_loading") or "").strip().upper()
+
+    if receipt and pol:
+        # If receipt looks like a sea port and POL looks like an inland city
+        KNOWN_PORTS = {
+            "ENNORE", "CHENNAI", "NHAVA SHEVA", "MUNDRA", "KOLKATA",
+            "VISAKHAPATNAM", "COCHIN", "TUTICORIN", "KANDLA", "PIPAVAV",
+            "SHANGHAI", "NINGBO", "QINGDAO", "ROTTERDAM", "HAMBURG",
+            "ANTWERP", "SINGAPORE", "COLOMBO", "PORT KLANG",
+        }
+        receipt_base = receipt.split(",")[0].strip()
+        pol_base = pol.split(",")[0].strip()
+
+        if receipt_base in KNOWN_PORTS and pol_base not in KNOWN_PORTS:
+            # They're swapped — fix it
+            result["place_of_receipt"] = pol
+            result["port_of_loading"] = receipt
+
+    # ── 4. If Place of Receipt == Port of Loading, clear receipt ──
+    receipt = (result.get("place_of_receipt") or "").strip().upper()
+    pol = (result.get("port_of_loading") or "").strip().upper()
+    if receipt and pol and _norm_c(receipt) == _norm_c(pol):
+        result["place_of_receipt"] = ""
+
+    # ── 5. If Place of Receipt == POD or Place of Delivery, clear receipt ──
+    pod = (result.get("port_of_discharge") or "").strip().upper()
+    delivery = (result.get("place_of_delivery") or
+                result.get("final_destination") or "").strip().upper()
+
+    if receipt:
+        receipt_norm = _norm_c(receipt)
+        if ((pod and receipt_norm == _norm_c(pod)) or
+                (delivery and receipt_norm == _norm_c(delivery))):
+            result["place_of_receipt"] = ""
+
+    return result
+
+
 def extract_document(pdf_path: str) -> dict:
     """
     Send a PDF to Gemini and get structured JSON extraction.
@@ -940,6 +1076,11 @@ def extract_document(pdf_path: str) -> dict:
             time.sleep(2)
 
     parsed = _fix_skip_override(parsed, pdf_path)
+
+    # Post-process HBL data
+    parsed = post_process_hbl_extraction(parsed)
+    if not parsed.get("is_hbl", True):
+        log.warning("Document is %s, not HBL — skipping", parsed.get("doc_type"))
 
     # Non-BL document
     
@@ -1107,6 +1248,12 @@ def _fix_carrier_code(data):
                 )
             break
 
+    if not code or is_mbl:
+        if ref.startswith("N") and ref[1:].isdigit() and len(ref) >= 8:
+            code = "YMJA"
+            name = "YANG MING"
+            log.info("Carrier resolved from Yang Ming 'N' prefix: name='YANG MING' code='YMJA'")
+
     data["carrier_name"] = name
     data["carrier_code"] = code or name
 
@@ -1118,12 +1265,14 @@ def _fix_carrier_code(data):
     if is_mbl and ref and code:
         import re
         # If the reference number starts with a digit, it lacks a carrier prefix.
-        if re.match(r'^\d', ref):
+        if re.match(r'^\d', ref) or (ref.startswith("N") and code == "YMJA"):
             scac_prefix = None
             if re.match(r'^[A-Z]{4}$', code):
                 scac_prefix = code
             elif code == "HAPAG LLOYD":
                 scac_prefix = "HLCU"
+            elif code == "YMJA":
+                scac_prefix = "YMLU"
             
             if scac_prefix:
                 data["reference_number"] = scac_prefix + ref
@@ -1142,8 +1291,8 @@ def _fix_document_type(data, pdf_path=""):
             (data.get("reference_number") or "")[:25],
             (data.get("carrier_name") or "")[:30])
 
-    if data.get("document_type") == "SHIPPING ADVICE":
-        log.info("Keeping document_type as SHIPPING ADVICE")
+    if data.get("document_type") in ("SHIPPING ADVICE", "BOOKING CONFIRMATION"):
+        log.info("Keeping document_type as %s", data.get("document_type"))
         return data
 
     # Case 1: Jordex in consignee → standard MBL
@@ -1681,6 +1830,10 @@ def _has_bad_reference_number(data: dict) -> bool:
     
     # Check if it's a valid Hapag/Maersk numeric booking/SO number (starts with 2)
     if ref.isdigit() and ref.startswith("2") and len(ref) >= 7:
+        return False
+        
+    # Check if it's a valid Yang Ming booking number (starts with N)
+    if ref.startswith("N") and ref[1:].isdigit() and len(ref) >= 8:
         return False
         
     # Must contain at least 2 letters + 5 digits

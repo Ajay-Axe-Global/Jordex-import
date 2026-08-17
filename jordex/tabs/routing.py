@@ -883,7 +883,7 @@ def update_routing(page: Page, folder_name: str, routing_containers: dict) -> di
             log.info("  [TRANSIT] %d transshipment group(s): %s",
                      len(ts_groups), list(ts_groups.keys()))
 
-            for suffix, ts in ts_groups.items():
+            for group_idx, (suffix, ts) in enumerate(ts_groups.items()):
                 ts_port = ts.get("port", "")
                 ts_eta  = ts.get("eta", "")
                 ts_etd  = ts.get("etd", "")
@@ -899,7 +899,10 @@ def update_routing(page: Page, folder_name: str, routing_containers: dict) -> di
 
                 log.info("  [TRANSIT] Existing transit port input(s): %d", existing_transit_count)
 
-                need_add = existing_transit_count == 0
+                # Need one block per group processed so far — comparing to 0 would
+                # keep reusing (and overwriting) the first leg's block for every
+                # subsequent leg instead of adding a new one for each.
+                need_add = existing_transit_count <= group_idx
 
                 if need_add:
                     count_before = page.evaluate("""() =>
